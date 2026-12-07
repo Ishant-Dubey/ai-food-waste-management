@@ -1,0 +1,217 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { motion, useInView, useReducedMotion } from 'motion/react';
+import { EASE_EDITORIAL, STAGGER_CONTAINER, STAGGER_ITEM, VIEWPORT_ONCE } from '../../lib/motion';
+
+export function PageTransition({ children, routeKey }) {
+  const prefersReduced = useReducedMotion();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [routeKey]);
+
+  if (prefersReduced) {
+    return <div>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      key={routeKey}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, transition: { duration: 0.12, ease: EASE_EDITORIAL } }}
+      transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * Interactive pointer-tracking spotlight card reserved for selected feature cards
+ * on the Landing Page. Operational workspaces use `SurfaceCard` instead.
+ */
+export function SpotlightCard({ children, className = '', as = 'div', accent = false, ...rest }) {
+  const ref = useRef(null);
+  const prefersReduced = useReducedMotion();
+
+  const handlePointerMove = useCallback(
+    (e) => {
+      if (prefersReduced || !ref.current) return;
+      const rect = ref.current.getBoundingClientRect();
+      ref.current.style.setProperty('--spot-x', `${e.clientX - rect.left}px`);
+      ref.current.style.setProperty('--spot-y', `${e.clientY - rect.top}px`);
+      ref.current.style.setProperty('--spot-opacity', '1');
+    },
+    [prefersReduced]
+  );
+
+  const handlePointerLeave = useCallback(() => {
+    if (!ref.current) return;
+    ref.current.style.setProperty('--spot-opacity', '0');
+  }, []);
+
+  const Component = as;
+  const surfaceClass = accent ? 'verdant-panel-accent' : 'verdant-panel';
+
+  return (
+    <Component
+      ref={ref}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      className={`${surfaceClass} verdant-panel-hover verdant-spotlight ${className}`}
+      {...rest}
+    >
+      {children}
+    </Component>
+  );
+}
+
+export function RevealSection({ children, className = '', delay = 0, y = 20 }) {
+  const prefersReduced = useReducedMotion();
+
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      className={className}
+      initial={{ opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={VIEWPORT_ONCE}
+      transition={{ duration: 0.45, delay, ease: EASE_EDITORIAL }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function StaggerGrid({ children, className = '', delayChildren = 0.04 }) {
+  const prefersReduced = useReducedMotion();
+
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      className={className}
+      variants={STAGGER_CONTAINER}
+      custom={delayChildren}
+      initial="hidden"
+      whileInView="visible"
+      viewport={VIEWPORT_ONCE}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function StaggerCard({ children, className = '' }) {
+  const prefersReduced = useReducedMotion();
+
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div className={className} variants={STAGGER_ITEM}>
+      {children}
+    </motion.div>
+  );
+}
+
+export function CountUpMetric({
+  value,
+  decimals = 0,
+  prefix = '',
+  suffix = '',
+  duration = 950,
+  locale = true,
+  className = '',
+}) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true });
+  const prefersReduced = useReducedMotion();
+  const numericTarget = Number(value) || 0;
+  const [display, setDisplay] = useState(numericTarget);
+  const previousTargetRef = useRef(numericTarget);
+  const hasPlayedInitialRef = useRef(false);
+
+  useEffect(() => {
+    if (prefersReduced) {
+      setDisplay(numericTarget);
+      previousTargetRef.current = numericTarget;
+      return;
+    }
+
+    const rect = ref.current?.getBoundingClientRect();
+    const nearViewport = rect ? rect.top < window.innerHeight + 80 : false;
+    if (!inView && !nearViewport) return;
+
+    const startValue = hasPlayedInitialRef.current ? previousTargetRef.current : 0;
+    hasPlayedInitialRef.current = true;
+    previousTargetRef.current = numericTarget;
+
+    const startTime = Date.now();
+    let rafId = 0;
+
+    const tick = () => {
+      const elapsed = Date.now() - startTime;
+      const t = Math.min(1, elapsed / duration);
+      const eased = 1 - Math.pow(1 - t, 4);
+      const current = startValue + (numericTarget - startValue) * eased;
+      setDisplay(current);
+      if (t < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        setDisplay(numericTarget);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    const safetyTimer = window.setTimeout(() => setDisplay(numericTarget), duration + 150);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.clearTimeout(safetyTimer);
+    };
+  }, [inView, numericTarget, duration, prefersReduced]);
+
+  const formatted = (() => {
+    const fixed = Number(display.toFixed(decimals));
+    if (locale) {
+      return fixed.toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      });
+    }
+    return fixed.toFixed(decimals);
+  })();
+
+  return (
+    <span ref={ref} className={`inline-block tabular-nums ${className}`}>
+      {prefix}
+      {formatted}
+      {suffix}
+    </span>
+  );
+}
+
+export function AnimatedProgressBar({ percentage, className = 'bg-[#C6FA32]', trackClassName = 'bg-white/[0.08]' }) {
+  const prefersReduced = useReducedMotion();
+  const clamped = Math.max(0, Math.min(100, Number(percentage) || 0));
+
+  return (
+    <div className={`h-1.5 w-full overflow-hidden rounded-full ${trackClassName}`}>
+      <motion.div
+        className={`h-full origin-left rounded-full ${className}`}
+        initial={prefersReduced ? { scaleX: 1 } : { scaleX: 0 }}
+        whileInView={{ scaleX: 1 }}
+        viewport={VIEWPORT_ONCE}
+        transition={{ duration: 0.55, ease: EASE_EDITORIAL }}
+        style={{ width: `${clamped}%` }}
+      />
+    </div>
+  );
+}

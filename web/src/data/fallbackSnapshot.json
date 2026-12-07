@@ -1,0 +1,2340 @@
+{
+  "health": {
+    "status": "ok",
+    "model_loaded": true,
+    "model_name": "SVR (RBF Kernel)",
+    "dataset_records": 8000,
+    "test_r2": 0.9531,
+    "test_mae_kg": 1.61,
+    "dataset_meta": {
+      "total_records": 8000,
+      "min_date": "2025-01-01",
+      "max_date": "2025-12-31",
+      "dataset_updated_at": "2026-11-28T14:53:10"
+    }
+  },
+  "metadata": {
+    "business_types": [
+      "Cafeteria",
+      "Cloud Kitchen",
+      "Restaurant",
+      "Supermarket"
+    ],
+    "food_categories": [
+      "Bakery",
+      "Dairy",
+      "Fruits",
+      "Meat",
+      "Prepared Food",
+      "Vegetables"
+    ],
+    "weather_options": [
+      "Sunny",
+      "Cloudy",
+      "Rainy",
+      "Hot"
+    ],
+    "promotion_options": [
+      "No",
+      "Yes"
+    ],
+    "category_presets": {
+      "Bakery": {
+        "median_purchase": 106.0,
+        "median_demand": 94.0,
+        "median_shelf_life": 3,
+        "median_temp": 22.0,
+        "ideal_temp_range": "18\u00b0C \u2013 22\u00b0C"
+      },
+      "Dairy": {
+        "median_purchase": 103.0,
+        "median_demand": 94.0,
+        "median_shelf_life": 7,
+        "median_temp": 3.9,
+        "ideal_temp_range": "1\u00b0C \u2013 4\u00b0C"
+      },
+      "Fruits": {
+        "median_purchase": 104.0,
+        "median_demand": 96.0,
+        "median_shelf_life": 5,
+        "median_temp": 7.9,
+        "ideal_temp_range": "4\u00b0C \u2013 8\u00b0C"
+      },
+      "Meat": {
+        "median_purchase": 103.0,
+        "median_demand": 95.0,
+        "median_shelf_life": 4,
+        "median_temp": 1.9,
+        "ideal_temp_range": "0\u00b0C \u2013 3\u00b0C"
+      },
+      "Prepared Food": {
+        "median_purchase": 102.0,
+        "median_demand": 92.0,
+        "median_shelf_life": 1,
+        "median_temp": 19.9,
+        "ideal_temp_range": "\u2264 4\u00b0C chilled or \u2265 60\u00b0C hot-held"
+      },
+      "Vegetables": {
+        "median_purchase": 103.0,
+        "median_demand": 96.0,
+        "median_shelf_life": 6,
+        "median_temp": 5.9,
+        "ideal_temp_range": "2\u00b0C \u2013 7\u00b0C"
+      }
+    },
+    "model_benchmarks": [
+      {
+        "model": "Linear Regression",
+        "test_mae": 4.19,
+        "test_mse": 59.98,
+        "test_r2": 0.8037,
+        "active": false
+      },
+      {
+        "model": "K-Nearest Neighbors (k=5)",
+        "test_mae": 3.59,
+        "test_mse": 46.96,
+        "test_r2": 0.8463,
+        "active": false
+      },
+      {
+        "model": "Decision Tree Regressor",
+        "test_mae": 1.7,
+        "test_mse": 26.44,
+        "test_r2": 0.9135,
+        "active": false
+      },
+      {
+        "model": "SVR (Baseline)",
+        "test_mae": 1.54,
+        "test_mse": 34.4,
+        "test_r2": 0.8874,
+        "active": false
+      },
+      {
+        "model": "Fine-Tuned SVR (RBF)",
+        "test_mae": 1.61,
+        "test_mse": 14.32,
+        "test_r2": 0.9531,
+        "active": true
+      }
+    ]
+  },
+  "dashboard": {
+    "kpis": {
+      "total_records": 8000,
+      "total_waste_kg": 46179.0,
+      "avg_waste_kg": 5.77,
+      "total_purchase_kg": 946310.0,
+      "waste_rate_pct": 4.88,
+      "donations_recorded": 1056,
+      "donation_rate_pct": 13.2,
+      "avg_shelf_life_days": 4.36
+    },
+    "monthly_trend": [
+      {
+        "month": "2025-01",
+        "label": "Jan",
+        "records": 690,
+        "total_waste": 4161.0,
+        "avg_waste": 6.03,
+        "total_purchase": 82941.0,
+        "donations": 86,
+        "waste_rate_pct": 5.02
+      },
+      {
+        "month": "2025-02",
+        "label": "Feb",
+        "records": 665,
+        "total_waste": 3023.0,
+        "avg_waste": 4.55,
+        "total_purchase": 76191.0,
+        "donations": 83,
+        "waste_rate_pct": 3.97
+      },
+      {
+        "month": "2025-03",
+        "label": "Mar",
+        "records": 664,
+        "total_waste": 3971.0,
+        "avg_waste": 5.98,
+        "total_purchase": 78085.0,
+        "donations": 93,
+        "waste_rate_pct": 5.09
+      },
+      {
+        "month": "2025-04",
+        "label": "Apr",
+        "records": 664,
+        "total_waste": 3804.0,
+        "avg_waste": 5.73,
+        "total_purchase": 78429.0,
+        "donations": 82,
+        "waste_rate_pct": 4.85
+      },
+      {
+        "month": "2025-05",
+        "label": "May",
+        "records": 691,
+        "total_waste": 4016.0,
+        "avg_waste": 5.81,
+        "total_purchase": 82109.0,
+        "donations": 96,
+        "waste_rate_pct": 4.89
+      },
+      {
+        "month": "2025-06",
+        "label": "Jun",
+        "records": 633,
+        "total_waste": 2961.0,
+        "avg_waste": 4.68,
+        "total_purchase": 72983.0,
+        "donations": 82,
+        "waste_rate_pct": 4.06
+      },
+      {
+        "month": "2025-07",
+        "label": "Jul",
+        "records": 687,
+        "total_waste": 4290.0,
+        "avg_waste": 6.24,
+        "total_purchase": 82293.0,
+        "donations": 85,
+        "waste_rate_pct": 5.21
+      },
+      {
+        "month": "2025-08",
+        "label": "Aug",
+        "records": 650,
+        "total_waste": 3813.0,
+        "avg_waste": 5.87,
+        "total_purchase": 75960.0,
+        "donations": 94,
+        "waste_rate_pct": 5.02
+      },
+      {
+        "month": "2025-09",
+        "label": "Sep",
+        "records": 663,
+        "total_waste": 3863.0,
+        "avg_waste": 5.83,
+        "total_purchase": 77971.0,
+        "donations": 85,
+        "waste_rate_pct": 4.95
+      },
+      {
+        "month": "2025-10",
+        "label": "Oct",
+        "records": 681,
+        "total_waste": 4580.0,
+        "avg_waste": 6.73,
+        "total_purchase": 81458.0,
+        "donations": 91,
+        "waste_rate_pct": 5.62
+      },
+      {
+        "month": "2025-11",
+        "label": "Nov",
+        "records": 645,
+        "total_waste": 3540.0,
+        "avg_waste": 5.49,
+        "total_purchase": 77237.0,
+        "donations": 90,
+        "waste_rate_pct": 4.58
+      },
+      {
+        "month": "2025-12",
+        "label": "Dec",
+        "records": 667,
+        "total_waste": 4157.0,
+        "avg_waste": 6.23,
+        "total_purchase": 80653.0,
+        "donations": 89,
+        "waste_rate_pct": 5.15
+      }
+    ],
+    "by_category": [
+      {
+        "category": "Prepared Food",
+        "records": 1479,
+        "total_waste": 13362.0,
+        "avg_waste": 9.03,
+        "total_purchase": 175514.0,
+        "waste_rate_pct": 7.61,
+        "avg_shelf_life": 1.55,
+        "avg_temp": 19.9,
+        "donations": 144,
+        "donation_rate_pct": 9.7
+      },
+      {
+        "category": "Fruits",
+        "records": 1431,
+        "total_waste": 7123.0,
+        "avg_waste": 4.98,
+        "total_purchase": 169050.0,
+        "waste_rate_pct": 4.21,
+        "avg_shelf_life": 5.1,
+        "avg_temp": 7.9,
+        "donations": 219,
+        "donation_rate_pct": 15.3
+      },
+      {
+        "category": "Bakery",
+        "records": 1247,
+        "total_waste": 7055.0,
+        "avg_waste": 5.66,
+        "total_purchase": 145988.0,
+        "waste_rate_pct": 4.83,
+        "avg_shelf_life": 3.08,
+        "avg_temp": 22.0,
+        "donations": 187,
+        "donation_rate_pct": 15.0
+      },
+      {
+        "category": "Vegetables",
+        "records": 1429,
+        "total_waste": 6684.0,
+        "avg_waste": 4.68,
+        "total_purchase": 168969.0,
+        "waste_rate_pct": 3.96,
+        "avg_shelf_life": 5.95,
+        "avg_temp": 5.9,
+        "donations": 189,
+        "donation_rate_pct": 13.2
+      },
+      {
+        "category": "Meat",
+        "records": 1252,
+        "total_waste": 6654.0,
+        "avg_waste": 5.31,
+        "total_purchase": 148185.0,
+        "waste_rate_pct": 4.49,
+        "avg_shelf_life": 3.99,
+        "avg_temp": 1.9,
+        "donations": 164,
+        "donation_rate_pct": 13.1
+      },
+      {
+        "category": "Dairy",
+        "records": 1162,
+        "total_waste": 5301.0,
+        "avg_waste": 4.56,
+        "total_purchase": 138604.0,
+        "waste_rate_pct": 3.82,
+        "avg_shelf_life": 6.88,
+        "avg_temp": 3.9,
+        "donations": 153,
+        "donation_rate_pct": 13.2
+      }
+    ],
+    "by_business": [
+      {
+        "business_type": "Supermarket",
+        "records": 2404,
+        "total_waste": 21248.0,
+        "avg_waste": 8.84,
+        "total_purchase": 424358.0,
+        "waste_rate_pct": 5.01,
+        "donations": 445,
+        "donation_rate_pct": 18.5
+      },
+      {
+        "business_type": "Restaurant",
+        "records": 2455,
+        "total_waste": 11144.0,
+        "avg_waste": 4.54,
+        "total_purchase": 229699.0,
+        "waste_rate_pct": 4.85,
+        "donations": 277,
+        "donation_rate_pct": 11.3
+      },
+      {
+        "business_type": "Cloud Kitchen",
+        "records": 1569,
+        "total_waste": 8662.0,
+        "avg_waste": 5.52,
+        "total_purchase": 182030.0,
+        "waste_rate_pct": 4.76,
+        "donations": 189,
+        "donation_rate_pct": 12.0
+      },
+      {
+        "business_type": "Cafeteria",
+        "records": 1572,
+        "total_waste": 5125.0,
+        "avg_waste": 3.26,
+        "total_purchase": 110223.0,
+        "waste_rate_pct": 4.65,
+        "donations": 145,
+        "donation_rate_pct": 9.2
+      }
+    ],
+    "by_reason": [
+      {
+        "reason": "Overproduction",
+        "count": 1550,
+        "total_waste": 30224.0,
+        "avg_waste": 19.5,
+        "share_of_waste_pct": 65.4
+      },
+      {
+        "reason": "Expired",
+        "count": 1411,
+        "total_waste": 9630.0,
+        "avg_waste": 6.82,
+        "share_of_waste_pct": 20.9
+      },
+      {
+        "reason": "Low Demand",
+        "count": 1295,
+        "total_waste": 4088.0,
+        "avg_waste": 3.16,
+        "share_of_waste_pct": 8.9
+      },
+      {
+        "reason": "Storage Issue",
+        "count": 329,
+        "total_waste": 2237.0,
+        "avg_waste": 6.8,
+        "share_of_waste_pct": 4.8
+      },
+      {
+        "reason": "No Waste",
+        "count": 3415,
+        "total_waste": 0.0,
+        "avg_waste": 0.0,
+        "share_of_waste_pct": 0.0
+      }
+    ],
+    "by_weather": [
+      {
+        "weather": "Rainy",
+        "records": 1568,
+        "total_waste": 18942.0,
+        "avg_waste": 12.08
+      },
+      {
+        "weather": "Cloudy",
+        "records": 1931,
+        "total_waste": 10585.0,
+        "avg_waste": 5.48
+      },
+      {
+        "weather": "Sunny",
+        "records": 2693,
+        "total_waste": 11121.0,
+        "avg_waste": 4.13
+      },
+      {
+        "weather": "Hot",
+        "records": 1605,
+        "total_waste": 4812.0,
+        "avg_waste": 3.0
+      }
+    ],
+    "by_promotion": [
+      {
+        "promotion": "No",
+        "records": 6449,
+        "total_waste": 37975.0,
+        "avg_waste": 5.89
+      },
+      {
+        "promotion": "Yes",
+        "records": 1551,
+        "total_waste": 8204.0,
+        "avg_waste": 5.29
+      }
+    ],
+    "by_weekday": [
+      {
+        "weekday": "Mon",
+        "full_day": "Monday",
+        "records": 1129,
+        "total_waste": 6418.0,
+        "avg_waste": 5.68
+      },
+      {
+        "weekday": "Tue",
+        "full_day": "Tuesday",
+        "records": 1076,
+        "total_waste": 5825.0,
+        "avg_waste": 5.41
+      },
+      {
+        "weekday": "Wed",
+        "full_day": "Wednesday",
+        "records": 1198,
+        "total_waste": 5862.0,
+        "avg_waste": 4.89
+      },
+      {
+        "weekday": "Thu",
+        "full_day": "Thursday",
+        "records": 1171,
+        "total_waste": 7865.0,
+        "avg_waste": 6.72
+      },
+      {
+        "weekday": "Fri",
+        "full_day": "Friday",
+        "records": 1144,
+        "total_waste": 6665.0,
+        "avg_waste": 5.83
+      },
+      {
+        "weekday": "Sat",
+        "full_day": "Saturday",
+        "records": 1171,
+        "total_waste": 6870.0,
+        "avg_waste": 5.87
+      },
+      {
+        "weekday": "Sun",
+        "full_day": "Sunday",
+        "records": 1111,
+        "total_waste": 6674.0,
+        "avg_waste": 6.01
+      }
+    ],
+    "by_temp_band": [
+      {
+        "band": "< 0\u00b0C",
+        "records": 292,
+        "avg_waste": 5.88,
+        "total_waste": 1717.0
+      },
+      {
+        "band": "0\u20134\u00b0C",
+        "records": 1854,
+        "avg_waste": 4.65,
+        "total_waste": 8625.0
+      },
+      {
+        "band": "4\u201310\u00b0C",
+        "records": 2598,
+        "avg_waste": 5.1,
+        "total_waste": 13237.0
+      },
+      {
+        "band": "10\u201320\u00b0C",
+        "records": 1517,
+        "avg_waste": 6.55,
+        "total_waste": 9930.0
+      },
+      {
+        "band": "> 20\u00b0C",
+        "records": 1553,
+        "avg_waste": 7.67,
+        "total_waste": 11915.0
+      }
+    ],
+    "by_shelf_life": [
+      {
+        "band": "1\u20132 days",
+        "records": 2300,
+        "avg_waste": 8.25,
+        "total_waste": 18970.0
+      },
+      {
+        "band": "3\u20134 days",
+        "records": 2042,
+        "avg_waste": 5.7,
+        "total_waste": 11642.0
+      },
+      {
+        "band": "5\u20137 days",
+        "records": 2432,
+        "avg_waste": 4.1,
+        "total_waste": 9964.0
+      },
+      {
+        "band": "8+ days",
+        "records": 991,
+        "avg_waste": 4.22,
+        "total_waste": 4184.0
+      }
+    ],
+    "category_reasons": {
+      "Bakery": [
+        {
+          "reason": "Overproduction",
+          "count": 231,
+          "total_waste": 4317.0,
+          "share_of_waste_pct": 61.2
+        },
+        {
+          "reason": "Expired",
+          "count": 249,
+          "total_waste": 1573.0,
+          "share_of_waste_pct": 22.3
+        },
+        {
+          "reason": "Low Demand",
+          "count": 176,
+          "total_waste": 698.0,
+          "share_of_waste_pct": 9.9
+        },
+        {
+          "reason": "Storage Issue",
+          "count": 72,
+          "total_waste": 467.0,
+          "share_of_waste_pct": 6.6
+        },
+        {
+          "reason": "No Waste",
+          "count": 519,
+          "total_waste": 0.0,
+          "share_of_waste_pct": 0.0
+        }
+      ],
+      "Dairy": [
+        {
+          "reason": "Overproduction",
+          "count": 280,
+          "total_waste": 4017.0,
+          "share_of_waste_pct": 75.8
+        },
+        {
+          "reason": "Low Demand",
+          "count": 242,
+          "total_waste": 630.0,
+          "share_of_waste_pct": 11.9
+        },
+        {
+          "reason": "Expired",
+          "count": 91,
+          "total_waste": 528.0,
+          "share_of_waste_pct": 10.0
+        },
+        {
+          "reason": "Storage Issue",
+          "count": 25,
+          "total_waste": 126.0,
+          "share_of_waste_pct": 2.4
+        },
+        {
+          "reason": "No Waste",
+          "count": 524,
+          "total_waste": 0.0,
+          "share_of_waste_pct": 0.0
+        }
+      ],
+      "Fruits": [
+        {
+          "reason": "Overproduction",
+          "count": 314,
+          "total_waste": 5252.0,
+          "share_of_waste_pct": 73.7
+        },
+        {
+          "reason": "Low Demand",
+          "count": 293,
+          "total_waste": 881.0,
+          "share_of_waste_pct": 12.4
+        },
+        {
+          "reason": "Expired",
+          "count": 144,
+          "total_waste": 659.0,
+          "share_of_waste_pct": 9.3
+        },
+        {
+          "reason": "Storage Issue",
+          "count": 58,
+          "total_waste": 331.0,
+          "share_of_waste_pct": 4.6
+        },
+        {
+          "reason": "No Waste",
+          "count": 622,
+          "total_waste": 0.0,
+          "share_of_waste_pct": 0.0
+        }
+      ],
+      "Meat": [
+        {
+          "reason": "Overproduction",
+          "count": 253,
+          "total_waste": 4611.0,
+          "share_of_waste_pct": 69.3
+        },
+        {
+          "reason": "Expired",
+          "count": 211,
+          "total_waste": 1250.0,
+          "share_of_waste_pct": 18.8
+        },
+        {
+          "reason": "Low Demand",
+          "count": 212,
+          "total_waste": 652.0,
+          "share_of_waste_pct": 9.8
+        },
+        {
+          "reason": "Storage Issue",
+          "count": 22,
+          "total_waste": 141.0,
+          "share_of_waste_pct": 2.1
+        },
+        {
+          "reason": "No Waste",
+          "count": 554,
+          "total_waste": 0.0,
+          "share_of_waste_pct": 0.0
+        }
+      ],
+      "Prepared Food": [
+        {
+          "reason": "Overproduction",
+          "count": 160,
+          "total_waste": 7125.0,
+          "share_of_waste_pct": 53.3
+        },
+        {
+          "reason": "Expired",
+          "count": 600,
+          "total_waste": 5081.0,
+          "share_of_waste_pct": 38.0
+        },
+        {
+          "reason": "Storage Issue",
+          "count": 79,
+          "total_waste": 793.0,
+          "share_of_waste_pct": 5.9
+        },
+        {
+          "reason": "Low Demand",
+          "count": 77,
+          "total_waste": 363.0,
+          "share_of_waste_pct": 2.7
+        },
+        {
+          "reason": "No Waste",
+          "count": 563,
+          "total_waste": 0.0,
+          "share_of_waste_pct": 0.0
+        }
+      ],
+      "Vegetables": [
+        {
+          "reason": "Overproduction",
+          "count": 312,
+          "total_waste": 4902.0,
+          "share_of_waste_pct": 73.3
+        },
+        {
+          "reason": "Low Demand",
+          "count": 295,
+          "total_waste": 864.0,
+          "share_of_waste_pct": 12.9
+        },
+        {
+          "reason": "Expired",
+          "count": 116,
+          "total_waste": 539.0,
+          "share_of_waste_pct": 8.1
+        },
+        {
+          "reason": "Storage Issue",
+          "count": 73,
+          "total_waste": 379.0,
+          "share_of_waste_pct": 5.7
+        },
+        {
+          "reason": "No Waste",
+          "count": 633,
+          "total_waste": 0.0,
+          "share_of_waste_pct": 0.0
+        }
+      ]
+    },
+    "tier_donation_stats": [
+      {
+        "tier": "High",
+        "total_records": 1272,
+        "known_status_records": 1243,
+        "donated_records": 597,
+        "pct_of_known": 48.0,
+        "pct_of_all": 46.9
+      },
+      {
+        "tier": "Medium",
+        "total_records": 2397,
+        "known_status_records": 2314,
+        "donated_records": 405,
+        "pct_of_known": 17.5,
+        "pct_of_all": 16.9
+      },
+      {
+        "tier": "Low",
+        "total_records": 4331,
+        "known_status_records": 4210,
+        "donated_records": 54,
+        "pct_of_known": 1.3,
+        "pct_of_all": 1.2
+      }
+    ],
+    "recent_inventory": [
+      {
+        "id": "INV008000",
+        "date": "2025-12-31",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Meat",
+        "purchase_quantity": 110.0,
+        "daily_demand": 72.0,
+        "waste_quantity": 12.0,
+        "waste_level": "High",
+        "waste_reason": "Storage Issue",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007999",
+        "date": "2025-12-31",
+        "business_type": "Restaurant",
+        "food_category": "Vegetables",
+        "purchase_quantity": 94.0,
+        "daily_demand": 110.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007998",
+        "date": "2025-12-31",
+        "business_type": "Restaurant",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 100.0,
+        "daily_demand": 63.0,
+        "waste_quantity": 15.0,
+        "waste_level": "High",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007997",
+        "date": "2025-12-31",
+        "business_type": "Restaurant",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 80.0,
+        "daily_demand": 65.0,
+        "waste_quantity": 6.0,
+        "waste_level": "Medium",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007996",
+        "date": "2025-12-31",
+        "business_type": "Supermarket",
+        "food_category": "Vegetables",
+        "purchase_quantity": 172.0,
+        "daily_demand": 121.0,
+        "waste_quantity": 6.0,
+        "waste_level": "Medium",
+        "waste_reason": "Overproduction",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007995",
+        "date": "2025-12-31",
+        "business_type": "Supermarket",
+        "food_category": "Vegetables",
+        "purchase_quantity": 172.0,
+        "daily_demand": 176.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007994",
+        "date": "2025-12-31",
+        "business_type": "Restaurant",
+        "food_category": "Meat",
+        "purchase_quantity": 124.0,
+        "daily_demand": 95.0,
+        "waste_quantity": 9.0,
+        "waste_level": "Medium",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007993",
+        "date": "2025-12-31",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Dairy",
+        "purchase_quantity": 102.0,
+        "daily_demand": 122.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007992",
+        "date": "2025-12-31",
+        "business_type": "Restaurant",
+        "food_category": "Meat",
+        "purchase_quantity": 119.0,
+        "daily_demand": 70.0,
+        "waste_quantity": 7.0,
+        "waste_level": "Medium",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007991",
+        "date": "2025-12-31",
+        "business_type": "Supermarket",
+        "food_category": "Meat",
+        "purchase_quantity": 160.0,
+        "daily_demand": 168.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007990",
+        "date": "2025-12-31",
+        "business_type": "Cafeteria",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 87.0,
+        "daily_demand": 58.0,
+        "waste_quantity": 10.0,
+        "waste_level": "High",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007989",
+        "date": "2025-12-31",
+        "business_type": "Supermarket",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 155.0,
+        "daily_demand": 130.0,
+        "waste_quantity": 4.0,
+        "waste_level": "Medium",
+        "waste_reason": "Storage Issue",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007988",
+        "date": "2025-12-31",
+        "business_type": "Cafeteria",
+        "food_category": "Bakery",
+        "purchase_quantity": 61.0,
+        "daily_demand": 55.0,
+        "waste_quantity": 1.0,
+        "waste_level": "Low",
+        "waste_reason": "Low Demand",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007987",
+        "date": "2025-12-31",
+        "business_type": "Supermarket",
+        "food_category": "Dairy",
+        "purchase_quantity": 203.0,
+        "daily_demand": 208.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007986",
+        "date": "2025-12-31",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Fruits",
+        "purchase_quantity": 86.0,
+        "daily_demand": 93.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007985",
+        "date": "2025-12-30",
+        "business_type": "Supermarket",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 180.0,
+        "daily_demand": 161.0,
+        "waste_quantity": 7.0,
+        "waste_level": "Low",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007984",
+        "date": "2025-12-30",
+        "business_type": "Cafeteria",
+        "food_category": "Vegetables",
+        "purchase_quantity": 77.0,
+        "daily_demand": 54.0,
+        "waste_quantity": 3.0,
+        "waste_level": "Medium",
+        "waste_reason": "Low Demand",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007983",
+        "date": "2025-12-30",
+        "business_type": "Restaurant",
+        "food_category": "Vegetables",
+        "purchase_quantity": 69.0,
+        "daily_demand": 87.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007982",
+        "date": "2025-12-30",
+        "business_type": "Restaurant",
+        "food_category": "Meat",
+        "purchase_quantity": 92.0,
+        "daily_demand": 95.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007981",
+        "date": "2025-12-30",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 164.0,
+        "daily_demand": 116.0,
+        "waste_quantity": 18.0,
+        "waste_level": "High",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007980",
+        "date": "2025-12-30",
+        "business_type": "Supermarket",
+        "food_category": "Vegetables",
+        "purchase_quantity": 127.0,
+        "daily_demand": 112.0,
+        "waste_quantity": 2.0,
+        "waste_level": "Low",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007979",
+        "date": "2025-12-30",
+        "business_type": "Supermarket",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 147.0,
+        "daily_demand": 111.0,
+        "waste_quantity": 12.0,
+        "waste_level": "Medium",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007978",
+        "date": "2025-12-30",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Bakery",
+        "purchase_quantity": 118.0,
+        "daily_demand": 107.0,
+        "waste_quantity": 3.0,
+        "waste_level": "Medium",
+        "waste_reason": "Storage Issue",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007977",
+        "date": "2025-12-30",
+        "business_type": "Supermarket",
+        "food_category": "Fruits",
+        "purchase_quantity": 217.0,
+        "daily_demand": 156.0,
+        "waste_quantity": 11.0,
+        "waste_level": "Medium",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007976",
+        "date": "2025-12-30",
+        "business_type": "Restaurant",
+        "food_category": "Meat",
+        "purchase_quantity": 68.0,
+        "daily_demand": 85.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007975",
+        "date": "2025-12-30",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Vegetables",
+        "purchase_quantity": 103.0,
+        "daily_demand": 96.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007974",
+        "date": "2025-12-30",
+        "business_type": "Restaurant",
+        "food_category": "Bakery",
+        "purchase_quantity": 119.0,
+        "daily_demand": 68.0,
+        "waste_quantity": 13.0,
+        "waste_level": "High",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007973",
+        "date": "2025-12-30",
+        "business_type": "Restaurant",
+        "food_category": "Fruits",
+        "purchase_quantity": 311.0,
+        "daily_demand": 114.0,
+        "waste_quantity": 48.0,
+        "waste_level": "High",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007972",
+        "date": "2025-12-30",
+        "business_type": "Supermarket",
+        "food_category": "Bakery",
+        "purchase_quantity": 188.0,
+        "daily_demand": 143.0,
+        "waste_quantity": 14.0,
+        "waste_level": "High",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007971",
+        "date": "2025-12-30",
+        "business_type": "Cafeteria",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 65.0,
+        "daily_demand": 108.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007970",
+        "date": "2025-12-30",
+        "business_type": "Cafeteria",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 62.0,
+        "daily_demand": 72.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007969",
+        "date": "2025-12-30",
+        "business_type": "Supermarket",
+        "food_category": "Dairy",
+        "purchase_quantity": 164.0,
+        "daily_demand": 116.0,
+        "waste_quantity": 6.0,
+        "waste_level": "Medium",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007968",
+        "date": "2025-12-30",
+        "business_type": "Supermarket",
+        "food_category": "Vegetables",
+        "purchase_quantity": 174.0,
+        "daily_demand": 117.0,
+        "waste_quantity": 8.0,
+        "waste_level": "Medium",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007967",
+        "date": "2025-12-30",
+        "business_type": "Restaurant",
+        "food_category": "Dairy",
+        "purchase_quantity": 93.0,
+        "daily_demand": 111.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007966",
+        "date": "2025-12-30",
+        "business_type": "Restaurant",
+        "food_category": "Vegetables",
+        "purchase_quantity": 84.0,
+        "daily_demand": 66.0,
+        "waste_quantity": 2.0,
+        "waste_level": "Medium",
+        "waste_reason": "Low Demand",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007965",
+        "date": "2025-12-30",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Bakery",
+        "purchase_quantity": 115.0,
+        "daily_demand": 116.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007964",
+        "date": "2025-12-30",
+        "business_type": "Cafeteria",
+        "food_category": "Bakery",
+        "purchase_quantity": 64.0,
+        "daily_demand": 55.0,
+        "waste_quantity": 2.0,
+        "waste_level": "Medium",
+        "waste_reason": "Low Demand",
+        "donation_made": "Unknown"
+      },
+      {
+        "id": "INV007963",
+        "date": "2025-12-30",
+        "business_type": "Restaurant",
+        "food_category": "Fruits",
+        "purchase_quantity": 101.0,
+        "daily_demand": 100.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007962",
+        "date": "2025-12-30",
+        "business_type": "Supermarket",
+        "food_category": "Meat",
+        "purchase_quantity": 193.0,
+        "daily_demand": 120.0,
+        "waste_quantity": 13.0,
+        "waste_level": "Medium",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007961",
+        "date": "2025-12-30",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Bakery",
+        "purchase_quantity": 152.0,
+        "daily_demand": 202.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007960",
+        "date": "2025-12-30",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Bakery",
+        "purchase_quantity": 138.0,
+        "daily_demand": 86.0,
+        "waste_quantity": 19.0,
+        "waste_level": "High",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007959",
+        "date": "2025-12-30",
+        "business_type": "Cafeteria",
+        "food_category": "Meat",
+        "purchase_quantity": 53.0,
+        "daily_demand": 73.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007958",
+        "date": "2025-12-29",
+        "business_type": "Restaurant",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 72.0,
+        "daily_demand": null,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007957",
+        "date": "2025-12-29",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Bakery",
+        "purchase_quantity": 104.0,
+        "daily_demand": null,
+        "waste_quantity": 3.0,
+        "waste_level": "Medium",
+        "waste_reason": "Low Demand",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007956",
+        "date": "2025-12-29",
+        "business_type": "Supermarket",
+        "food_category": "Dairy",
+        "purchase_quantity": 120.0,
+        "daily_demand": 200.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007955",
+        "date": "2025-12-29",
+        "business_type": "Supermarket",
+        "food_category": "Dairy",
+        "purchase_quantity": 163.0,
+        "daily_demand": 182.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007954",
+        "date": "2025-12-29",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Fruits",
+        "purchase_quantity": 143.0,
+        "daily_demand": 81.0,
+        "waste_quantity": 12.0,
+        "waste_level": "Medium",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007953",
+        "date": "2025-12-29",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Bakery",
+        "purchase_quantity": 136.0,
+        "daily_demand": 77.0,
+        "waste_quantity": 14.0,
+        "waste_level": "High",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007952",
+        "date": "2025-12-29",
+        "business_type": "Supermarket",
+        "food_category": "Dairy",
+        "purchase_quantity": 144.0,
+        "daily_demand": 107.0,
+        "waste_quantity": 7.0,
+        "waste_level": "Medium",
+        "waste_reason": "Overproduction",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007951",
+        "date": "2025-12-29",
+        "business_type": "Supermarket",
+        "food_category": "Meat",
+        "purchase_quantity": 124.0,
+        "daily_demand": 128.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007950",
+        "date": "2025-12-29",
+        "business_type": "Restaurant",
+        "food_category": "Bakery",
+        "purchase_quantity": 74.0,
+        "daily_demand": 69.0,
+        "waste_quantity": 1.0,
+        "waste_level": "Low",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007949",
+        "date": "2025-12-29",
+        "business_type": "Restaurant",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 85.0,
+        "daily_demand": 80.0,
+        "waste_quantity": 1.0,
+        "waste_level": "Low",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007948",
+        "date": "2025-12-29",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 120.0,
+        "daily_demand": 116.0,
+        "waste_quantity": 1.0,
+        "waste_level": "Low",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007947",
+        "date": "2025-12-29",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Vegetables",
+        "purchase_quantity": 122.0,
+        "daily_demand": 107.0,
+        "waste_quantity": 2.0,
+        "waste_level": "Low",
+        "waste_reason": "Low Demand",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007946",
+        "date": "2025-12-29",
+        "business_type": "Supermarket",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 149.0,
+        "daily_demand": 131.0,
+        "waste_quantity": 5.0,
+        "waste_level": "Medium",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007945",
+        "date": "2025-12-29",
+        "business_type": "Supermarket",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 188.0,
+        "daily_demand": 207.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007944",
+        "date": "2025-12-29",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Dairy",
+        "purchase_quantity": 146.0,
+        "daily_demand": 150.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007943",
+        "date": "2025-12-29",
+        "business_type": "Supermarket",
+        "food_category": "Dairy",
+        "purchase_quantity": 236.0,
+        "daily_demand": 144.0,
+        "waste_quantity": 14.0,
+        "waste_level": "Medium",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007942",
+        "date": "2025-12-29",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 126.0,
+        "daily_demand": 109.0,
+        "waste_quantity": 4.0,
+        "waste_level": "Medium",
+        "waste_reason": "Expired",
+        "donation_made": "Unknown"
+      },
+      {
+        "id": "INV007941",
+        "date": "2025-12-28",
+        "business_type": "Restaurant",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 100.0,
+        "daily_demand": 140.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007940",
+        "date": "2025-12-28",
+        "business_type": "Restaurant",
+        "food_category": "Dairy",
+        "purchase_quantity": 97.0,
+        "daily_demand": 79.0,
+        "waste_quantity": 1.0,
+        "waste_level": "Low",
+        "waste_reason": "Low Demand",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007939",
+        "date": "2025-12-28",
+        "business_type": "Restaurant",
+        "food_category": "Fruits",
+        "purchase_quantity": 78.0,
+        "daily_demand": 50.0,
+        "waste_quantity": 6.0,
+        "waste_level": "Medium",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007938",
+        "date": "2025-12-28",
+        "business_type": "Cafeteria",
+        "food_category": "Dairy",
+        "purchase_quantity": 61.0,
+        "daily_demand": 83.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007937",
+        "date": "2025-12-28",
+        "business_type": "Supermarket",
+        "food_category": "Dairy",
+        "purchase_quantity": 164.0,
+        "daily_demand": 176.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007936",
+        "date": "2025-12-28",
+        "business_type": "Restaurant",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 76.0,
+        "daily_demand": 69.0,
+        "waste_quantity": 2.0,
+        "waste_level": "Medium",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007935",
+        "date": "2025-12-28",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Fruits",
+        "purchase_quantity": 94.0,
+        "daily_demand": 60.0,
+        "waste_quantity": 8.0,
+        "waste_level": "Medium",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007934",
+        "date": "2025-12-28",
+        "business_type": "Restaurant",
+        "food_category": "Meat",
+        "purchase_quantity": 127.0,
+        "daily_demand": 46.0,
+        "waste_quantity": 28.0,
+        "waste_level": "Medium",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007933",
+        "date": "2025-12-28",
+        "business_type": "Supermarket",
+        "food_category": "Bakery",
+        "purchase_quantity": 172.0,
+        "daily_demand": 128.0,
+        "waste_quantity": 15.0,
+        "waste_level": "Medium",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007932",
+        "date": "2025-12-27",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Vegetables",
+        "purchase_quantity": 100.0,
+        "daily_demand": 78.0,
+        "waste_quantity": 5.0,
+        "waste_level": "Medium",
+        "waste_reason": "Storage Issue",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007931",
+        "date": "2025-12-27",
+        "business_type": "Restaurant",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 102.0,
+        "daily_demand": 80.0,
+        "waste_quantity": 7.0,
+        "waste_level": "Medium",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007930",
+        "date": "2025-12-27",
+        "business_type": "Restaurant",
+        "food_category": "Dairy",
+        "purchase_quantity": 90.0,
+        "daily_demand": 92.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007929",
+        "date": "2025-12-27",
+        "business_type": "Supermarket",
+        "food_category": "Meat",
+        "purchase_quantity": 197.0,
+        "daily_demand": 121.0,
+        "waste_quantity": 19.0,
+        "waste_level": "High",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007928",
+        "date": "2025-12-27",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Dairy",
+        "purchase_quantity": 110.0,
+        "daily_demand": 49.0,
+        "waste_quantity": 15.0,
+        "waste_level": "High",
+        "waste_reason": "Overproduction",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007927",
+        "date": "2025-12-27",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Meat",
+        "purchase_quantity": 101.0,
+        "daily_demand": 120.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007926",
+        "date": "2025-12-27",
+        "business_type": "Restaurant",
+        "food_category": "Dairy",
+        "purchase_quantity": 69.0,
+        "daily_demand": 74.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007925",
+        "date": "2025-12-27",
+        "business_type": "Restaurant",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 104.0,
+        "daily_demand": 74.0,
+        "waste_quantity": 9.0,
+        "waste_level": "Medium",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007924",
+        "date": "2025-12-27",
+        "business_type": "Restaurant",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 93.0,
+        "daily_demand": 73.0,
+        "waste_quantity": 7.0,
+        "waste_level": "Medium",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007923",
+        "date": "2025-12-27",
+        "business_type": "Restaurant",
+        "food_category": "Fruits",
+        "purchase_quantity": 121.0,
+        "daily_demand": 97.0,
+        "waste_quantity": 4.0,
+        "waste_level": "Medium",
+        "waste_reason": "Low Demand",
+        "donation_made": "Unknown"
+      },
+      {
+        "id": "INV007922",
+        "date": "2025-12-27",
+        "business_type": "Supermarket",
+        "food_category": "Fruits",
+        "purchase_quantity": 175.0,
+        "daily_demand": 205.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007921",
+        "date": "2025-12-27",
+        "business_type": "Cafeteria",
+        "food_category": "Dairy",
+        "purchase_quantity": 283.0,
+        "daily_demand": 73.0,
+        "waste_quantity": 60.0,
+        "waste_level": "High",
+        "waste_reason": "Overproduction",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007920",
+        "date": "2025-12-27",
+        "business_type": "Cafeteria",
+        "food_category": "Vegetables",
+        "purchase_quantity": 89.0,
+        "daily_demand": 85.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007919",
+        "date": "2025-12-27",
+        "business_type": "Supermarket",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 146.0,
+        "daily_demand": 193.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007918",
+        "date": "2025-12-27",
+        "business_type": "Restaurant",
+        "food_category": "Fruits",
+        "purchase_quantity": 74.0,
+        "daily_demand": 68.0,
+        "waste_quantity": 1.0,
+        "waste_level": "Low",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007917",
+        "date": "2025-12-27",
+        "business_type": "Supermarket",
+        "food_category": "Bakery",
+        "purchase_quantity": 181.0,
+        "daily_demand": 128.0,
+        "waste_quantity": 20.0,
+        "waste_level": "High",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007916",
+        "date": "2025-12-27",
+        "business_type": "Supermarket",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 174.0,
+        "daily_demand": 269.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007915",
+        "date": "2025-12-27",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Meat",
+        "purchase_quantity": 89.0,
+        "daily_demand": 94.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007914",
+        "date": "2025-12-27",
+        "business_type": "Restaurant",
+        "food_category": "Fruits",
+        "purchase_quantity": 108.0,
+        "daily_demand": 67.0,
+        "waste_quantity": 11.0,
+        "waste_level": "High",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007913",
+        "date": "2025-12-27",
+        "business_type": "Restaurant",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 90.0,
+        "daily_demand": 47.0,
+        "waste_quantity": 13.0,
+        "waste_level": "High",
+        "waste_reason": "Overproduction",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007912",
+        "date": "2025-12-27",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 120.0,
+        "daily_demand": 77.0,
+        "waste_quantity": 17.0,
+        "waste_level": "High",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007911",
+        "date": "2025-12-27",
+        "business_type": "Restaurant",
+        "food_category": "Vegetables",
+        "purchase_quantity": 93.0,
+        "daily_demand": 76.0,
+        "waste_quantity": 3.0,
+        "waste_level": "Medium",
+        "waste_reason": "Low Demand",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007910",
+        "date": "2025-12-27",
+        "business_type": "Restaurant",
+        "food_category": "Vegetables",
+        "purchase_quantity": 99.0,
+        "daily_demand": 57.0,
+        "waste_quantity": 9.0,
+        "waste_level": "High",
+        "waste_reason": "Overproduction",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007909",
+        "date": "2025-12-27",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Vegetables",
+        "purchase_quantity": 138.0,
+        "daily_demand": 76.0,
+        "waste_quantity": 14.0,
+        "waste_level": "High",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007908",
+        "date": "2025-12-27",
+        "business_type": "Cafeteria",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 71.0,
+        "daily_demand": 84.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007907",
+        "date": "2025-12-26",
+        "business_type": "Restaurant",
+        "food_category": "Fruits",
+        "purchase_quantity": 146.0,
+        "daily_demand": 61.0,
+        "waste_quantity": 18.0,
+        "waste_level": "High",
+        "waste_reason": "Overproduction",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007906",
+        "date": "2025-12-26",
+        "business_type": "Cafeteria",
+        "food_category": "Meat",
+        "purchase_quantity": 83.0,
+        "daily_demand": 55.0,
+        "waste_quantity": 5.0,
+        "waste_level": "Medium",
+        "waste_reason": "Overproduction",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007905",
+        "date": "2025-12-26",
+        "business_type": "Supermarket",
+        "food_category": "Vegetables",
+        "purchase_quantity": 156.0,
+        "daily_demand": 185.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007904",
+        "date": "2025-12-26",
+        "business_type": "Restaurant",
+        "food_category": "Meat",
+        "purchase_quantity": 98.0,
+        "daily_demand": 97.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007903",
+        "date": "2025-12-26",
+        "business_type": "Supermarket",
+        "food_category": "Vegetables",
+        "purchase_quantity": 519.0,
+        "daily_demand": 114.0,
+        "waste_quantity": 157.0,
+        "waste_level": "High",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007902",
+        "date": "2025-12-26",
+        "business_type": "Restaurant",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 111.0,
+        "daily_demand": 75.0,
+        "waste_quantity": 10.0,
+        "waste_level": "High",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007901",
+        "date": "2025-12-26",
+        "business_type": "Supermarket",
+        "food_category": "Dairy",
+        "purchase_quantity": 149.0,
+        "daily_demand": 163.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "Unknown"
+      },
+      {
+        "id": "INV007900",
+        "date": "2025-12-26",
+        "business_type": "Cafeteria",
+        "food_category": "Bakery",
+        "purchase_quantity": 83.0,
+        "daily_demand": 63.0,
+        "waste_quantity": 5.0,
+        "waste_level": "Medium",
+        "waste_reason": "Low Demand",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007899",
+        "date": "2025-12-26",
+        "business_type": "Cafeteria",
+        "food_category": "Fruits",
+        "purchase_quantity": 52.0,
+        "daily_demand": 97.0,
+        "waste_quantity": 0.0,
+        "waste_level": "High",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007898",
+        "date": "2025-12-26",
+        "business_type": "Supermarket",
+        "food_category": "Vegetables",
+        "purchase_quantity": 187.0,
+        "daily_demand": 148.0,
+        "waste_quantity": 3.0,
+        "waste_level": "Low",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007897",
+        "date": "2025-12-26",
+        "business_type": "Supermarket",
+        "food_category": "Dairy",
+        "purchase_quantity": 183.0,
+        "daily_demand": 192.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007896",
+        "date": "2025-12-26",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Fruits",
+        "purchase_quantity": 94.0,
+        "daily_demand": 157.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007895",
+        "date": "2025-12-26",
+        "business_type": "Supermarket",
+        "food_category": "Dairy",
+        "purchase_quantity": 225.0,
+        "daily_demand": 181.0,
+        "waste_quantity": 5.0,
+        "waste_level": "Medium",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007894",
+        "date": "2025-12-26",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Meat",
+        "purchase_quantity": 143.0,
+        "daily_demand": 73.0,
+        "waste_quantity": 28.0,
+        "waste_level": "High",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007893",
+        "date": "2025-12-26",
+        "business_type": "Restaurant",
+        "food_category": "Bakery",
+        "purchase_quantity": 96.0,
+        "daily_demand": 79.0,
+        "waste_quantity": 6.0,
+        "waste_level": "Medium",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007892",
+        "date": "2025-12-26",
+        "business_type": "Restaurant",
+        "food_category": "Bakery",
+        "purchase_quantity": 88.0,
+        "daily_demand": 83.0,
+        "waste_quantity": 1.0,
+        "waste_level": "Low",
+        "waste_reason": "Storage Issue",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007891",
+        "date": "2025-12-26",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Meat",
+        "purchase_quantity": 106.0,
+        "daily_demand": 101.0,
+        "waste_quantity": 1.0,
+        "waste_level": "Low",
+        "waste_reason": "Low Demand",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007890",
+        "date": "2025-12-26",
+        "business_type": "Supermarket",
+        "food_category": "Fruits",
+        "purchase_quantity": 208.0,
+        "daily_demand": 136.0,
+        "waste_quantity": 16.0,
+        "waste_level": "Medium",
+        "waste_reason": "Overproduction",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007889",
+        "date": "2025-12-26",
+        "business_type": "Supermarket",
+        "food_category": "Dairy",
+        "purchase_quantity": 189.0,
+        "daily_demand": 158.0,
+        "waste_quantity": 7.0,
+        "waste_level": "Medium",
+        "waste_reason": "Storage Issue",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007888",
+        "date": "2025-12-26",
+        "business_type": "Restaurant",
+        "food_category": "Bakery",
+        "purchase_quantity": 68.0,
+        "daily_demand": 89.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007887",
+        "date": "2025-12-26",
+        "business_type": "Supermarket",
+        "food_category": "Dairy",
+        "purchase_quantity": 171.0,
+        "daily_demand": 176.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007886",
+        "date": "2025-12-26",
+        "business_type": "Restaurant",
+        "food_category": "Prepared Food",
+        "purchase_quantity": 106.0,
+        "daily_demand": 70.0,
+        "waste_quantity": 16.0,
+        "waste_level": "High",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007885",
+        "date": "2025-12-26",
+        "business_type": "Supermarket",
+        "food_category": "Bakery",
+        "purchase_quantity": 222.0,
+        "daily_demand": 208.0,
+        "waste_quantity": 3.0,
+        "waste_level": "Low",
+        "waste_reason": "Expired",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007884",
+        "date": "2025-12-25",
+        "business_type": "Cloud Kitchen",
+        "food_category": "Bakery",
+        "purchase_quantity": 131.0,
+        "daily_demand": 64.0,
+        "waste_quantity": 18.0,
+        "waste_level": "High",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007883",
+        "date": "2025-12-25",
+        "business_type": "Cafeteria",
+        "food_category": "Fruits",
+        "purchase_quantity": 76.0,
+        "daily_demand": null,
+        "waste_quantity": 11.0,
+        "waste_level": "High",
+        "waste_reason": "Overproduction",
+        "donation_made": "Yes"
+      },
+      {
+        "id": "INV007882",
+        "date": "2025-12-25",
+        "business_type": "Supermarket",
+        "food_category": "Bakery",
+        "purchase_quantity": 158.0,
+        "daily_demand": 161.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      },
+      {
+        "id": "INV007881",
+        "date": "2025-12-25",
+        "business_type": "Restaurant",
+        "food_category": "Dairy",
+        "purchase_quantity": 119.0,
+        "daily_demand": 105.0,
+        "waste_quantity": 0.0,
+        "waste_level": "Low",
+        "waste_reason": "No Waste",
+        "donation_made": "No"
+      }
+    ],
+    "recent_predictions": [],
+    "dataset_meta": {
+      "total_records": 8000,
+      "min_date": "2025-01-01",
+      "max_date": "2025-12-31",
+      "dataset_updated_at": "2026-11-28T14:53:10"
+    },
+    "test_error_distribution": {
+      "sample_count": 1600,
+      "mae_kg": 1.61,
+      "median_abs_error_kg": 1.04,
+      "p90_abs_error_kg": 2.86,
+      "p95_abs_error_kg": 4.35,
+      "within_2kg_pct": 80.1,
+      "buckets": [
+        {
+          "bucket": "< -5 kg",
+          "count": 46,
+          "pct": 2.9
+        },
+        {
+          "bucket": "-5 to -3",
+          "count": 73,
+          "pct": 4.6
+        },
+        {
+          "bucket": "-3 to -2",
+          "count": 82,
+          "pct": 5.1
+        },
+        {
+          "bucket": "-2 to -1",
+          "count": 213,
+          "pct": 13.3
+        },
+        {
+          "bucket": "-1 to 0",
+          "count": 330,
+          "pct": 20.6
+        },
+        {
+          "bucket": "0 to +1",
+          "count": 423,
+          "pct": 26.4
+        },
+        {
+          "bucket": "+1 to +2",
+          "count": 316,
+          "pct": 19.8
+        },
+        {
+          "bucket": "+2 to +3",
+          "count": 85,
+          "pct": 5.3
+        },
+        {
+          "bucket": "+3 to +5",
+          "count": 25,
+          "pct": 1.6
+        },
+        {
+          "bucket": "> +5 kg",
+          "count": 7,
+          "pct": 0.4
+        }
+      ]
+    },
+    "model_benchmarks": [
+      {
+        "model": "Linear Regression",
+        "test_mae": 4.19,
+        "test_mse": 59.98,
+        "test_r2": 0.8037,
+        "active": false
+      },
+      {
+        "model": "K-Nearest Neighbors (k=5)",
+        "test_mae": 3.59,
+        "test_mse": 46.96,
+        "test_r2": 0.8463,
+        "active": false
+      },
+      {
+        "model": "Decision Tree Regressor",
+        "test_mae": 1.7,
+        "test_mse": 26.44,
+        "test_r2": 0.9135,
+        "active": false
+      },
+      {
+        "model": "SVR (Baseline)",
+        "test_mae": 1.54,
+        "test_mse": 34.4,
+        "test_r2": 0.8874,
+        "active": false
+      },
+      {
+        "model": "Fine-Tuned SVR (RBF)",
+        "test_mae": 1.61,
+        "test_mse": 14.32,
+        "test_r2": 0.9531,
+        "active": true
+      }
+    ],
+    "model_summary": {
+      "algorithm": "Support Vector Regressor (SVR)",
+      "kernel": "rbf",
+      "params": {
+        "C": 100,
+        "gamma": 0.01,
+        "epsilon": 1.0
+      },
+      "train_r2": 0.9546,
+      "test_r2": 0.9531,
+      "test_mae_kg": 1.61,
+      "cv_r2": 0.9388,
+      "training_samples": 6400,
+      "testing_samples": 1600
+    }
+  }
+}
