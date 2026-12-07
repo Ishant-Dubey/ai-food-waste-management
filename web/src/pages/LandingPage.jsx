@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import {
   ArrowRight,
   BarChart3,
@@ -13,6 +13,7 @@ import {
   ThermometerSnowflake,
 } from 'lucide-react';
 import { HeroStillBackdrop } from '../components/HeroStillBackdrop';
+import { AmbientCanopyField } from '../components/AmbientCanopyField';
 import { ChipGroup } from '../components/shared/ChipGroup';
 import { CompositionBar } from '../components/shared/CompositionBar';
 import { SurfaceCard } from '../components/shared/SurfaceCard';
@@ -23,11 +24,12 @@ import { buildSearchString, CATEGORY_STORAGE_GUIDELINES } from '../lib/workflow'
 import {
   CountUpMetric,
   RevealSection,
+  ScrollParallax,
   SpotlightCard,
   StaggerCard,
   StaggerGrid,
 } from '../components/motion/MotionPrimitives';
-import { EASE_EDITORIAL } from '../lib/motion';
+import { EASE_EDITORIAL, SPRING_PILL, VIEWPORT_ONCE } from '../lib/motion';
 
 const ParticleScatterHero = lazy(() =>
   import('../components/ParticleScatterHero').then((m) => ({ default: m.ParticleScatterHero }))
@@ -227,6 +229,15 @@ export function LandingPage() {
   const [activePipelineIdx, setActivePipelineIdx] = useState(0);
   const benchmarkCacheRef = useRef({});
 
+  const { scrollYProgress: heroScrollProgress } = useScroll({
+    target: heroStageRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroBackdropY = useTransform(heroScrollProgress, [0, 1], [0, 110]);
+  const heroBackdropOpacity = useTransform(heroScrollProgress, [0, 0.85], [1, 0.2]);
+  const heroCopyY = useTransform(heroScrollProgress, [0, 1], [0, 52]);
+  const heroCardsY = useTransform(heroScrollProgress, [0, 1], [0, -28]);
+
   useEffect(() => {
     if (selectedBusiness === 'All') {
       setBusinessCategories(null);
@@ -357,20 +368,27 @@ export function LandingPage() {
     <div className="w-full overflow-x-clip">
       {/* HERO STAGE */}
       <section ref={heroStageRef} className="reference-hero-stage relative flex flex-col pt-16 lg:min-h-[860px] lg:pb-12">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <motion.div
+          style={prefersReduced ? undefined : { y: heroBackdropY, opacity: heroBackdropOpacity }}
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+          aria-hidden="true"
+        >
           <Suspense fallback={<HeroStillBackdrop />}>
             <ParticleScatterHero stageRef={heroStageRef} onModeChange={setHeroVisualState} />
           </Suspense>
-        </div>
+        </motion.div>
 
         <div className="relative z-10 mx-auto flex w-full max-w-[1380px] flex-1 flex-col justify-between px-4 pt-6 sm:px-8 lg:px-10 lg:pt-8">
           {/* Upper Hero + Flanking Metrics */}
-          <div className="relative mx-auto w-full max-w-[1260px] pt-2 sm:pt-4">
+          <motion.div
+            style={prefersReduced ? undefined : { y: heroCopyY }}
+            className="relative mx-auto w-full max-w-[1260px] pt-2 sm:pt-4"
+          >
             {/* Desktop Flanking Stats (Clean, readable, restrained) */}
             <div className="pointer-events-none hidden lg:block">
               <div className="absolute top-[74px] left-0 text-left">
                 <div className="font-sans text-3xl leading-none font-semibold tracking-tight text-[#F4F6EF] tabular-nums">
-                  {health.test_r2?.toFixed(4) ?? '0.9531'}
+                  <CountUpMetric value={health.test_r2 ?? 0.9531} decimals={4} locale={false} duration={850} />
                 </div>
                 <div className="mt-1.5 font-tech text-[11px] uppercase tracking-[0.1em] text-[#A3AC97]">
                   SVR Test R²
@@ -378,7 +396,8 @@ export function LandingPage() {
               </div>
               <div className="absolute top-[168px] left-0 text-left">
                 <div className="font-sans text-3xl leading-none font-semibold tracking-tight text-[#F4F6EF] tabular-nums">
-                  {health.test_mae_kg ?? 1.61} <span className="text-lg font-normal text-[#C6FA32]">kg</span>
+                  <CountUpMetric value={health.test_mae_kg ?? 1.61} decimals={2} duration={850} />{' '}
+                  <span className="text-lg font-normal text-[#C6FA32]">kg</span>
                 </div>
                 <div className="mt-1.5 font-tech text-[11px] uppercase tracking-[0.1em] text-[#A3AC97]">
                   Test Mean Abs. Error
@@ -387,7 +406,7 @@ export function LandingPage() {
 
               <div className="absolute top-[74px] right-0 text-right">
                 <div className="font-sans text-3xl leading-none font-semibold tracking-tight text-[#F4F6EF] tabular-nums">
-                  {kpis.total_records.toLocaleString('en-US')}
+                  <CountUpMetric value={kpis.total_records} decimals={0} duration={950} />
                 </div>
                 <div className="mt-1.5 font-tech text-[11px] uppercase tracking-[0.1em] text-[#A3AC97]">
                   Dataset Records
@@ -395,7 +414,7 @@ export function LandingPage() {
               </div>
               <div className="absolute top-[168px] right-0 text-right">
                 <div className="font-sans text-3xl leading-none font-semibold tracking-tight text-[#F4F6EF] tabular-nums">
-                  {kpis.donations_recorded.toLocaleString('en-US')}
+                  <CountUpMetric value={kpis.donations_recorded} decimals={0} duration={950} />
                 </div>
                 <div className="mt-1.5 font-tech text-[11px] uppercase tracking-[0.1em] text-[#A3AC97]">
                   Donations Logged
@@ -480,10 +499,16 @@ export function LandingPage() {
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
 
           {/* Product Preview Cards: flat clean grid on mobile/tablet, subtle non-levitating fanned layout on desktop */}
-          <div className="mx-auto mt-8 grid w-full max-w-[1260px] grid-cols-1 gap-4 pb-8 md:grid-cols-3 lg:mt-16 lg:flex lg:items-end lg:justify-center lg:gap-6 lg:pb-0">
+          <motion.div
+            style={prefersReduced ? undefined : { y: heroCardsY }}
+            initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, delay: 0.14, ease: EASE_EDITORIAL }}
+            className="mx-auto mt-8 grid w-full max-w-[1260px] grid-cols-1 gap-4 pb-8 md:grid-cols-3 lg:mt-16 lg:flex lg:items-end lg:justify-center lg:gap-6 lg:pb-0"
+          >
             {/* 1. Waste Logs Preview */}
             <div className="w-full lg:w-[32%]">
               <Link
@@ -615,13 +640,16 @@ export function LandingPage() {
                 </div>
               </Link>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* BELOW THE FOLD */}
-      <section id="capabilities" className="relative z-20 border-t border-white/[0.06] bg-[#080A07] px-5 pt-20 pb-20 sm:px-8 lg:px-10 lg:pt-24">
-        <div className="mx-auto max-w-[1260px]">
+      <section id="capabilities" className="relative z-20 overflow-hidden border-t border-white/[0.06] bg-[#080A07] px-5 pt-20 pb-20 sm:px-8 lg:px-10 lg:pt-24">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <AmbientCanopyField density={38} className="opacity-45" />
+        </div>
+        <div className="relative z-10 mx-auto max-w-[1260px]">
           <RevealSection className="mb-10 flex flex-col gap-3 border-b border-white/[0.08] pb-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full border border-[#C6FA32]/25 bg-[#C6FA32]/[0.08] px-3 py-1 font-tech text-[11px] uppercase tracking-[0.12em] text-[#C6FA32]">
@@ -672,10 +700,14 @@ export function LandingPage() {
                     {(dashboardData.monthly_trend || []).slice(0, 12).map((m, idx) => {
                       const ratio = Math.max(0.28, Math.min(1, m.total_waste / 4600));
                       return (
-                        <span
+                        <motion.span
                           key={m.month}
                           style={{ height: `${Math.round(ratio * 100)}%` }}
-                          className={`flex-1 rounded-[2px] ${idx === 9 ? 'bg-[#C6FA32]' : 'bg-white/[0.18]'}`}
+                          initial={prefersReduced ? { scaleY: 1 } : { scaleY: 0 }}
+                          whileInView={{ scaleY: 1 }}
+                          viewport={VIEWPORT_ONCE}
+                          transition={{ duration: 0.45, delay: idx * 0.03, ease: EASE_EDITORIAL }}
+                          className={`flex-1 origin-bottom rounded-[2px] ${idx === 9 ? 'bg-[#C6FA32]' : 'bg-white/[0.18]'}`}
                         />
                       );
                     })}
@@ -712,9 +744,13 @@ export function LandingPage() {
                     <div key={cat.category} className="flex items-center gap-2 font-tech text-[11px]">
                       <span className="w-20 truncate text-[#9CA590]">{cat.category}</span>
                       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
-                        <div
+                        <motion.div
                           style={{ width: `${Math.min(100, (cat.avg_waste / 10) * 100)}%` }}
-                          className={`h-full rounded-full ${idx === 0 ? 'bg-[#C6FA32]' : 'bg-white/30'}`}
+                          initial={prefersReduced ? { scaleX: 1 } : { scaleX: 0 }}
+                          whileInView={{ scaleX: 1 }}
+                          viewport={VIEWPORT_ONCE}
+                          transition={{ duration: 0.6, delay: idx * 0.08, ease: EASE_EDITORIAL }}
+                          className={`h-full origin-left rounded-full ${idx === 0 ? 'bg-[#C6FA32]' : 'bg-white/30'}`}
                         />
                       </div>
                       <span className="tabular-nums text-[#E4E9DC]">{cat.avg_waste}kg</span>
@@ -841,7 +877,9 @@ export function LandingPage() {
                       }`}
                     >
                       {isActive && (
-                        <span
+                        <motion.span
+                          layoutId={prefersReduced ? undefined : 'pipeline-active-bar'}
+                          transition={SPRING_PILL}
                           className="pointer-events-none absolute top-0 right-4 left-4 h-[2px] rounded-full bg-[#C6FA32]"
                           aria-hidden="true"
                         />
@@ -882,7 +920,7 @@ export function LandingPage() {
           </RevealSection>
 
           {/* Historical Category Benchmarks + Category Spotlight */}
-          <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <RevealSection className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-12" delay={0.04}>
             <div className="lg:col-span-7">
               <SurfaceCard className="min-w-0 p-6">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -954,9 +992,13 @@ export function LandingPage() {
                             <td className="py-2.5 pr-3 text-right font-tech tabular-nums text-[#F4F6EF]">
                               <div>{cat.total_waste.toLocaleString('en-US')} kg</div>
                               <div className="mt-1.5 ml-auto h-[3px] w-full max-w-[100px] overflow-hidden rounded-full bg-white/[0.07]">
-                                <div
-                                  className={`h-full rounded-full ${isSelected || idx === 0 ? 'bg-[#C6FA32]' : 'bg-white/[0.24]'}`}
+                                <motion.div
+                                  className={`h-full origin-left rounded-full ${isSelected || idx === 0 ? 'bg-[#C6FA32]' : 'bg-white/[0.24]'}`}
                                   style={{ width: `${Math.max(4, (cat.total_waste / maxCategoryWaste) * 100)}%` }}
+                                  initial={prefersReduced ? { scaleX: 1 } : { scaleX: 0 }}
+                                  whileInView={{ scaleX: 1 }}
+                                  viewport={VIEWPORT_ONCE}
+                                  transition={{ duration: 0.55, delay: idx * 0.05, ease: EASE_EDITORIAL }}
                                 />
                               </div>
                             </td>
@@ -1066,7 +1108,7 @@ export function LandingPage() {
                 </div>
               </SurfaceCard>
             </div>
-          </div>
+          </RevealSection>
 
           {/* UN SDG 12.3 Impact Architecture */}
           <RevealSection className="mt-12" delay={0.06}>
@@ -1115,7 +1157,8 @@ export function LandingPage() {
                 </div>
 
                 <div className="flex flex-col items-center justify-center lg:col-span-5">
-                  <div className="relative flex h-60 w-60 items-center justify-center sm:h-64 sm:w-64">
+                  <ScrollParallax offsetY={16} className="flex flex-col items-center justify-center">
+                    <div className="relative flex h-60 w-60 items-center justify-center sm:h-64 sm:w-64">
                     <svg viewBox="0 0 280 280" className="h-full w-full" aria-hidden="true">
                       <defs>
                         <radialGradient id="orbitalCoreGlow" cx="50%" cy="50%" r="50%">
@@ -1185,6 +1228,7 @@ export function LandingPage() {
                       Verify cold-chain safety
                     </span>
                   </div>
+                  </ScrollParallax>
                 </div>
               </div>
             </SpotlightCard>

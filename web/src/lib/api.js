@@ -9,18 +9,28 @@ async function request(path, options = {}) {
     ...options,
   });
 
+  const contentType = response.headers.get('content-type') || '';
+
   if (!response.ok) {
     let detail = `Request failed (${response.status})`;
-    try {
-      const payload = await response.json();
-      if (payload?.detail) {
-        detail = typeof payload.detail === 'string' ? payload.detail : JSON.stringify(payload.detail);
+    if (contentType.includes('application/json')) {
+      try {
+        const payload = await response.json();
+        if (payload?.detail) {
+          detail = typeof payload.detail === 'string' ? payload.detail : JSON.stringify(payload.detail);
+        }
+      } catch {
+        // ignore invalid JSON error body
       }
-    } catch {
-      // ignore non-JSON error body
     }
     const err = new Error(detail);
     err.status = response.status;
+    throw err;
+  }
+
+  if (!contentType.includes('application/json')) {
+    const err = new Error('Live backend API is unavailable in static frontend mode.');
+    err.status = 503;
     throw err;
   }
 

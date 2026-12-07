@@ -137,8 +137,8 @@ export function Navbar() {
 
       {!prefersReduced && (
         <motion.div
-          style={{ scaleX: smoothProgress, opacity: scrolled ? 0.85 : 0 }}
-          className="pointer-events-none absolute right-0 bottom-0 left-0 h-[1.5px] origin-left bg-gradient-to-r from-[#6E941C] via-[#C6FA32] to-[#D4FC65] transition-opacity duration-300"
+          style={{ scaleX: smoothProgress, opacity: scrolled ? 0.95 : 0 }}
+          className="pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] origin-left bg-gradient-to-r from-[#6E941C] via-[#C6FA32] to-[#D4FC65] transition-opacity duration-300"
           aria-hidden="true"
         />
       )}

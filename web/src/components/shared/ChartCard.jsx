@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BarChart2, Table2 } from 'lucide-react';
 import { SurfaceCard } from './SurfaceCard';
 import { EmptyState, ErrorState, LoadingState } from './StateBlocks';
+import { RevealSection } from '../motion/MotionPrimitives';
 
 /**
  * Standardized chart card featuring consistent header metadata (units, sample counts),
@@ -32,7 +33,8 @@ export function ChartCard({
   const hasTable = Array.isArray(tableColumns) && Array.isArray(tableRows) && tableRows.length > 0;
 
   return (
-    <SurfaceCard className={`flex h-full flex-col justify-between p-5 ${className}`}>
+    <RevealSection className="h-full" y={22}>
+      <SurfaceCard className={`flex h-full flex-col justify-between p-5 ${className}`}>
       <div>
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -142,6 +144,7 @@ export function ChartCard({
       {footer && !loading && !error && !isEmpty && (
         <div className="mt-4 border-t border-white/[0.08] pt-3 text-[13px] text-[#9CA590]">{footer}</div>
       )}
-    </SurfaceCard>
+      </SurfaceCard>
+    </RevealSection>
   );
 }

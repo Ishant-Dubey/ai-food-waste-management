@@ -2,6 +2,7 @@ import { useLocation } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { ChatDrawer } from './chat/ChatDrawer';
+import { AmbientCanopyField } from './AmbientCanopyField';
 
 export function Layout({ children }) {
   const { pathname } = useLocation();
@@ -18,9 +19,11 @@ export function Layout({ children }) {
 
       {!isLanding && (
         <div
-          className="pointer-events-none fixed inset-x-0 top-0 z-0 h-80 bg-[radial-gradient(ellipse_55%_60%_at_50%_0%,rgba(198,250,50,0.045),transparent_72%)]"
+          className="pointer-events-none fixed inset-x-0 top-0 z-0 h-96 bg-[radial-gradient(ellipse_55%_60%_at_50%_0%,rgba(198,250,50,0.045),transparent_72%)]"
           aria-hidden="true"
-        />
+        >
+          <AmbientCanopyField density={26} className="opacity-60" />
+        </div>
       )}
 
       <Navbar />

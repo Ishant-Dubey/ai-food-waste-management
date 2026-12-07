@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion, useInView, useReducedMotion } from 'motion/react';
+import { motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { EASE_EDITORIAL, STAGGER_CONTAINER, STAGGER_ITEM, VIEWPORT_ONCE } from '../../lib/motion';
 
 export function PageTransition({ children, routeKey }) {
@@ -66,7 +66,7 @@ export function SpotlightCard({ children, className = '', as = 'div', accent = f
   );
 }
 
-export function RevealSection({ children, className = '', delay = 0, y = 20 }) {
+export function RevealSection({ children, className = '', delay = 0, y = 26 }) {
   const prefersReduced = useReducedMotion();
 
   if (prefersReduced) {
@@ -76,13 +76,35 @@ export function RevealSection({ children, className = '', delay = 0, y = 20 }) {
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y, scale: 0.985 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={VIEWPORT_ONCE}
-      transition={{ duration: 0.45, delay, ease: EASE_EDITORIAL }}
+      transition={{ duration: 0.58, delay, ease: EASE_EDITORIAL }}
     >
       {children}
     </motion.div>
+  );
+}
+
+export function ScrollParallax({ children, className = '', offsetY = 24 }) {
+  const ref = useRef(null);
+  const prefersReduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start end', 'end start'],
+  });
+  const y = useTransform(scrollYProgress, [0, 1], [offsetY, -offsetY]);
+
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <div ref={ref}>
+      <motion.div style={{ y }} className={className}>
+        {children}
+      </motion.div>
+    </div>
   );
 }
 
@@ -198,7 +220,12 @@ export function CountUpMetric({
   );
 }
 
-export function AnimatedProgressBar({ percentage, className = 'bg-[#C6FA32]', trackClassName = 'bg-white/[0.08]' }) {
+export function AnimatedProgressBar({
+  percentage,
+  delay = 0,
+  className = 'bg-[#C6FA32]',
+  trackClassName = 'bg-white/[0.08]',
+}) {
   const prefersReduced = useReducedMotion();
   const clamped = Math.max(0, Math.min(100, Number(percentage) || 0));
 
@@ -209,7 +236,7 @@ export function AnimatedProgressBar({ percentage, className = 'bg-[#C6FA32]', tr
         initial={prefersReduced ? { scaleX: 1 } : { scaleX: 0 }}
         whileInView={{ scaleX: 1 }}
         viewport={VIEWPORT_ONCE}
-        transition={{ duration: 0.55, ease: EASE_EDITORIAL }}
+        transition={{ duration: 0.72, delay, ease: EASE_EDITORIAL }}
         style={{ width: `${clamped}%` }}
       />
     </div>

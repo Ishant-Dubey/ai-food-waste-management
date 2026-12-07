@@ -146,8 +146,12 @@ const RENDER_VERTEX_SHADER = /* glsl */ `
     vec2 normPos = aRefUv * 2.0 - 1.0;
     vec2 homePos = normPos * uImgHalfSize + uImgOffset;
 
-    float zLift = dispLen * 0.38 + sin(uTime * 2.4 + aHash.x * 6.2831) * kinetic * 0.018;
-    vec3 worldPos = vec3(homePos + disp, zLift);
+    float canopySignal = smoothstep(0.015, 0.14, luma);
+    float ambientX = sin(uTime * 0.9 + aHash.x * 6.2831 + homePos.y * 2.4) * 0.0065 * canopySignal;
+    float ambientY = cos(uTime * 0.75 + aHash.y * 6.2831 + homePos.x * 2.1) * 0.0055 * canopySignal;
+
+    float zLift = dispLen * 0.38 + sin(uTime * 2.2 + aHash.x * 6.2831) * (kinetic * 0.018 + canopySignal * 0.006);
+    vec3 worldPos = vec3(homePos + disp + vec2(ambientX, ambientY), zLift);
 
     vec4 mvPosition = modelViewMatrix * vec4(worldPos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
@@ -158,7 +162,8 @@ const RENDER_VERTEX_SHADER = /* glsl */ `
 
     float baseVisibility = smoothstep(0.012, 0.09, luma);
     float scatterGlowAlpha = kinetic * 0.58 * edgeMask;
-    vAlpha = clamp(max(baseVisibility * 0.96, scatterGlowAlpha) * edgeMask, 0.0, 1.0);
+    float idleShimmer = mix(1.0, 0.88 + 0.12 * sin(uTime * 1.45 + aHash.x * 12.566), canopySignal);
+    vAlpha = clamp(max(baseVisibility * 0.96, scatterGlowAlpha) * edgeMask * idleShimmer, 0.0, 1.0);
 
     vec3 limeAccent = vec3(0.776, 0.980, 0.196);
     vec3 brightSpore = mix(imgSample.rgb, limeAccent, kinetic * 0.54);
@@ -460,9 +465,9 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
       let smoothMouseY = 0;
       let targetMouseActive = 0;
       let smoothMouseActive = 0;
-      let pulseStrength = 0;
+      let pulseStrength = 0.42;
       let pulseX = 0;
-      let pulseY = 0;
+      let pulseY = 0.05;
       let lastMoveTs = performance.now();
       let isInViewport = true;
       let isLoopRunning = false;
@@ -556,12 +561,6 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
           setCanvasReady(true);
         }
 
-        // Pause RAF loop automatically once particles have settled to rest & pointer is inactive
-        if (targetMouseActive === 0 && smoothMouseActive < 0.004 && pulseStrength === 0 && sinceLastInteraction > 2400) {
-          isLoopRunning = false;
-          return;
-        }
-
         rafId = requestAnimationFrame(renderFrame);
       };
 
@@ -647,6 +646,7 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
           isInViewport = entries[0]?.isIntersecting ?? true;
           if (isInViewport) {
             renderer.render(renderScene, camera);
+            wakeLoop();
           }
         },
         { threshold: 0.02 }
@@ -656,6 +656,7 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
       const onVisibilityChange = () => {
         if (!document.hidden && isInViewport) {
           renderer.render(renderScene, camera);
+          wakeLoop();
         }
       };
       document.addEventListener('visibilitychange', onVisibilityChange);

@@ -1,4 +1,5 @@
 import { SurfaceCard } from './SurfaceCard';
+import { RevealSection } from '../motion/MotionPrimitives';
 
 /**
  * Standardized operational KPI card using Plus Jakarta Sans with tabular numerals,
@@ -17,10 +18,11 @@ export function KpiCard({
   className = '',
 }) {
   return (
-    <SurfaceCard
-      variant={accent ? 'accent' : 'primary'}
-      className={`flex h-full flex-col justify-between p-5 ${className}`}
-    >
+    <RevealSection className="h-full" y={18}>
+      <SurfaceCard
+        variant={accent ? 'accent' : 'primary'}
+        className={`flex h-full flex-col justify-between p-5 ${className}`}
+      >
       <div>
         <div className="flex items-start justify-between gap-2">
           <span
@@ -72,6 +74,7 @@ export function KpiCard({
           {action}
         </div>
       )}
-    </SurfaceCard>
+      </SurfaceCard>
+    </RevealSection>
   );
 }

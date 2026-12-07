@@ -12,6 +12,7 @@ wheels/
 
 # Node dependencies
 node_modules/
+.vite/
 
 # Generated RAG vector store
 data/vector_store/
