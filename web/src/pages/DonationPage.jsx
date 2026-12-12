@@ -33,6 +33,19 @@ const FALLBACK_TIER_STATS = [
   { tier: 'Low', total_records: 4331, known_status_records: 4210, donated_records: 54, pct_of_known: 1.3 },
 ];
 
+function scenarioMatchesPrediction(scen, pred) {
+  if (!pred) return false;
+  return (
+    scen.business_type === pred.business_type &&
+    scen.food_category === pred.food_category &&
+    Number(scen.predicted_waste_kg) === Number(pred.predicted_waste_kg) &&
+    Number(scen.purchase_quantity) === Number(pred.purchase_quantity) &&
+    Number(scen.daily_demand) === Number(pred.daily_demand) &&
+    Number(scen.shelf_life_days) === Number(pred.shelf_life_days) &&
+    Number(scen.storage_temperature) === Number(pred.storage_temperature)
+  );
+}
+
 export function DonationPage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -65,7 +78,7 @@ export function DonationPage() {
       business_type: validBiz,
       food_category: validCat,
       predicted_waste_kg:
-        searchParams.get('predicted_waste_kg') ?? String(sourcePrediction?.predicted_waste_kg ?? 14.17),
+        searchParams.get('predicted_waste_kg') ?? String(sourcePrediction?.predicted_waste_kg ?? 14.0),
       purchase_quantity:
         searchParams.get('purchase_quantity') ?? String(sourcePrediction?.purchase_quantity ?? 140),
       daily_demand: searchParams.get('daily_demand') ?? String(sourcePrediction?.daily_demand ?? 95),
@@ -77,10 +90,15 @@ export function DonationPage() {
 
   const [scenario, setScenario] = useState(initialScenario);
   const syncedBaselineRef = useRef(initialScenario);
+  const hasUserEditedRef = useRef(false);
   const [scenarioModified, setScenarioModified] = useState(false);
   const [evaluationStale, setEvaluationStale] = useState(false);
 
-  const [advisory, setAdvisory] = useState(() => sourcePrediction?.donation_advisory || null);
+  const [advisory, setAdvisory] = useState(() =>
+    scenarioMatchesPrediction(initialScenario, sourcePrediction)
+      ? sourcePrediction?.donation_advisory || null
+      : null
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -89,6 +107,7 @@ export function DonationPage() {
   const [checklistState, setChecklistState] = useState({});
 
   const updateScenarioField = (field, value) => {
+    hasUserEditedRef.current = true;
     setScenario((prev) => {
       const next = { ...prev, [field]: value };
       if (sourcePrediction || sourceParam === 'predict') {
@@ -129,11 +148,19 @@ export function DonationPage() {
     }
   };
 
+  const searchKey = searchParams.toString();
   useEffect(() => {
-    if (!advisory && apiStatus === 'online') {
-      evaluateScenario(scenario);
+    if (hasUserEditedRef.current) return;
+    setScenario(initialScenario);
+    syncedBaselineRef.current = initialScenario;
+    setScenarioModified(false);
+    if (scenarioMatchesPrediction(initialScenario, sourcePrediction) && sourcePrediction?.donation_advisory) {
+      setAdvisory(sourcePrediction.donation_advisory);
+      setEvaluationStale(false);
+    } else if (apiStatus === 'online') {
+      evaluateScenario(initialScenario);
     }
-  }, [apiStatus]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [searchKey, sourcePrediction, apiStatus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -322,7 +349,8 @@ export function DonationPage() {
                   type="number"
                   min="0"
                   max="2000"
-                  step="0.5"
+                  step="any"
+                  required
                   value={scenario.predicted_waste_kg}
                   onChange={(e) => updateScenarioField('predicted_waste_kg', e.target.value)}
                   className={`${fieldClass} font-tech tabular-nums`}
@@ -338,6 +366,7 @@ export function DonationPage() {
                   type="number"
                   min="1"
                   max="60"
+                  required
                   value={scenario.shelf_life_days}
                   onChange={(e) => updateScenarioField('shelf_life_days', e.target.value)}
                   className={`${fieldClass} font-tech tabular-nums`}
@@ -358,7 +387,8 @@ export function DonationPage() {
                   type="number"
                   min="-25"
                   max="50"
-                  step="0.5"
+                  step="any"
+                  required
                   value={scenario.storage_temperature}
                   onChange={(e) => updateScenarioField('storage_temperature', e.target.value)}
                   className={`${fieldClass} font-tech tabular-nums`}
