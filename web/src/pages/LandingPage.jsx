@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import {
@@ -301,9 +301,13 @@ export function LandingPage() {
     selectedBusiness === 'All'
       ? kpis.total_records
       : categories.reduce((sum, c) => sum + (Number(c.records) || 0), 0);
-  const reasonSegments = (dashboardData.by_reason || [])
-    .filter((r) => r.reason !== 'No Waste' && Number(r.share_of_waste_pct) > 0)
-    .map((r) => ({ id: r.reason, label: r.reason, pct: r.share_of_waste_pct }));
+  const reasonSegments = useMemo(
+    () =>
+      (dashboardData.by_reason || [])
+        .filter((r) => r.reason !== 'No Waste' && Number(r.share_of_waste_pct) > 0)
+        .map((r) => ({ id: r.reason, label: r.reason, pct: r.share_of_waste_pct })),
+    [dashboardData.by_reason]
+  );
   const activeForecast = recentPredictions[0];
 
   const pillStyles = [
@@ -313,48 +317,50 @@ export function LandingPage() {
     'bg-transparent text-[#B4BCA9] border-white/20',
   ];
 
-  const seenCategories = new Set();
-  const diverseHistory = [];
-  for (const r of recentRows) {
-    if (!seenCategories.has(r.food_category)) {
-      seenCategories.add(r.food_category);
-      diverseHistory.push(r);
+  const activityItems = useMemo(() => {
+    const seenCategories = new Set();
+    const diverseHistory = [];
+    for (const r of recentRows) {
+      if (!seenCategories.has(r.food_category)) {
+        seenCategories.add(r.food_category);
+        diverseHistory.push(r);
+      }
+      if (diverseHistory.length === 4) break;
     }
-    if (diverseHistory.length === 4) break;
-  }
-  while (diverseHistory.length < 4 && recentRows[diverseHistory.length]) {
-    diverseHistory.push(recentRows[diverseHistory.length]);
-  }
+    while (diverseHistory.length < 4 && recentRows[diverseHistory.length]) {
+      diverseHistory.push(recentRows[diverseHistory.length]);
+    }
 
-  const baseActivity = diverseHistory.map((r, idx) => ({
-    id: r.id,
-    code: r.food_category.slice(0, 2).toUpperCase(),
-    label: `${r.business_type.toLowerCase()}: ${r.food_category.toLowerCase()}`,
-    pill:
-      idx === 0
-        ? r.donation_made === 'Yes'
-          ? 'Donated'
-          : 'Tracked'
-        : idx === 1
-          ? 'Ready'
-          : idx === 2
-            ? r.waste_level
-            : 'Review',
-    styleIdx: idx,
-  }));
+    const baseActivity = diverseHistory.map((r, idx) => ({
+      id: r.id,
+      code: r.food_category.slice(0, 2).toUpperCase(),
+      label: `${r.business_type.toLowerCase()}: ${r.food_category.toLowerCase()}`,
+      pill:
+        idx === 0
+          ? r.donation_made === 'Yes'
+            ? 'Donated'
+            : 'Tracked'
+          : idx === 1
+            ? 'Ready'
+            : idx === 2
+              ? r.waste_level
+              : 'Review',
+      styleIdx: idx,
+    }));
 
-  const activityItems = activeForecast
-    ? [
-        {
-          id: activeForecast.prediction_id,
-          code: activeForecast.food_category.slice(0, 2).toUpperCase(),
-          label: `${activeForecast.business_type.toLowerCase()}: ${activeForecast.food_category.toLowerCase()}`,
-          pill: `${activeForecast.predicted_waste_kg.toFixed(1)}kg`,
-          styleIdx: 0,
-        },
-        ...baseActivity.slice(0, 3).map((item, idx) => ({ ...item, styleIdx: idx + 1 })),
-      ]
-    : baseActivity;
+    return activeForecast
+      ? [
+          {
+            id: activeForecast.prediction_id,
+            code: activeForecast.food_category.slice(0, 2).toUpperCase(),
+            label: `${activeForecast.business_type.toLowerCase()}: ${activeForecast.food_category.toLowerCase()}`,
+            pill: `${activeForecast.predicted_waste_kg.toFixed(1)}kg`,
+            styleIdx: 0,
+          },
+          ...baseActivity.slice(0, 3).map((item, idx) => ({ ...item, styleIdx: idx + 1 })),
+        ]
+      : baseActivity;
+  }, [recentRows, activeForecast]);
 
   const spotlightQuery = activeCategory
     ? buildSearchString({
@@ -370,7 +376,7 @@ export function LandingPage() {
       <section ref={heroStageRef} className="reference-hero-stage relative flex flex-col pt-16 lg:min-h-[860px] lg:pb-12">
         <motion.div
           style={prefersReduced ? undefined : { y: heroBackdropY, opacity: heroBackdropOpacity }}
-          className="pointer-events-none absolute inset-0 overflow-hidden"
+          className="pointer-events-none absolute inset-0 overflow-hidden will-change-transform"
           aria-hidden="true"
         >
           <Suspense fallback={<HeroStillBackdrop />}>
@@ -382,7 +388,7 @@ export function LandingPage() {
           {/* Upper Hero + Flanking Metrics */}
           <motion.div
             style={prefersReduced ? undefined : { y: heroCopyY }}
-            className="relative mx-auto w-full max-w-[1260px] pt-2 sm:pt-4"
+            className="relative mx-auto w-full max-w-[1260px] pt-2 will-change-transform sm:pt-4"
           >
             {/* Desktop Flanking Stats (Clean, readable, restrained) */}
             <div className="pointer-events-none hidden lg:block">
@@ -507,7 +513,7 @@ export function LandingPage() {
             initial={prefersReduced ? false : { opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, delay: 0.14, ease: EASE_EDITORIAL }}
-            className="mx-auto mt-8 grid w-full max-w-[1260px] grid-cols-1 gap-4 pb-8 md:grid-cols-3 lg:mt-16 lg:flex lg:items-end lg:justify-center lg:gap-6 lg:pb-0"
+            className="mx-auto mt-8 grid w-full max-w-[1260px] grid-cols-1 gap-4 pb-8 will-change-transform md:grid-cols-3 lg:mt-16 lg:flex lg:items-end lg:justify-center lg:gap-6 lg:pb-0"
           >
             {/* 1. Waste Logs Preview */}
             <div className="w-full lg:w-[32%]">

@@ -161,13 +161,30 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
   } = useAppState();
 
   const [input, setInput] = useState('');
+  const threadRef = useRef(null);
   const endRef = useRef(null);
   const inputRef = useRef(null);
+  const prevMsgCountRef = useRef(chatMessages.length);
   const isDrawer = variant === 'drawer';
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [chatMessages, chatLoading]);
+    const addedMessage = chatMessages.length > prevMsgCountRef.current;
+    prevMsgCountRef.current = chatMessages.length;
+
+    if (isDrawer) {
+      if (threadRef.current) {
+        threadRef.current.scrollTo({
+          top: threadRef.current.scrollHeight,
+          behavior: addedMessage || chatLoading ? 'smooth' : 'auto',
+        });
+      }
+      return;
+    }
+
+    if (addedMessage || chatLoading) {
+      endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }, [chatMessages, chatLoading, isDrawer]);
 
   const handleSubmit = async (e) => {
     e?.preventDefault?.();
@@ -195,11 +212,14 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
   const chunksCount = chatStatus?.vector_store_chunks ?? 1077;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className={`flex flex-1 flex-col ${isDrawer ? 'h-full min-h-0' : ''}`}>
       {/* Message thread */}
       <div
-        className={`flex-1 overflow-y-auto ${
-          isDrawer ? 'space-y-3.5 px-4 py-4' : 'space-y-4 px-5 py-5 sm:px-6'
+        ref={threadRef}
+        className={`flex-1 ${
+          isDrawer
+            ? 'space-y-3.5 overflow-y-auto overscroll-contain px-4 py-4'
+            : 'space-y-4 px-5 py-5 sm:px-6'
         }`}
       >
         {chatMessages.length === 0 ? (
@@ -325,8 +345,10 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
       {/* Composer */}
       <form
         onSubmit={handleSubmit}
-        className={`shrink-0 border-t border-white/[0.08] bg-[#0B0E08] ${
-          isDrawer ? 'p-3' : 'p-4 sm:px-6'
+        className={`shrink-0 border-t border-white/[0.08] bg-[#0B0E08]/95 ${
+          isDrawer
+            ? 'p-3'
+            : 'sticky bottom-0 z-10 rounded-b-2xl p-4 backdrop-blur-sm sm:px-6'
         }`}
       >
         <div className="flex items-end gap-2">

@@ -55,11 +55,8 @@ export function ChatPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Main chat panel */}
         <div className="lg:col-span-8">
-          <SurfaceCard
-            variant="elevated"
-            className="flex h-[min(700px,calc(100vh-14rem))] min-h-[520px] flex-col overflow-hidden"
-          >
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.08] px-5 py-3.5 sm:px-6">
+          <SurfaceCard variant="elevated" className="flex min-h-[520px] flex-col">
+            <div className="flex shrink-0 items-center justify-between gap-3 rounded-t-2xl border-b border-white/[0.08] px-5 py-3.5 sm:px-6">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-[#C6FA32]" aria-hidden="true" />
                 <span className="font-tech text-xs font-medium text-[#F4F6EF]">
@@ -85,7 +82,7 @@ export function ChatPage() {
               </div>
             </div>
 
-            <div className="min-h-0 flex-1">
+            <div className="flex flex-1 flex-col">
               <ChatInterface variant="page" />
             </div>
           </SurfaceCard>

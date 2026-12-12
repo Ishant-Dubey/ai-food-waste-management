@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
   ArrowRight,
   Building2,
-  CheckCircle2,
   ChefHat,
   ChevronDown,
   ChevronUp,
@@ -13,11 +13,10 @@ import {
   CloudRain,
   Cpu,
   Flame,
-  Loader2,
+  RotateCcw,
   Sparkles,
   Store,
   Sun,
-  ThermometerSnowflake,
   Utensils,
 } from 'lucide-react';
 import { api } from '../lib/api';
@@ -26,11 +25,17 @@ import { OfflineBanner } from '../components/OfflineBanner';
 import { PageHeader } from '../components/PageHeader';
 import { StatusPill } from '../components/StatusPill';
 import { SurfaceCard } from '../components/shared/SurfaceCard';
+import { CountUpMetric } from '../components/motion/MotionPrimitives';
 import {
-  buildSearchString,
-  CATEGORY_STORAGE_GUIDELINES,
-  isTemperatureWithinRuleBand,
-} from '../lib/workflow';
+  AnimatedColdChainSpectrum,
+  AnimatedRadialGauge,
+  EvaluatingScannerCard,
+  WizardStepFooter,
+  WizardStepHeader,
+  WizardStepSlide,
+} from '../components/shared/GuidedWizard';
+import { EASE_EDITORIAL } from '../lib/motion';
+import { buildSearchString, CATEGORY_STORAGE_GUIDELINES } from '../lib/workflow';
 
 const BUSINESS_ICONS = {
   Supermarket: Store,
@@ -74,6 +79,7 @@ const BASE_DEFAULT_FORM = {
 export function PredictPage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const prefersReduced = useReducedMotion();
   const { metadata, recordPrediction, latestPrediction, recentPredictions, apiStatus } = useAppState();
 
   const sourceParam = searchParams.get('source');
@@ -146,6 +152,7 @@ export function PredictPage() {
     };
   }, [searchParams, metadata, routePrediction, sourceParam, matchedStoredPrediction]);
 
+  const returningToResult = Boolean(routePrediction && sourceParam === 'advisory');
   const [form, setForm] = useState(initialForm);
   const initialSnapshotRef = useRef(initialForm);
   const [scenarioModified, setScenarioModified] = useState(false);
@@ -153,8 +160,12 @@ export function PredictPage() {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState('');
-  const [result, setResult] = useState(() => matchedStoredPrediction || null);
+  const [result, setResult] = useState(() => (returningToResult ? routePrediction : matchedStoredPrediction || null));
   const [showTechnical, setShowTechnical] = useState(false);
+
+  const [currentStep, setCurrentStep] = useState(() => (returningToResult ? 3 : 0));
+  const [direction, setDirection] = useState(1);
+  const [highestStep, setHighestStep] = useState(() => (returningToResult ? 3 : 2));
 
   // Sync only when URL params change explicitly via cross-page navigation
   const searchKey = searchParams.toString();
@@ -163,6 +174,13 @@ export function PredictPage() {
       setForm(initialForm);
       initialSnapshotRef.current = initialForm;
       setScenarioModified(false);
+      if (routePrediction && sourceParam === 'advisory') {
+        setResult(routePrediction);
+        setCurrentStep(3);
+        setHighestStep(3);
+      } else if (searchKey) {
+        setCurrentStep(0);
+      }
     }
   }, [searchKey, routePrediction]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -176,19 +194,16 @@ export function PredictPage() {
   const categoryGuide = CATEGORY_STORAGE_GUIDELINES[form.food_category];
   const numericPurchase = Math.max(0, Number(form.purchase_quantity) || 0);
   const numericDemand = Math.max(0, Number(form.daily_demand) || 0);
-  const numericTemp = Number(form.storage_temperature);
   const projectedBuffer = Math.max(0, numericPurchase - numericDemand);
   const demandCoveragePct =
     numericPurchase > 0 ? Math.min(100, Math.round((numericDemand / numericPurchase) * 100)) : 0;
 
-  const tempMin = categoryGuide?.tempMin ?? 0;
-  const tempMax = categoryGuide?.tempMax ?? 8;
-  const isTempSafe = isTemperatureWithinRuleBand(form.food_category, numericTemp);
-  const tempNeedlePct = Number.isNaN(numericTemp)
-    ? 50
-    : Math.max(2, Math.min(98, ((numericTemp + 25) / 75) * 100));
-  const safeBandLeftPct = Math.max(0, ((tempMin + 25) / 75) * 100);
-  const safeBandWidthPct = Math.max(4, ((tempMax - tempMin) / 75) * 100);
+  const goToStep = (nextStep) => {
+    if (nextStep === currentStep) return;
+    setDirection(nextStep > currentStep ? 1 : -1);
+    setCurrentStep(nextStep);
+    setHighestStep((prev) => Math.max(prev, nextStep));
+  };
 
   const handleFieldChange = (field, value) => {
     setForm((prev) => {
@@ -225,47 +240,58 @@ export function PredictPage() {
     setApiError('');
   };
 
-  const validate = () => {
+  const validateStep = (stepIndex) => {
     const nextErrors = {};
-    const purchase = Number(form.purchase_quantity);
-    const demand = Number(form.daily_demand);
-    const shelfLife = Number(form.shelf_life_days);
-    const temp = Number(form.storage_temperature);
+    if (stepIndex === 1 || stepIndex === -1) {
+      if (!form.prediction_date) {
+        nextErrors.prediction_date = 'Select a valid prediction date.';
+      }
+    }
+    if (stepIndex === 2 || stepIndex === -1) {
+      const purchase = Number(form.purchase_quantity);
+      const demand = Number(form.daily_demand);
+      const shelfLife = Number(form.shelf_life_days);
+      const temp = Number(form.storage_temperature);
 
-    if (form.purchase_quantity === '' || Number.isNaN(purchase) || purchase <= 0 || purchase > 5000) {
-      nextErrors.purchase_quantity = 'Enter a purchase quantity greater than 0 and up to 5,000 kg.';
-    }
-    if (form.daily_demand === '' || Number.isNaN(demand) || demand < 0 || demand > 5000) {
-      nextErrors.daily_demand = 'Enter a valid daily demand between 0 and 5,000 kg.';
-    }
-    if (
-      form.shelf_life_days === '' ||
-      Number.isNaN(shelfLife) ||
-      !Number.isInteger(shelfLife) ||
-      shelfLife < 1 ||
-      shelfLife > 60
-    ) {
-      nextErrors.shelf_life_days = 'Shelf life must be a whole integer between 1 and 60 days.';
-    }
-    if (form.storage_temperature === '' || Number.isNaN(temp) || temp < -25 || temp > 50) {
-      nextErrors.storage_temperature = 'Storage temperature must be between -25°C and 50°C.';
-    }
-    if (!form.prediction_date) {
-      nextErrors.prediction_date = 'Select a valid prediction date.';
+      if (form.purchase_quantity === '' || Number.isNaN(purchase) || purchase <= 0 || purchase > 5000) {
+        nextErrors.purchase_quantity = 'Enter a purchase quantity greater than 0 and up to 5,000 kg.';
+      }
+      if (form.daily_demand === '' || Number.isNaN(demand) || demand < 0 || demand > 5000) {
+        nextErrors.daily_demand = 'Enter a valid daily demand between 0 and 5,000 kg.';
+      }
+      if (
+        form.shelf_life_days === '' ||
+        Number.isNaN(shelfLife) ||
+        !Number.isInteger(shelfLife) ||
+        shelfLife < 1 ||
+        shelfLife > 60
+      ) {
+        nextErrors.shelf_life_days = 'Shelf life must be a whole integer between 1 and 60 days.';
+      }
+      if (form.storage_temperature === '' || Number.isNaN(temp) || temp < -25 || temp > 50) {
+        nextErrors.storage_temperature = 'Storage temperature must be between -25°C and 50°C.';
+      }
     }
 
-    setErrors(nextErrors);
+    setErrors((prev) => ({ ...prev, ...nextErrors }));
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!validate()) return;
+  const handleNextStep = () => {
+    if (!validateStep(currentStep)) return;
+    goToStep(currentStep + 1);
+  };
+
+  const runPredictionRequest = async () => {
+    if (!validateStep(-1)) return;
     if (apiStatus === 'offline') {
       setApiError('Live SVR inference is unavailable while Offline Snapshot Mode is active.');
       return;
     }
 
+    setDirection(1);
+    setCurrentStep(3);
+    setHighestStep(3);
     setSubmitting(true);
     setApiError('');
     try {
@@ -289,10 +315,33 @@ export function PredictPage() {
         err.message ||
           'Unable to reach the FastAPI SVR prediction endpoint. Ensure uvicorn backend.main:app --port 8000 is running.'
       );
+      setCurrentStep(2);
     } finally {
       setSubmitting(false);
     }
   };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (currentStep < 2) {
+      handleNextStep();
+      return;
+    }
+    await runPredictionRequest();
+  };
+
+  const resultMatchesForm = Boolean(
+    result &&
+      result.business_type === form.business_type &&
+      result.food_category === form.food_category &&
+      Number(result.purchase_quantity) === Number(form.purchase_quantity) &&
+      Number(result.daily_demand) === Number(form.daily_demand) &&
+      Number(result.shelf_life_days) === Number(form.shelf_life_days) &&
+      Number(result.storage_temperature) === Number(form.storage_temperature) &&
+      result.promotion === form.promotion &&
+      result.weather === form.weather &&
+      result.prediction_date === form.prediction_date
+  );
 
   const inputBase =
     'min-h-[42px] w-full rounded-lg border bg-[#0C0F08] px-3.5 py-2 text-sm text-[#F4F6EF] transition-colors hover:border-white/28 focus:border-[#C6FA32]';
@@ -320,21 +369,39 @@ export function PredictPage() {
     return null;
   })();
 
+  const wizardSteps = [
+    { id: 'facility', eyebrow: 'Step 01', title: 'Facility & Food' },
+    { id: 'context', eyebrow: 'Step 02', title: 'Weather & Date' },
+    { id: 'inventory', eyebrow: 'Step 03', title: 'Batch & Storage' },
+    { id: 'result', eyebrow: 'Step 04', title: 'Forecast Result', isResult: true, hasResult: Boolean(result) },
+  ];
+
+  const summaryChips = [
+    { label: 'Facility', value: form.business_type, stepIndex: 0 },
+    { label: 'Category', value: form.food_category, stepIndex: 0 },
+    { label: 'Weather', value: form.weather, stepIndex: 1 },
+    { label: 'Order', value: `${form.purchase_quantity || 0} kg`, stepIndex: 2 },
+    { label: 'Temp', value: `${form.storage_temperature || 0}°C`, stepIndex: 2 },
+  ];
+
+  const tierColor =
+    result?.waste_level === 'High' ? '#E86A50' : result?.waste_level === 'Medium' ? '#E8B931' : '#C6FA32';
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
       <OfflineBanner
         contextLabel="Live SVR inference requires the FastAPI backend"
         liveOnlyNote="Live predictions (/api/predict) are disabled offline; adjust inputs to preview order coverage and storage thresholds."
       />
 
       <PageHeader
-        eyebrow="ML Regression Engine"
+        eyebrow="Guided ML Regression"
         title="Food Waste"
         accent="Predictor"
         description={
           <>
-            Enter inventory, storage, and weather parameters to run live inference using the trained RBF Support Vector
-            Regressor (<span className="font-tech text-xs text-[#C6FA32]">Test R² = 0.9531 · Test MAE ≈ 1.61 kg</span>).
+            Walk through facility profile, environmental context, and batch storage to animate an RBF Support Vector
+            Regressor forecast (<span className="font-tech text-xs text-[#C6FA32]">Test R² = 0.9531 · MAE ≈ 1.61 kg</span>).
           </>
         }
         rightSlot={
@@ -344,492 +411,462 @@ export function PredictPage() {
         }
       />
 
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-        {/* Left Form Column */}
-        <SurfaceCard as="form" onSubmit={handleSubmit} noValidate className="p-6 lg:col-span-7">
-          {/* Example Profiles (Explicitly triggered, never silently overwriting edits) */}
-          <div className="mb-6 border-b border-white/[0.08] pb-5">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="font-tech text-xs uppercase tracking-wider text-[#E4E9DC]">Example Profiles</span>
-              <span className="font-tech text-[11.5px] text-[#9CA590]">
-                Historical category medians (baseline starting values only)
-              </span>
-            </div>
-            <p className="mb-3 text-[13px] text-[#9CA590]">
-              Click a category below to populate representative dataset medians, or edit the fields directly for your
-              batch.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {metadata.food_categories.map((cat) => {
-                const isApplied = activeExampleProfile === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    aria-pressed={isApplied}
-                    onClick={() => applyExampleProfile(cat)}
-                    className={`min-h-[36px] rounded-full border px-3.5 py-1 font-tech text-xs transition-colors ${
-                      isApplied
-                        ? 'border-[#C6FA32] bg-[#C6FA32] font-semibold text-[#080A07]'
-                        : 'border-white/14 bg-white/[0.03] text-[#D7DDD0] hover:border-[#C6FA32]/50 hover:text-[#C6FA32]'
-                    }`}
+      <WizardStepHeader
+        steps={wizardSteps}
+        currentStep={currentStep}
+        highestUnlockedStep={result ? 3 : Math.max(highestStep, 2)}
+        onSelectStep={goToStep}
+        summaryChips={summaryChips}
+        layoutId="predict-wizard-pill"
+      />
+
+      {currentStep < 3 ? (
+        <SurfaceCard as="form" onSubmit={handleSubmit} noValidate className="p-6 sm:p-8">
+          <WizardStepSlide stepKey={`predict-step-${currentStep}`} direction={direction}>
+            {currentStep === 0 && (
+              <div className="space-y-6">
+                {/* Example Profiles */}
+                <div className="border-b border-white/[0.08] pb-5">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
+                      Quick Presets · Example Profiles
+                    </span>
+                    <span className="font-tech text-[11.5px] text-[#9CA590]">
+                      Populates category medians across later steps
+                    </span>
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {metadata.food_categories.map((cat) => {
+                      const isApplied = activeExampleProfile === cat;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          aria-pressed={isApplied}
+                          onClick={() => applyExampleProfile(cat)}
+                          className={`min-h-[36px] rounded-full border px-3.5 py-1 font-tech text-xs transition-colors ${
+                            isApplied
+                              ? 'border-[#C6FA32] bg-[#C6FA32] font-semibold text-[#080A07]'
+                              : 'border-white/14 bg-white/[0.03] text-[#D7DDD0] hover:border-[#C6FA32]/50 hover:text-[#C6FA32]'
+                          }`}
+                        >
+                          {cat}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Business Type */}
+                <div>
+                  <span id="biz-type-label" className="mb-2.5 block text-sm font-medium text-[#F4F6EF]">
+                    1. Which facility type is managing this batch?
+                  </span>
+                  <div
+                    role="group"
+                    aria-labelledby="biz-type-label"
+                    className="grid grid-cols-2 gap-3 sm:grid-cols-4"
                   >
-                    {cat}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Section 1: Business & Environment */}
-          <fieldset className="mb-6">
-            <legend className="mb-4 font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
-              01 · Business &amp; Environmental Context
-            </legend>
-
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <span id="biz-type-label" className="mb-2 block text-[13px] font-medium text-[#E4E9DC]">
-                  Business Type
-                </span>
-                <div
-                  role="group"
-                  aria-labelledby="biz-type-label"
-                  className="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
-                >
-                  {metadata.business_types.map((bt) => {
-                    const Icon = BUSINESS_ICONS[bt] || Store;
-                    const active = form.business_type === bt;
-                    return (
-                      <button
-                        key={bt}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => handleFieldChange('business_type', bt)}
-                        className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-3 py-2 text-left font-tech text-xs transition-colors ${
-                          active
-                            ? 'border-[#C6FA32] bg-[#C6FA32]/15 font-medium text-[#C6FA32]'
-                            : 'border-white/12 bg-[#0C0F08] text-[#B4BCA9] hover:border-white/30 hover:text-[#F4F6EF]'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{bt}</span>
-                      </button>
-                    );
-                  })}
+                    {metadata.business_types.map((bt) => {
+                      const Icon = BUSINESS_ICONS[bt] || Store;
+                      const active = form.business_type === bt;
+                      return (
+                        <button
+                          key={bt}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => handleFieldChange('business_type', bt)}
+                          className={`flex min-h-[56px] items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left font-tech text-xs transition-colors ${
+                            active
+                              ? 'border-[#C6FA32] bg-[#C6FA32]/15 font-medium text-[#C6FA32]'
+                              : 'border-white/12 bg-[#0C0F08] text-[#B4BCA9] hover:border-white/30 hover:text-[#F4F6EF]'
+                          }`}
+                        >
+                          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span className="truncate">{bt}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <label htmlFor="food_category" className="mb-1.5 block text-[13px] font-medium text-[#E4E9DC]">
-                  Food Category
-                </label>
-                <select
-                  id="food_category"
-                  value={form.food_category}
-                  onChange={(e) => handleFieldChange('food_category', e.target.value)}
-                  className={`${inputBase} border-white/16`}
-                >
-                  {metadata.food_categories.map((fc) => (
-                    <option key={fc} value={fc}>
-                      {fc}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-1.5 text-[12px] text-[#9CA590]">
-                  Reference storage band: {categoryGuide?.idealTempRange || 'Category specific'}.
-                </p>
-              </div>
-
-              <div>
-                <span id="promo-status-label" className="mb-1.5 block text-[13px] font-medium text-[#E4E9DC]">
-                  Promotion Status
-                </span>
-                <div
-                  role="group"
-                  aria-labelledby="promo-status-label"
-                  className="grid min-h-[42px] grid-cols-2 gap-1.5 rounded-lg border border-white/16 bg-[#0C0F08] p-1"
-                >
-                  {metadata.promotion_options.map((opt) => {
-                    const active = form.promotion === opt;
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => handleFieldChange('promotion', opt)}
-                        className={`rounded-md py-1.5 font-tech text-xs transition-colors ${
-                          active
-                            ? 'bg-[#C6FA32] font-semibold text-[#080A07]'
-                            : 'text-[#A3AC97] hover:text-[#F4F6EF]'
-                        }`}
-                      >
-                        {opt === 'Yes' ? 'Active (Yes)' : 'None (No)'}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="mt-1.5 text-[12px] text-[#9CA590]">
-                  Active markdowns or bundles accelerate same-day sell-through.
-                </p>
-              </div>
-
-              <div className="sm:col-span-2">
-                <span id="weather-label" className="mb-2 block text-[13px] font-medium text-[#E4E9DC]">
-                  Weather Condition
-                </span>
-                <div role="group" aria-labelledby="weather-label" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  {metadata.weather_options.map((w) => {
-                    const WIcon = WEATHER_ICONS[w] || Sun;
-                    const active = form.weather === w;
-                    return (
-                      <button
-                        key={w}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => handleFieldChange('weather', w)}
-                        className={`flex min-h-[42px] items-center justify-center gap-2 rounded-xl border px-3 py-2 font-tech text-xs transition-colors ${
-                          active
-                            ? 'border-[#C6FA32] bg-[#C6FA32]/15 font-medium text-[#C6FA32]'
-                            : 'border-white/12 bg-[#0C0F08] text-[#B4BCA9] hover:border-white/30 hover:text-[#F4F6EF]'
-                        }`}
-                      >
-                        <WIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span>{w}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label htmlFor="prediction_date" className="mb-1.5 block text-[13px] font-medium text-[#E4E9DC]">
-                  Prediction Date
-                </label>
-                <input
-                  id="prediction_date"
-                  type="date"
-                  value={form.prediction_date}
-                  aria-invalid={Boolean(errors.prediction_date)}
-                  aria-describedby={errors.prediction_date ? 'err-prediction-date' : 'help-prediction-date'}
-                  onChange={(e) => handleFieldChange('prediction_date', e.target.value)}
-                  className={`${inputBase} ${errors.prediction_date ? 'border-[#E86A50]' : 'border-white/16'}`}
-                />
-                {errors.prediction_date ? (
-                  <p id="err-prediction-date" role="alert" className="mt-1.5 text-xs text-[#F49A87]">
-                    {errors.prediction_date}
-                  </p>
-                ) : (
-                  <p id="help-prediction-date" className="mt-1.5 font-tech text-[12px] text-[#9CA590]">
-                    {selectedDateMeta
-                      ? `${selectedDateMeta} · encoded into cyclical weekday & month sin/cos features`
-                      : 'Select calendar date'}
-                  </p>
-                )}
-              </div>
-            </div>
-          </fieldset>
-
-          {/* Section 2: Inventory & Storage Parameters */}
-          <fieldset className="border-t border-white/[0.08] pt-6">
-            <legend className="mb-4 font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
-              02 · Inventory &amp; Storage Parameters
-            </legend>
-
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-              {/* Purchase Quantity */}
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label htmlFor="purchase_quantity" className="text-[13px] font-medium text-[#E4E9DC]">
-                    Purchase Quantity
-                  </label>
-                  <span className="font-tech text-[11.5px] text-[#9CA590]">1 – 5,000 kg</span>
-                </div>
-                <div className="relative flex items-center">
-                  <input
-                    id="purchase_quantity"
-                    type="number"
-                    step="0.5"
-                    min="0.5"
-                    max="5000"
-                    value={form.purchase_quantity}
-                    aria-invalid={Boolean(errors.purchase_quantity)}
-                    aria-describedby={errors.purchase_quantity ? 'err-purchase' : 'help-purchase'}
-                    onChange={(e) => handleFieldChange('purchase_quantity', e.target.value)}
-                    className={`${inputBase} pr-12 font-tech tabular-nums ${
-                      errors.purchase_quantity ? 'border-[#E86A50]' : 'border-white/16'
-                    }`}
-                  />
-                  <span className="pointer-events-none absolute right-3.5 font-tech text-xs text-[#9CA590]">kg</span>
-                </div>
-                <input
-                  type="range"
-                  aria-label="Purchase quantity slider (10 to 400 kg)"
-                  min="10"
-                  max="400"
-                  step="1"
-                  aria-valuemin={10}
-                  aria-valuemax={400}
-                  aria-valuenow={Math.min(400, Math.max(10, Number(form.purchase_quantity) || 10))}
-                  aria-valuetext={`${form.purchase_quantity} kilograms`}
-                  value={Math.min(400, Math.max(10, Number(form.purchase_quantity) || 10))}
-                  onChange={(e) => handleFieldChange('purchase_quantity', e.target.value)}
-                  style={{
-                    background: sliderBackground(
-                      Math.min(400, Math.max(10, Number(form.purchase_quantity) || 10)),
-                      10,
-                      400
-                    ),
-                  }}
-                  className="verdant-range mt-3 w-full"
-                />
-                {errors.purchase_quantity ? (
-                  <p id="err-purchase" role="alert" className="mt-1.5 text-xs text-[#F49A87]">
-                    {errors.purchase_quantity}
-                  </p>
-                ) : (
-                  <p id="help-purchase" className="mt-1.5 text-[12px] text-[#9CA590]">
-                    Total batch ordered. Slider spans 10–400 kg; direct input supports up to 5,000 kg.
-                  </p>
-                )}
-              </div>
-
-              {/* Daily Demand */}
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label htmlFor="daily_demand" className="text-[13px] font-medium text-[#E4E9DC]">
-                    Daily Demand
-                  </label>
-                  <span className="font-tech text-[11.5px] text-[#9CA590]">0 – 5,000 kg</span>
-                </div>
-                <div className="relative flex items-center">
-                  <input
-                    id="daily_demand"
-                    type="number"
-                    step="0.5"
-                    min="0"
-                    max="5000"
-                    value={form.daily_demand}
-                    aria-invalid={Boolean(errors.daily_demand)}
-                    aria-describedby={errors.daily_demand ? 'err-demand' : 'help-demand'}
-                    onChange={(e) => handleFieldChange('daily_demand', e.target.value)}
-                    className={`${inputBase} pr-12 font-tech tabular-nums ${
-                      errors.daily_demand ? 'border-[#E86A50]' : 'border-white/16'
-                    }`}
-                  />
-                  <span className="pointer-events-none absolute right-3.5 font-tech text-xs text-[#9CA590]">kg</span>
-                </div>
-                <input
-                  type="range"
-                  aria-label="Daily demand slider (0 to 400 kg)"
-                  min="0"
-                  max="400"
-                  step="1"
-                  aria-valuemin={0}
-                  aria-valuemax={400}
-                  aria-valuenow={Math.min(400, Math.max(0, Number(form.daily_demand) || 0))}
-                  aria-valuetext={`${form.daily_demand} kilograms`}
-                  value={Math.min(400, Math.max(0, Number(form.daily_demand) || 0))}
-                  onChange={(e) => handleFieldChange('daily_demand', e.target.value)}
-                  style={{
-                    background: sliderBackground(
-                      Math.min(400, Math.max(0, Number(form.daily_demand) || 0)),
-                      0,
-                      400
-                    ),
-                  }}
-                  className="verdant-range mt-3 w-full"
-                />
-                {errors.daily_demand ? (
-                  <p id="err-demand" role="alert" className="mt-1.5 text-xs text-[#F49A87]">
-                    {errors.daily_demand}
-                  </p>
-                ) : Number(form.daily_demand) > Number(form.purchase_quantity) && Number(form.purchase_quantity) > 0 ? (
-                  <p id="help-demand" className="mt-1.5 text-[12px] text-[#C6FA32]">
-                    Demand exceeds order volume — minimal leftover surplus expected.
-                  </p>
-                ) : (
-                  <p id="help-demand" className="mt-1.5 text-[12px] text-[#9CA590]">
-                    Expected consumption/sales. Slider spans 0–400 kg; direct input supports up to 5,000 kg.
-                  </p>
-                )}
-              </div>
-
-              {/* Shelf Life */}
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label htmlFor="shelf_life_days" className="text-[13px] font-medium text-[#E4E9DC]">
-                    Shelf Life
-                  </label>
-                  <span className="font-tech text-[11.5px] text-[#9CA590]">1 – 60 days</span>
-                </div>
-                <div className="relative flex items-center">
-                  <input
-                    id="shelf_life_days"
-                    type="number"
-                    step="1"
-                    min="1"
-                    max="60"
-                    value={form.shelf_life_days}
-                    aria-invalid={Boolean(errors.shelf_life_days)}
-                    aria-describedby={errors.shelf_life_days ? 'err-shelf' : 'help-shelf'}
-                    onChange={(e) => handleFieldChange('shelf_life_days', e.target.value)}
-                    className={`${inputBase} pr-14 font-tech tabular-nums ${
-                      errors.shelf_life_days ? 'border-[#E86A50]' : 'border-white/16'
-                    }`}
-                  />
-                  <span className="pointer-events-none absolute right-3.5 font-tech text-xs text-[#9CA590]">days</span>
-                </div>
-                <input
-                  type="range"
-                  aria-label="Shelf life slider (1 to 14 days)"
-                  min="1"
-                  max="14"
-                  step="1"
-                  aria-valuemin={1}
-                  aria-valuemax={14}
-                  aria-valuenow={Math.min(14, Math.max(1, Number(form.shelf_life_days) || 1))}
-                  aria-valuetext={`${form.shelf_life_days} days`}
-                  value={Math.min(14, Math.max(1, Number(form.shelf_life_days) || 1))}
-                  onChange={(e) => handleFieldChange('shelf_life_days', e.target.value)}
-                  style={{
-                    background: sliderBackground(
-                      Math.min(14, Math.max(1, Number(form.shelf_life_days) || 1)),
-                      1,
-                      14
-                    ),
-                  }}
-                  className="verdant-range mt-3 w-full"
-                />
-                {errors.shelf_life_days ? (
-                  <p id="err-shelf" role="alert" className="mt-1.5 text-xs text-[#F49A87]">
-                    {errors.shelf_life_days}
-                  </p>
-                ) : (
-                  <p id="help-shelf" className="mt-1.5 text-[12px] text-[#9CA590]">
-                    Slider spans 1–14 days (dataset range); direct input allows up to 60 days.
-                  </p>
-                )}
-              </div>
-
-              {/* Storage Temperature */}
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label htmlFor="storage_temperature" className="text-[13px] font-medium text-[#E4E9DC]">
-                    Storage Temperature
-                  </label>
-                  <span className={`font-tech text-[11.5px] ${isTempSafe ? 'text-[#C6FA32]' : 'text-[#F2CB57]'}`}>
-                    {isTempSafe ? 'Within reference band' : 'Outside reference band'}
+                {/* Food Category */}
+                <div>
+                  <span id="food-cat-label" className="mb-2.5 block text-sm font-medium text-[#F4F6EF]">
+                    2. What food category are you forecasting?
                   </span>
-                </div>
-                <div className="relative flex items-center">
-                  <input
-                    id="storage_temperature"
-                    type="number"
-                    step="0.5"
-                    min="-25"
-                    max="50"
-                    value={form.storage_temperature}
-                    aria-invalid={Boolean(errors.storage_temperature)}
-                    aria-describedby={errors.storage_temperature ? 'err-temp' : 'help-temp'}
-                    onChange={(e) => handleFieldChange('storage_temperature', e.target.value)}
-                    className={`${inputBase} pr-11 font-tech tabular-nums ${
-                      errors.storage_temperature ? 'border-[#E86A50]' : 'border-white/16'
-                    }`}
-                  />
-                  <span className="pointer-events-none absolute right-3.5 font-tech text-xs text-[#9CA590]">°C</span>
-                </div>
-                <input
-                  type="range"
-                  aria-label="Storage temperature slider (-10 to 35 degrees Celsius)"
-                  min="-10"
-                  max="35"
-                  step="0.5"
-                  aria-valuemin={-10}
-                  aria-valuemax={35}
-                  aria-valuenow={Math.min(35, Math.max(-10, Number(form.storage_temperature) || 0))}
-                  aria-valuetext={`${form.storage_temperature} degrees Celsius`}
-                  value={Math.min(35, Math.max(-10, Number(form.storage_temperature) || 0))}
-                  onChange={(e) => handleFieldChange('storage_temperature', e.target.value)}
-                  style={{
-                    background: sliderBackground(
-                      Math.min(35, Math.max(-10, Number(form.storage_temperature) || 0)),
-                      -10,
-                      35
-                    ),
-                  }}
-                  className="verdant-range mt-3 w-full"
-                />
-                {errors.storage_temperature ? (
-                  <p id="err-temp" role="alert" className="mt-1.5 text-xs text-[#F49A87]">
-                    {errors.storage_temperature}
+                  <div role="group" aria-labelledby="food-cat-label" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                    {metadata.food_categories.map((fc) => {
+                      const active = form.food_category === fc;
+                      const guide = CATEGORY_STORAGE_GUIDELINES[fc];
+                      return (
+                        <button
+                          key={fc}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => handleFieldChange('food_category', fc)}
+                          className={`rounded-xl border px-3.5 py-3 text-left transition-colors ${
+                            active
+                              ? 'border-[#C6FA32] bg-[#C6FA32]/12 text-[#F4F6EF]'
+                              : 'border-white/12 bg-[#0C0F08] text-[#C8D0BE] hover:border-white/28'
+                          }`}
+                        >
+                          <div className={`text-sm font-medium ${active ? 'text-[#C6FA32]' : 'text-[#F4F6EF]'}`}>
+                            {fc}
+                          </div>
+                          <div className="mt-0.5 font-tech text-[11px] text-[#9CA590]">
+                            {guide?.idealTempRange || 'Standard window'}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2.5 text-[12px] text-[#9CA590]">
+                    Reference storage band for {form.food_category}: {categoryGuide?.idealTempRange || 'Standard'}.
                   </p>
-                ) : (
-                  <p id="help-temp" className="mt-1.5 text-[12px] text-[#9CA590]">
-                    Reference window for {form.food_category}: {categoryGuide?.idealTempRange || 'Standard'}.
-                  </p>
-                )}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* Pre-Inference Operational HUD */}
-            <div className="verdant-sub-surface mt-6 grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
-              <div>
-                <div className="flex items-center justify-between font-tech text-xs text-[#D7DDD0]">
-                  <span>Calculated Order Coverage</span>
-                  <span className="font-medium tabular-nums text-[#C6FA32]">{demandCoveragePct}%</span>
+            {currentStep === 1 && (
+              <div className="space-y-6">
+                {/* Weather Condition */}
+                <div>
+                  <span id="weather-label" className="mb-2.5 block text-sm font-medium text-[#F4F6EF]">
+                    3. What is the expected weather condition?
+                  </span>
+                  <div role="group" aria-labelledby="weather-label" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {metadata.weather_options.map((w) => {
+                      const WIcon = WEATHER_ICONS[w] || Sun;
+                      const active = form.weather === w;
+                      return (
+                        <button
+                          key={w}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => handleFieldChange('weather', w)}
+                          className={`flex min-h-[54px] items-center justify-center gap-2 rounded-xl border px-3 py-2.5 font-tech text-xs transition-colors ${
+                            active
+                              ? 'border-[#C6FA32] bg-[#C6FA32]/15 font-medium text-[#C6FA32]'
+                              : 'border-white/12 bg-[#0C0F08] text-[#B4BCA9] hover:border-white/30 hover:text-[#F4F6EF]'
+                          }`}
+                        >
+                          <WIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>{w}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/[0.08]">
-                  <div
-                    className="h-full rounded-full bg-[#C6FA32] transition-[width] duration-200"
-                    style={{ width: `${Math.max(4, demandCoveragePct)}%` }}
-                  />
-                </div>
-                <p className="mt-2 text-[12px] leading-snug text-[#9CA590]">
-                  Computed from inputs: Demand / Purchase ({numericDemand} / {numericPurchase || 0} kg). Unmatched
-                  supply buffer:{' '}
-                  <strong className="font-tech font-medium text-[#F4F6EF]">{projectedBuffer.toFixed(1)} kg</strong>.
-                </p>
-              </div>
 
-              <div className="border-t border-white/[0.08] pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
-                <div className="flex items-center justify-between gap-2 font-tech text-xs">
-                  <span className="inline-flex items-center gap-1.5 text-[#D7DDD0]">
-                    <ThermometerSnowflake className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
-                    <span>Cold-Chain Spectrum</span>
-                  </span>
-                  <span className="text-[#E4E9DC]">{categoryGuide?.idealTempRange}</span>
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  {/* Promotion Status */}
+                  <div>
+                    <span id="promo-status-label" className="mb-2 block text-sm font-medium text-[#F4F6EF]">
+                      4. Is a discount or promotion active?
+                    </span>
+                    <div
+                      role="group"
+                      aria-labelledby="promo-status-label"
+                      className="grid min-h-[44px] grid-cols-2 gap-2 rounded-xl border border-white/16 bg-[#0C0F08] p-1.5"
+                    >
+                      {metadata.promotion_options.map((opt) => {
+                        const active = form.promotion === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => handleFieldChange('promotion', opt)}
+                            className={`rounded-lg py-2 font-tech text-xs transition-colors ${
+                              active
+                                ? 'bg-[#C6FA32] font-semibold text-[#080A07]'
+                                : 'text-[#A3AC97] hover:text-[#F4F6EF]'
+                            }`}
+                          >
+                            {opt === 'Yes' ? 'Active (Yes)' : 'None (No)'}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-2 text-[12px] text-[#9CA590]">
+                      Active markdowns or bundles accelerate same-day sell-through.
+                    </p>
+                  </div>
+
+                  {/* Prediction Date */}
+                  <div>
+                    <label htmlFor="prediction_date" className="mb-2 block text-sm font-medium text-[#F4F6EF]">
+                      5. Forecast target date
+                    </label>
+                    <input
+                      id="prediction_date"
+                      type="date"
+                      value={form.prediction_date}
+                      aria-invalid={Boolean(errors.prediction_date)}
+                      aria-describedby={errors.prediction_date ? 'err-prediction-date' : 'help-prediction-date'}
+                      onChange={(e) => handleFieldChange('prediction_date', e.target.value)}
+                      className={`${inputBase} ${errors.prediction_date ? 'border-[#E86A50]' : 'border-white/16'}`}
+                    />
+                    {errors.prediction_date ? (
+                      <p id="err-prediction-date" role="alert" className="mt-1.5 text-xs text-[#F49A87]">
+                        {errors.prediction_date}
+                      </p>
+                    ) : (
+                      <p id="help-prediction-date" className="mt-2 font-tech text-[12px] text-[#9CA590]">
+                        {selectedDateMeta
+                          ? `${selectedDateMeta} · cyclical weekday/month encoding`
+                          : 'Select calendar date'}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <div
-                  role="img"
-                  aria-label={`Storage temperature ${numericTemp} degrees Celsius across minus 25 to plus 50 degrees scale. Reference safe window is ${categoryGuide?.idealTempRange}.`}
-                  className="relative mt-3 h-2.5 w-full rounded-full bg-white/[0.08]"
-                >
-                  <div
-                    style={{ left: `${safeBandLeftPct}%`, width: `${safeBandWidthPct}%` }}
-                    className="absolute top-0 bottom-0 rounded-full bg-[#C6FA32]/40"
-                    title={`Reference band: ${categoryGuide?.idealTempRange}`}
-                  />
-                  <span
-                    style={{ left: `${tempNeedlePct}%` }}
-                    className={`absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#080A07] transition-[left] duration-150 ${
-                      isTempSafe ? 'bg-[#C6FA32]' : 'bg-[#E8B931]'
-                    }`}
-                  />
-                </div>
-                <div className="mt-1.5 flex justify-between font-tech text-[11px] text-[#9CA590]">
-                  <span>-25°C scale</span>
-                  <span className={isTempSafe ? 'text-[#C6FA32]' : 'text-[#F2CB57]'}>
-                    Input: {Number.isNaN(numericTemp) ? '--' : `${numericTemp}°C`}
-                  </span>
-                  <span>+50°C</span>
-                </div>
-                <p className="mt-1 text-[11.5px] text-[#8C9580]">
-                  Green bar = reference window; marker = your entered temperature.
-                </p>
               </div>
-            </div>
-          </fieldset>
+            )}
+
+            {currentStep === 2 && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  {/* Purchase Quantity */}
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="purchase_quantity" className="text-[13px] font-medium text-[#E4E9DC]">
+                        Purchase Quantity
+                      </label>
+                      <span className="font-tech text-[11.5px] text-[#9CA590]">1 – 5,000 kg</span>
+                    </div>
+                    <div className="relative flex items-center">
+                      <input
+                        id="purchase_quantity"
+                        type="number"
+                        step="0.5"
+                        min="0.5"
+                        max="5000"
+                        value={form.purchase_quantity}
+                        aria-invalid={Boolean(errors.purchase_quantity)}
+                        aria-describedby={errors.purchase_quantity ? 'err-purchase' : 'help-purchase'}
+                        onChange={(e) => handleFieldChange('purchase_quantity', e.target.value)}
+                        className={`${inputBase} pr-12 font-tech tabular-nums ${
+                          errors.purchase_quantity ? 'border-[#E86A50]' : 'border-white/16'
+                        }`}
+                      />
+                      <span className="pointer-events-none absolute right-3.5 font-tech text-xs text-[#9CA590]">kg</span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="Purchase quantity slider (10 to 400 kg)"
+                      min="10"
+                      max="400"
+                      step="1"
+                      value={Math.min(400, Math.max(10, Number(form.purchase_quantity) || 10))}
+                      onChange={(e) => handleFieldChange('purchase_quantity', e.target.value)}
+                      style={{
+                        background: sliderBackground(
+                          Math.min(400, Math.max(10, Number(form.purchase_quantity) || 10)),
+                          10,
+                          400
+                        ),
+                      }}
+                      className="verdant-range mt-3 w-full"
+                    />
+                    {errors.purchase_quantity ? (
+                      <p id="err-purchase" role="alert" className="mt-1.5 text-xs text-[#F49A87]">
+                        {errors.purchase_quantity}
+                      </p>
+                    ) : (
+                      <p id="help-purchase" className="mt-1.5 text-[12px] text-[#9CA590]">
+                        Total batch ordered (slider 10–400 kg; direct input up to 5,000 kg).
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Daily Demand */}
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="daily_demand" className="text-[13px] font-medium text-[#E4E9DC]">
+                        Daily Demand
+                      </label>
+                      <span className="font-tech text-[11.5px] text-[#9CA590]">0 – 5,000 kg</span>
+                    </div>
+                    <div className="relative flex items-center">
+                      <input
+                        id="daily_demand"
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        max="5000"
+                        value={form.daily_demand}
+                        aria-invalid={Boolean(errors.daily_demand)}
+                        aria-describedby={errors.daily_demand ? 'err-demand' : 'help-demand'}
+                        onChange={(e) => handleFieldChange('daily_demand', e.target.value)}
+                        className={`${inputBase} pr-12 font-tech tabular-nums ${
+                          errors.daily_demand ? 'border-[#E86A50]' : 'border-white/16'
+                        }`}
+                      />
+                      <span className="pointer-events-none absolute right-3.5 font-tech text-xs text-[#9CA590]">kg</span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="Daily demand slider (0 to 400 kg)"
+                      min="0"
+                      max="400"
+                      step="1"
+                      value={Math.min(400, Math.max(0, Number(form.daily_demand) || 0))}
+                      onChange={(e) => handleFieldChange('daily_demand', e.target.value)}
+                      style={{
+                        background: sliderBackground(
+                          Math.min(400, Math.max(0, Number(form.daily_demand) || 0)),
+                          0,
+                          400
+                        ),
+                      }}
+                      className="verdant-range mt-3 w-full"
+                    />
+                    {errors.daily_demand ? (
+                      <p id="err-demand" role="alert" className="mt-1.5 text-xs text-[#F49A87]">
+                        {errors.daily_demand}
+                      </p>
+                    ) : (
+                      <p id="help-demand" className="mt-1.5 text-[12px] text-[#9CA590]">
+                        Expected consumption/sales (slider 0–400 kg).
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Shelf Life */}
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="shelf_life_days" className="text-[13px] font-medium text-[#E4E9DC]">
+                        Shelf Life
+                      </label>
+                      <span className="font-tech text-[11.5px] text-[#9CA590]">1 – 60 days</span>
+                    </div>
+                    <div className="relative flex items-center">
+                      <input
+                        id="shelf_life_days"
+                        type="number"
+                        step="1"
+                        min="1"
+                        max="60"
+                        value={form.shelf_life_days}
+                        aria-invalid={Boolean(errors.shelf_life_days)}
+                        aria-describedby={errors.shelf_life_days ? 'err-shelf' : 'help-shelf'}
+                        onChange={(e) => handleFieldChange('shelf_life_days', e.target.value)}
+                        className={`${inputBase} pr-14 font-tech tabular-nums ${
+                          errors.shelf_life_days ? 'border-[#E86A50]' : 'border-white/16'
+                        }`}
+                      />
+                      <span className="pointer-events-none absolute right-3.5 font-tech text-xs text-[#9CA590]">
+                        days
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="Shelf life slider (1 to 14 days)"
+                      min="1"
+                      max="14"
+                      step="1"
+                      value={Math.min(14, Math.max(1, Number(form.shelf_life_days) || 1))}
+                      onChange={(e) => handleFieldChange('shelf_life_days', e.target.value)}
+                      style={{
+                        background: sliderBackground(
+                          Math.min(14, Math.max(1, Number(form.shelf_life_days) || 1)),
+                          1,
+                          14
+                        ),
+                      }}
+                      className="verdant-range mt-3 w-full"
+                    />
+                    {errors.shelf_life_days ? (
+                      <p id="err-shelf" role="alert" className="mt-1.5 text-xs text-[#F49A87]">
+                        {errors.shelf_life_days}
+                      </p>
+                    ) : (
+                      <p id="help-shelf" className="mt-1.5 text-[12px] text-[#9CA590]">
+                        Slider spans 1–14 days; direct input up to 60 days.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Storage Temperature */}
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="storage_temperature" className="text-[13px] font-medium text-[#E4E9DC]">
+                        Storage Temperature
+                      </label>
+                      <span className="font-tech text-[11.5px] text-[#9CA590]">-25°C – 50°C</span>
+                    </div>
+                    <div className="relative flex items-center">
+                      <input
+                        id="storage_temperature"
+                        type="number"
+                        step="0.5"
+                        min="-25"
+                        max="50"
+                        value={form.storage_temperature}
+                        aria-invalid={Boolean(errors.storage_temperature)}
+                        aria-describedby={errors.storage_temperature ? 'err-temp' : 'help-temp'}
+                        onChange={(e) => handleFieldChange('storage_temperature', e.target.value)}
+                        className={`${inputBase} pr-11 font-tech tabular-nums ${
+                          errors.storage_temperature ? 'border-[#E86A50]' : 'border-white/16'
+                        }`}
+                      />
+                      <span className="pointer-events-none absolute right-3.5 font-tech text-xs text-[#9CA590]">°C</span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="Storage temperature slider (-10 to 35 degrees Celsius)"
+                      min="-10"
+                      max="35"
+                      step="0.5"
+                      value={Math.min(35, Math.max(-10, Number(form.storage_temperature) || 0))}
+                      onChange={(e) => handleFieldChange('storage_temperature', e.target.value)}
+                      style={{
+                        background: sliderBackground(
+                          Math.min(35, Math.max(-10, Number(form.storage_temperature) || 0)),
+                          -10,
+                          35
+                        ),
+                      }}
+                      className="verdant-range mt-3 w-full"
+                    />
+                    {errors.storage_temperature && (
+                      <p id="err-temp" role="alert" className="mt-1.5 text-xs text-[#F49A87]">
+                        {errors.storage_temperature}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Live Pre-Inference HUD */}
+                <div className="verdant-sub-surface grid grid-cols-1 gap-5 p-4 sm:grid-cols-2">
+                  <div>
+                    <div className="flex items-center justify-between font-tech text-xs text-[#D7DDD0]">
+                      <span>Order Coverage</span>
+                      <span className="font-medium tabular-nums text-[#C6FA32]">{demandCoveragePct}%</span>
+                    </div>
+                    <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                      <div
+                        className="h-full rounded-full bg-[#C6FA32] transition-[width] duration-200"
+                        style={{ width: `${Math.max(4, demandCoveragePct)}%` }}
+                      />
+                    </div>
+                    <p className="mt-2 text-[12px] text-[#9CA590]">
+                      Supply buffer:{' '}
+                      <strong className="font-tech font-medium text-[#F4F6EF]">{projectedBuffer.toFixed(1)} kg</strong>
+                    </p>
+                  </div>
+
+                  <div className="border-t border-white/[0.08] pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5">
+                    <AnimatedColdChainSpectrum
+                      foodCategory={form.food_category}
+                      temperature={form.storage_temperature}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          </WizardStepSlide>
 
           {apiError && (
             <div
@@ -841,204 +878,313 @@ export function PredictPage() {
             </div>
           )}
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-5">
-            <span className="inline-flex items-center gap-2 font-tech text-xs text-[#9CA590]">
-              {apiStatus === 'online' ? (
-                <>
-                  <span className="h-2 w-2 rounded-full bg-[#C6FA32]" aria-hidden="true" />
-                  <span>Connected to SVR_Food_Waste.pkl</span>
-                </>
-              ) : (
-                <>
-                  <CloudOff className="h-3.5 w-3.5 text-[#E8B931]" aria-hidden="true" />
-                  <span className="text-[#F2CB57]">Offline Snapshot Mode — live inference unavailable</span>
-                </>
-              )}
-            </span>
-
-            <button
-              type="submit"
-              disabled={submitting || apiStatus === 'offline'}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#C6FA32] px-6 py-2.5 text-sm font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  <span>Running SVR Model...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  <span>Predict Waste</span>
-                </>
-              )}
-            </button>
-          </div>
-        </SurfaceCard>
-
-        {/* Right Result Column */}
-        <div className="space-y-6 lg:sticky lg:top-24 lg:col-span-5">
-          {!result ? (
-            <SurfaceCard className="p-6">
-              <div className="flex items-center gap-2 font-tech text-xs uppercase tracking-wider text-[#9CA590]">
-                <Cpu className="h-4 w-4 text-[#C6FA32]" aria-hidden="true" />
-                <span>Prediction Output</span>
-              </div>
-              <h2 className="mt-4 font-editorial text-3xl text-[#F4F6EF]">Ready for estimation</h2>
-              <p className="mt-2 text-[13px] leading-relaxed text-[#A3AC97]">
-                Enter batch parameters or load an Example Profile on the left, then select{' '}
-                <strong className="font-semibold text-[#F4F6EF]">Predict Waste</strong> to run the trained RBF Support
-                Vector Regressor.
-              </p>
-              <ul className="mt-5 space-y-2.5 border-t border-white/[0.08] pt-4 text-[13px] text-[#D7DDD0]">
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#C6FA32]" aria-hidden="true" />
-                  <span>Point estimate in kg and percentage of ordered batch</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#C6FA32]" aria-hidden="true" />
-                  <span>Comparison against matching Business × Category historical records</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#C6FA32]" aria-hidden="true" />
-                  <span>Operational reduction actions &amp; handoff to Donation Advisory</span>
-                </li>
-              </ul>
-            </SurfaceCard>
-          ) : (
-            <SurfaceCard variant="accent" className="p-6" aria-live="polite">
-              {/* 1 & 2: Predicted Waste Quantity + Risk Classification */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-tech text-xs uppercase tracking-wider text-[#C8D0BE]">
-                  {result.prediction_id} · {result.weekday_name}
+          <WizardStepFooter
+            onBack={currentStep > 0 ? () => goToStep(currentStep - 1) : undefined}
+            backLabel={currentStep === 1 ? 'Facility & Food' : 'Weather & Date'}
+            onNext={currentStep < 2 ? handleNextStep : undefined}
+            nextType={currentStep === 2 ? 'submit' : 'button'}
+            nextLabel={
+              currentStep === 0
+                ? 'Next: Weather & Date'
+                : currentStep === 1
+                  ? 'Next: Batch & Storage'
+                  : 'Run SVR Forecast'
+            }
+            nextDisabled={currentStep === 2 && (submitting || apiStatus === 'offline')}
+            nextIcon={currentStep === 2 ? <Sparkles className="h-4 w-4" aria-hidden="true" /> : undefined}
+            leftStatus={
+              currentStep === 2 ? (
+                <span className="inline-flex items-center gap-2 font-tech text-xs text-[#9CA590]">
+                  {apiStatus === 'online' ? (
+                    <>
+                      <span className="h-2 w-2 rounded-full bg-[#C6FA32]" aria-hidden="true" />
+                      <span>SVR Ready</span>
+                    </>
+                  ) : (
+                    <>
+                      <CloudOff className="h-3.5 w-3.5 text-[#E8B931]" aria-hidden="true" />
+                      <span className="text-[#F2CB57]">Offline Mode</span>
+                    </>
+                  )}
                 </span>
-                <StatusPill
-                  status={
-                    result.waste_level === 'High' ? 'coral' : result.waste_level === 'Medium' ? 'amber' : 'lime'
-                  }
-                >
-                  {result.waste_level} Waste Tier
-                </StatusPill>
-              </div>
-
-              <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3">
-                <div className="flex items-baseline gap-2">
-                  <span className="font-sans text-5xl leading-none font-semibold tracking-tight text-[#F4F6EF] tabular-nums">
-                    {Number(result.predicted_waste_kg).toFixed(2)}
+              ) : null
+            }
+          />
+        </SurfaceCard>
+      ) : (
+        <WizardStepSlide
+          stepKey={submitting ? 'predict-loading' : `predict-result-${result?.prediction_id || 'empty'}`}
+          direction={direction}
+        >
+          {submitting ? (
+            <EvaluatingScannerCard
+              title="Running RBF Support Vector Regressor"
+              subtitle="Scaling inventory & cyclical calendar features against the trained waste model."
+              stages={['Scaling inputs', 'Evaluating RBF kernel', 'Benchmarking historical peers']}
+            />
+          ) : result ? (
+            <div className="space-y-6" aria-live="polite">
+              {/* Hero Animated Forecast Stage */}
+              <SurfaceCard variant="accent" className="p-6 sm:p-8">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-tech text-xs uppercase tracking-wider text-[#C8D0BE]">
+                    {result.prediction_id} · {result.weekday_name} · {result.business_type} · {result.food_category}
                   </span>
-                  <span className="font-tech text-lg font-medium text-[#C6FA32]">kg</span>
-                </div>
-                <div className="font-tech text-xs tabular-nums text-[#D7DDD0]">
-                  {result.waste_percentage}% of {result.purchase_quantity} kg ordered
-                </div>
-              </div>
-
-              <p className="mt-1.5 font-tech text-[11.5px] text-[#9CA590]">
-                Tier thresholds: High ≥ 12 kg or ≥ 10% of order · Medium ≥ 3 kg or ≥ 3.5% · Low below thresholds
-              </p>
-
-              {/* 3: Relevant Operational Context & Peer Comparison */}
-              <div className="verdant-sub-surface mt-5 space-y-3 p-4">
-                <div className="text-[13px] text-[#E4E9DC]">
-                  <strong>{result.business_type}</strong> · <strong>{result.food_category}</strong> ({result.purchase_quantity} kg
-                  ordered vs. {result.daily_demand} kg demand · {result.shelf_life_days}d shelf ·{' '}
-                  {result.storage_temperature}°C)
+                  <StatusPill
+                    status={
+                      result.waste_level === 'High' ? 'coral' : result.waste_level === 'Medium' ? 'amber' : 'lime'
+                    }
+                  >
+                    {result.waste_level} Waste Tier
+                  </StatusPill>
                 </div>
 
-                <div className="border-t border-white/[0.08] pt-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 font-tech text-xs">
-                    <span className="text-[#9CA590]">Comparison vs Matching Historical Peers</span>
-                    <span className="font-medium tabular-nums text-[#C6FA32]">
-                      {result.predicted_waste_kg >= result.peer_avg_waste_kg ? '+' : ''}
-                      {(result.predicted_waste_kg - result.peer_avg_waste_kg).toFixed(2)} kg delta
+                {!resultMatchesForm && (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8B931]/35 bg-[#E8B931]/10 px-3.5 py-2.5 text-xs text-[#F2CB57]">
+                    <span>
+                      Inputs differ from this forecast ({result.prediction_id}). Run SVR to compute a fresh estimate for
+                      your current inputs.
                     </span>
+                    <button
+                      type="button"
+                      disabled={submitting || apiStatus === 'offline'}
+                      onClick={runPredictionRequest}
+                      className="rounded-full bg-[#C6FA32] px-3.5 py-1 font-tech text-[11px] font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65] disabled:opacity-50"
+                    >
+                      Run Forecast Now
+                    </button>
+                  </div>
+                )}
+
+                <div className="mt-6 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+                  {/* Animated Radial Gauge */}
+                  <div className="flex flex-col items-center justify-center lg:col-span-5">
+                    <AnimatedRadialGauge
+                      percentage={Math.min(100, result.waste_percentage)}
+                      color={tierColor}
+                      size={188}
+                      strokeWidth={12}
+                      animationKey={result.prediction_id}
+                    >
+                      <span className="font-tech text-[10.5px] uppercase tracking-wider text-[#9CA590]">
+                        Forecast Waste
+                      </span>
+                      <div className="mt-0.5 flex items-baseline gap-1">
+                        <CountUpMetric
+                          key={result.prediction_id}
+                          value={result.predicted_waste_kg}
+                          decimals={2}
+                          duration={900}
+                          className="font-sans text-4xl font-semibold tracking-tight text-[#F4F6EF]"
+                        />
+                        <span className="font-tech text-sm font-medium" style={{ color: tierColor }}>
+                          kg
+                        </span>
+                      </div>
+                      <span className="mt-1 font-tech text-xs tabular-nums text-[#C8D0BE]">
+                        {result.waste_percentage}% of order
+                      </span>
+                    </AnimatedRadialGauge>
+                    <p className="mt-3 text-center font-tech text-[11px] text-[#9CA590]">
+                      High ≥ 12 kg or ≥ 10% · Medium ≥ 3 kg or ≥ 3.5%
+                    </p>
                   </div>
 
-                  {(() => {
-                    const maxRef = Math.max(result.predicted_waste_kg, result.peer_avg_waste_kg, 1);
-                    return (
-                      <div className="mt-2.5 space-y-2 font-tech text-xs">
-                        <div className="flex items-center gap-2">
-                          <span className="w-24 shrink-0 text-[#F4F6EF]">SVR Estimate</span>
-                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
-                            <div
-                              style={{ width: `${Math.max(6, (result.predicted_waste_kg / maxRef) * 100)}%` }}
-                              className="h-full rounded-full bg-[#C6FA32]"
+                  {/* Animated Batch Breakdown & Peer Comparison */}
+                  <div className="space-y-5 lg:col-span-7">
+                    {/* Animated Batch Split Bar */}
+                    <div className="verdant-sub-surface p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-tech text-xs">
+                        <span className="text-[#E4E9DC]">Order Allocation ({result.purchase_quantity} kg)</span>
+                        <span className="text-[#C6FA32]">
+                          Est. Sold / Demand: {Math.min(result.daily_demand, result.purchase_quantity)} kg
+                        </span>
+                      </div>
+                      {(() => {
+                        const purchase = Math.max(result.purchase_quantity, 1);
+                        const soldPct = Math.min(100, (result.daily_demand / purchase) * 100);
+                        const wastePct = Math.min(100 - soldPct, (result.predicted_waste_kg / purchase) * 100);
+                        return (
+                          <div className="mt-3 flex h-3.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                            <motion.div
+                              initial={prefersReduced ? false : { scaleX: 0 }}
+                              animate={{ scaleX: 1 }}
+                              transition={{ duration: 0.7, ease: EASE_EDITORIAL }}
+                              style={{ width: `${soldPct}%` }}
+                              className="h-full origin-left bg-[#6E941C]"
+                              title={`Daily demand: ${result.daily_demand} kg`}
+                            />
+                            <motion.div
+                              initial={prefersReduced ? false : { scaleX: 0 }}
+                              animate={{ scaleX: 1 }}
+                              transition={{ duration: 0.7, delay: 0.18, ease: EASE_EDITORIAL }}
+                              style={{ width: `${Math.max(wastePct, 3)}%`, backgroundColor: tierColor }}
+                              className="h-full origin-left"
+                              title={`Predicted waste: ${result.predicted_waste_kg} kg`}
                             />
                           </div>
-                          <span className="w-16 text-right tabular-nums text-[#C6FA32]">
-                            {result.predicted_waste_kg} kg
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="w-24 shrink-0 text-[#9CA590]">Peer Mean</span>
-                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
-                            <div
-                              style={{ width: `${Math.max(6, (result.peer_avg_waste_kg / maxRef) * 100)}%` }}
-                              className="h-full rounded-full bg-white/35"
-                            />
-                          </div>
-                          <span className="w-16 text-right tabular-nums text-[#E4E9DC]">
-                            {result.peer_avg_waste_kg} kg
-                          </span>
-                        </div>
+                        );
+                      })()}
+                      <div className="mt-2.5 flex flex-wrap gap-4 font-tech text-[11px] text-[#9CA590]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="h-2 w-2 rounded-full bg-[#6E941C]" aria-hidden="true" />
+                          Expected Demand ({result.daily_demand} kg)
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: tierColor }}
+                            aria-hidden="true"
+                          />
+                          Predicted Waste ({result.predicted_waste_kg} kg)
+                        </span>
                       </div>
-                    );
-                  })()}
-
-                  <p className="mt-2.5 text-[12px] leading-snug text-[#9CA590]">
-                    Peer mean is calculated across historical records matching{' '}
-                    <span className="text-[#E4E9DC]">
-                      {result.business_type} + {result.food_category}
-                    </span>
-                    {typeof result.peer_sample_count === 'number'
-                      ? ` (n = ${result.peer_sample_count.toLocaleString('en-US')} records).`
-                      : ' in the 8,000-row dataset.'}
-                  </p>
-                </div>
-              </div>
-
-              {/* 4: Reduction Recommendations */}
-              <div className="mt-6 border-t border-white/[0.08] pt-5">
-                <h3 className="font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
-                  Reduction Recommendations
-                </h3>
-                <div className="mt-3 space-y-3">
-                  {result.recommendations.map((rec, index) => (
-                    <div key={index} className="border-l-2 border-[#C6FA32]/50 pl-3.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] font-semibold text-[#F4F6EF]">{rec.title}</span>
-                        <StatusPill status={rec.priority === 'High' ? 'amber' : 'neutral'}>{rec.priority}</StatusPill>
-                      </div>
-                      <p className="mt-1 text-[13px] leading-relaxed text-[#A3AC97]">{rec.detail}</p>
                     </div>
-                  ))}
+
+                    {/* Animated Peer Comparison Bars */}
+                    <div className="verdant-sub-surface p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-tech text-xs">
+                        <span className="text-[#9CA590]">Comparison vs Matching Historical Peers</span>
+                        <span className="font-medium tabular-nums text-[#C6FA32]">
+                          {result.predicted_waste_kg >= result.peer_avg_waste_kg ? '+' : ''}
+                          {(result.predicted_waste_kg - result.peer_avg_waste_kg).toFixed(2)} kg delta
+                        </span>
+                      </div>
+
+                      {(() => {
+                        const maxRef = Math.max(result.predicted_waste_kg, result.peer_avg_waste_kg, 1);
+                        return (
+                          <div className="mt-3 space-y-2.5 font-tech text-xs">
+                            <div className="flex items-center gap-2.5">
+                              <span className="w-24 shrink-0 text-[#F4F6EF]">SVR Estimate</span>
+                              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
+                                <motion.div
+                                  key={`svr-${result.prediction_id}`}
+                                  initial={prefersReduced ? false : { scaleX: 0 }}
+                                  animate={{ scaleX: 1 }}
+                                  transition={{ duration: 0.75, delay: 0.1, ease: EASE_EDITORIAL }}
+                                  style={{
+                                    width: `${Math.max(6, (result.predicted_waste_kg / maxRef) * 100)}%`,
+                                    backgroundColor: tierColor,
+                                  }}
+                                  className="h-full origin-left rounded-full"
+                                />
+                              </div>
+                              <span className="w-16 text-right tabular-nums text-[#F4F6EF]">
+                                {result.predicted_waste_kg} kg
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2.5">
+                              <span className="w-24 shrink-0 text-[#9CA590]">Peer Mean</span>
+                              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
+                                <motion.div
+                                  key={`peer-${result.prediction_id}`}
+                                  initial={prefersReduced ? false : { scaleX: 0 }}
+                                  animate={{ scaleX: 1 }}
+                                  transition={{ duration: 0.75, delay: 0.25, ease: EASE_EDITORIAL }}
+                                  style={{ width: `${Math.max(6, (result.peer_avg_waste_kg / maxRef) * 100)}%` }}
+                                  className="h-full origin-left rounded-full bg-white/35"
+                                />
+                              </div>
+                              <span className="w-16 text-right tabular-nums text-[#E4E9DC]">
+                                {result.peer_avg_waste_kg} kg
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })()}
+
+                      <p className="mt-2.5 text-[12px] text-[#9CA590]">
+                        Peer cohort: {result.business_type} + {result.food_category}
+                        {typeof result.peer_sample_count === 'number'
+                          ? ` (n = ${result.peer_sample_count.toLocaleString('en-US')} records).`
+                          : '.'}
+                      </p>
+                    </div>
+                  </div>
                 </div>
+              </SurfaceCard>
+
+              {/* Staggered Recommendations + Donation Handoff */}
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                <SurfaceCard className="p-6 lg:col-span-7">
+                  <h3 className="font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
+                    Reduction Recommendations
+                  </h3>
+                  <div className="mt-4 space-y-3.5">
+                    {result.recommendations.map((rec, index) => (
+                      <motion.div
+                        key={rec.title}
+                        initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.35, delay: index * 0.08, ease: EASE_EDITORIAL }}
+                        className="border-l-2 border-[#C6FA32]/50 pl-3.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-semibold text-[#F4F6EF]">{rec.title}</span>
+                          <StatusPill status={rec.priority === 'High' ? 'amber' : 'neutral'}>
+                            {rec.priority}
+                          </StatusPill>
+                        </div>
+                        <p className="mt-1 text-[13px] leading-relaxed text-[#A3AC97]">{rec.detail}</p>
+                      </motion.div>
+                    ))}
+                  </div>
+                </SurfaceCard>
+
+                <SurfaceCard className="flex flex-col justify-between p-6 lg:col-span-5">
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-tech text-xs font-medium uppercase tracking-wider text-[#C6FA32]">
+                        Donation Advisory Handoff
+                      </span>
+                      <StatusPill status={result.donation_advisory.eligible_for_review ? 'lime' : 'amber'}>
+                        {result.donation_advisory.readiness_tier}
+                      </StatusPill>
+                    </div>
+                    <p className="mt-3 text-[13px] leading-relaxed text-[#D7DDD0]">
+                      {result.donation_advisory.readiness_summary}
+                    </p>
+                    <div className="verdant-sub-surface mt-4 p-3 font-tech text-xs text-[#B4BCA9]">
+                      Est. recoverable:{' '}
+                      <strong className="text-[#F4F6EF]">{result.donation_advisory.estimated_recoverable_kg} kg</strong>{' '}
+                      ({result.donation_advisory.estimated_meal_range} meals)
+                    </div>
+                  </div>
+
+                  <div className="mt-5 space-y-2.5">
+                    <Link
+                      to={`/donations${advisoryQueryString}`}
+                      state={{ prediction: result }}
+                      className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-[#C6FA32] px-4 py-2 text-xs font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65]"
+                    >
+                      <span>Continue to Donation Advisory</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => goToStep(2)}
+                        className="inline-flex min-h-[38px] items-center justify-center rounded-full border border-white/15 bg-white/[0.03] px-3 py-1.5 font-tech text-xs text-[#D7DDD0] transition-colors hover:border-white/30 hover:text-[#F4F6EF]"
+                      >
+                        ← Edit Batch
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => goToStep(0)}
+                        className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-3 py-1.5 font-tech text-xs text-[#D7DDD0] transition-colors hover:border-[#C6FA32]/40 hover:text-[#C6FA32]"
+                      >
+                        <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                        <span>New Scenario</span>
+                      </button>
+                    </div>
+                  </div>
+                </SurfaceCard>
               </div>
 
-              {/* 5: Donation Advisory Handoff */}
-              <div className="verdant-sub-surface mt-6 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-tech text-xs font-medium text-[#C6FA32]">Donation Advisory Preview</span>
-                  <span className="font-tech text-[11.5px] text-[#E4E9DC]">
-                    {result.donation_advisory.readiness_tier}
-                  </span>
-                </div>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#B4BCA9]">
-                  {result.donation_advisory.readiness_summary}
-                </p>
-                <Link
-                  to={`/donations${advisoryQueryString}`}
-                  state={{ prediction: result }}
-                  className="mt-4 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full bg-[#C6FA32] px-4 py-2 text-xs font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65]"
-                >
-                  <span>Continue to Donation Advisory</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-
-              {/* 6: Collapsible Technical Details */}
-              <div className="mt-4 border-t border-white/[0.08] pt-3">
+              {/* Technical Details */}
+              <SurfaceCard className="p-5">
                 <button
                   type="button"
                   aria-expanded={showTechnical}
@@ -1054,7 +1200,7 @@ export function PredictPage() {
                   )}
                 </button>
                 {showTechnical && (
-                  <div id="svr-technical-details" className="mt-2.5 space-y-2">
+                  <div id="svr-technical-details" className="mt-3 space-y-2">
                     <p className="text-[12px] text-[#9CA590]">
                       Point estimate from SVR (RBF, C=100, γ=0.01, ε=1.0). Historical test MAE across 1,600 held-out
                       records is 1.61 kg.
@@ -1074,11 +1220,24 @@ export function PredictPage() {
                     </pre>
                   </div>
                 )}
-              </div>
+              </SurfaceCard>
+            </div>
+          ) : (
+            <SurfaceCard className="p-8 text-center">
+              <Cpu className="mx-auto h-8 w-8 text-[#C6FA32]" aria-hidden="true" />
+              <h2 className="mt-3 font-editorial text-2xl text-[#F4F6EF]">No forecast computed yet</h2>
+              <p className="mt-1.5 text-sm text-[#A3AC97]">Complete steps 01–03 to generate a waste forecast.</p>
+              <button
+                type="button"
+                onClick={() => goToStep(0)}
+                className="mt-5 inline-flex min-h-[40px] items-center rounded-full bg-[#C6FA32] px-5 py-2 text-xs font-semibold text-[#080A07]"
+              >
+                Start Guided Forecast
+              </button>
             </SurfaceCard>
           )}
-        </div>
-      </div>
+        </WizardStepSlide>
+      )}
     </div>
   );
 }

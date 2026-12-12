@@ -1,5 +1,19 @@
 import { useEffect, useRef } from 'react';
 
+function createDotSprite(colorHex) {
+  const sprite = document.createElement('canvas');
+  sprite.width = 24;
+  sprite.height = 24;
+  const sctx = sprite.getContext('2d');
+  if (sctx) {
+    sctx.fillStyle = colorHex;
+    sctx.beginPath();
+    sctx.arc(12, 12, 10, 0, Math.PI * 2);
+    sctx.fill();
+  }
+  return sprite;
+}
+
 /**
  * Lightweight ambient bioluminescent spore & dust field for subpages and below-the-fold sections.
  * Echoes the Hero's 90,000-dot canopy at near-zero CPU/GPU cost and pauses offscreen.
@@ -15,6 +29,9 @@ export function AmbientCanopyField({ className = '', density = 42 }) {
 
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reducedMotion) return;
+
+    const limeSprite = createDotSprite('#C6FA32');
+    const ivorySprite = createDotSprite('#F4F6EF');
 
     let width = 0;
     let height = 0;
@@ -52,11 +69,12 @@ export function AmbientCanopyField({ className = '', density = 42 }) {
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
     resize();
 
-    let start = performance.now();
+    const start = performance.now();
     let prev = start;
 
     const render = (now) => {
@@ -70,13 +88,13 @@ export function AmbientCanopyField({ className = '', density = 42 }) {
       const dt = Math.min(0.05, Math.max(0.001, (now - prev) * 0.001));
       prev = now;
       const t = (now - start) * 0.001;
+      const yStepScale = dt / Math.max(360, height);
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        p.yNorm -= (p.speedY * dt) / Math.max(360, height);
+        p.yNorm -= p.speedY * yStepScale;
         if (p.yNorm < -0.04) {
           p.yNorm = 1.04;
         }
@@ -85,14 +103,12 @@ export function AmbientCanopyField({ className = '', density = 42 }) {
         const y = p.yNorm * height;
         const twinkle = 0.72 + 0.28 * Math.sin(t * 1.4 + p.phase * 2);
         const alpha = p.alpha * twinkle;
+        const size = p.radius * 2.4;
 
-        ctx.fillStyle = p.isLime
-          ? `rgba(198, 250, 50, ${alpha.toFixed(3)})`
-          : `rgba(244, 246, 239, ${(alpha * 0.58).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(x, y, p.radius, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = p.isLime ? alpha : alpha * 0.58;
+        ctx.drawImage(p.isLime ? limeSprite : ivorySprite, x - size * 0.5, y - size * 0.5, size, size);
       }
+      ctx.globalAlpha = 1;
     };
 
     const ro = new ResizeObserver(resize);
@@ -124,4 +140,3 @@ export function AmbientCanopyField({ className = '', density = 42 }) {
     />
   );
 }
-

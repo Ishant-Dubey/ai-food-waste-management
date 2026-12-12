@@ -90,15 +90,21 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
-html,
 body {
   background-color: var(--bg-canvas);
   color: #f4f6ef;
   font-family: var(--font-sans);
   overflow-x: clip;
-  scroll-behavior: smooth;
+}
+
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html.verdant-custom-cursor,
+  html.verdant-custom-cursor * {
+    cursor: none !important;
+  }
 }
 
 .font-editorial {
@@ -243,18 +249,20 @@ body {
 }
 
 .reference-glass-panel {
-  background: linear-gradient(180deg, rgba(24, 30, 14, 0.88) 0%, rgba(14, 18, 9, 0.94) 100%);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: linear-gradient(180deg, rgba(24, 30, 14, 0.9) 0%, rgba(14, 18, 9, 0.95) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transform: translateZ(0);
   box-shadow:
     0 20px 50px rgba(0, 0, 0, 0.58),
     inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 
 .reference-center-panel {
-  background: linear-gradient(180deg, rgba(28, 36, 15, 0.92) 0%, rgba(14, 19, 9, 0.96) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: linear-gradient(180deg, rgba(28, 36, 15, 0.93) 0%, rgba(14, 19, 9, 0.97) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transform: translateZ(0);
   box-shadow:
     0 24px 60px rgba(0, 0, 0, 0.62),
     inset 0 1px 0 rgba(212, 252, 101, 0.16);
@@ -264,6 +272,7 @@ body {
 .flashcard-left,
 .flashcard-center,
 .flashcard-right {
+  backface-visibility: hidden;
   transition:
     transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 240ms ease,

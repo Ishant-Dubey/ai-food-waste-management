@@ -10,6 +10,25 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const norm = id.replace(/\\/g, '/');
+          if (!norm.includes('node_modules')) return;
+          if (norm.includes('/three/')) return 'three-vendor';
+          if (norm.includes('/recharts/') || norm.includes('/d3-') || norm.includes('/victory-vendor/')) {
+            return 'charts-vendor';
+          }
+          if (norm.includes('/motion/') || norm.includes('/framer-motion/')) return 'motion-vendor';
+          if (norm.includes('/lucide-react/')) return 'icons-vendor';
+          if (norm.includes('/react-router') || norm.includes('/react-dom/') || norm.includes('/react/')) {
+            return 'react-vendor';
+          }
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

@@ -20,7 +20,7 @@ const ARCHITECTURE_LINKS = [
 ];
 
 export function Footer() {
-  const { apiStatus, health, cursorRingEnabled, setCursorRingEnabled } = useAppState();
+  const { apiStatus, health } = useAppState();
 
   const scrollToTop = () => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -29,8 +29,8 @@ export function Footer() {
 
   return (
     <footer className="relative overflow-hidden border-t border-white/[0.08] bg-[#060805]">
-      <div className="relative mx-auto max-w-[1380px] px-5 pt-14 pb-4 sm:px-8 lg:px-10">
-        <div className="grid grid-cols-1 gap-10 border-b border-white/[0.07] pb-12 lg:grid-cols-12">
+      <div className="relative mx-auto max-w-[1380px] px-5 pt-9 pb-2 sm:px-8 lg:px-10">
+        <div className="grid grid-cols-1 gap-8 border-b border-white/[0.07] pb-7 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <div className="flex flex-wrap items-center gap-3">
               <Link to="/" className="group flex items-center gap-2.5 rounded-md">
@@ -61,19 +61,19 @@ export function Footer() {
               </span>
             </div>
 
-            <p className="mt-4 max-w-md font-editorial text-2xl leading-snug text-[#ECEFE6]">
+            <p className="mt-3 max-w-md font-editorial text-xl leading-snug text-[#ECEFE6] sm:text-[22px]">
               Anticipate surplus, <em className="italic text-[#C6FA32]">protect cold chains,</em> redirect safe food.
             </p>
-            <p className="mt-2.5 max-w-md font-tech text-[12px] leading-relaxed text-[#9CA590]">
+            <p className="mt-1.5 max-w-md font-tech text-[12px] leading-relaxed text-[#9CA590]">
               AI-Based Food Waste Reduction and Donation Advisory System built around an RBF Support Vector Regressor
               trained on {health.dataset_records?.toLocaleString('en-US') ?? '8,000'} inventory records.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
+          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:col-span-7">
             <div>
               <div className="font-tech text-[11px] uppercase tracking-[0.14em] text-[#8C9580]">Platform</div>
-              <ul className="mt-4 space-y-2.5 font-tech text-[12.5px] text-[#A3AC97]">
+              <ul className="mt-2.5 space-y-1.5 font-tech text-[12.5px] text-[#A3AC97]">
                 {PLATFORM_LINKS.map((item) => (
                   <li key={item.to}>
                     <Link
@@ -89,7 +89,7 @@ export function Footer() {
 
             <div>
               <div className="font-tech text-[11px] uppercase tracking-[0.14em] text-[#8C9580]">Workflows</div>
-              <ul className="mt-4 space-y-2.5 font-tech text-[12.5px] text-[#A3AC97]">
+              <ul className="mt-2.5 space-y-1.5 font-tech text-[12.5px] text-[#A3AC97]">
                 {ARCHITECTURE_LINKS.map((item) => (
                   <li key={item.label}>
                     <Link
@@ -106,7 +106,7 @@ export function Footer() {
 
             <div className="col-span-2 sm:col-span-1">
               <div className="font-tech text-[11px] uppercase tracking-[0.14em] text-[#8C9580]">Model Telemetry</div>
-              <div className="verdant-sub-surface mt-4 space-y-2.5 p-3.5 font-tech text-[12px]">
+              <div className="verdant-sub-surface mt-2.5 space-y-2 p-3 font-tech text-[12px]">
                 <div className="flex items-center justify-between text-[#9CA590]">
                   <span>Kernel</span>
                   <span className="text-[#F4F6EF]">SVR RBF</span>
@@ -124,19 +124,11 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 pt-6 pb-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 pt-4 pb-1 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-tech text-[12px] text-[#8C9580]">
             Verdant · AI Food Waste Reduction &amp; Donation Advisory
           </p>
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setCursorRingEnabled((v) => !v)}
-              aria-pressed={cursorRingEnabled}
-              className="hidden min-h-[36px] items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.03] px-3 py-1 font-tech text-[11px] text-[#9CA590] transition hover:border-white/25 hover:text-[#F4F6EF] md:inline-flex"
-            >
-              <span>Pointer halo: {cursorRingEnabled ? 'On' : 'Off'}</span>
-            </button>
             <button
               type="button"
               onClick={scrollToTop}
@@ -148,7 +140,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-2">
+        <div className="mt-1">
           <HalftoneWordmarkFooter wordmark="VERDANT" />
         </div>
       </div>

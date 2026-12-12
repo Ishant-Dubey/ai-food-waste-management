@@ -10,6 +10,8 @@ interface DotPoint {
   y: number;
   baseAlpha: number;
   radius: number;
+  crownHighlight: number;
+  restFillStyle: string;
 }
 
 /**
@@ -38,6 +40,7 @@ export function HalftoneWordmarkFooter({
     let height = 0;
     let dpr = 1;
     let dots: DotPoint[] = [];
+    let cachedRect: DOMRect | null = null;
     let pointerX = -9999;
     let pointerY = -9999;
     let smoothX = -9999;
@@ -47,16 +50,22 @@ export function HalftoneWordmarkFooter({
     let isVisible = true;
     let disposed = false;
 
+    const refreshRect = () => {
+      cachedRect = canvas.getBoundingClientRect();
+    };
+
     const buildDots = () => {
       const rect = container.getBoundingClientRect();
       width = Math.max(320, Math.floor(rect.width));
-      height = Math.max(110, Math.floor(rect.height));
+      height = Math.max(72, Math.floor(rect.height));
       dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      refreshRect();
 
       // Rasterize the wordmark onto an offscreen canvas to sample halftone cells
       const offscreen = document.createElement('canvas');
@@ -70,8 +79,7 @@ export function HalftoneWordmarkFooter({
       octx.textAlign = 'center';
       octx.textBaseline = 'middle';
 
-      // Fit font size dynamically to container width
-      let fontSize = Math.floor(width * 0.175);
+      let fontSize = Math.min(Math.floor(width * 0.165), Math.floor(height * 0.88));
       octx.font = `700 ${fontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
       const measured = octx.measureText(wordmark).width;
       if (measured > width * 0.94) {
@@ -86,17 +94,25 @@ export function HalftoneWordmarkFooter({
       const nextDots: DotPoint[] = [];
 
       for (let y = Math.floor(step / 2); y < height; y += step) {
+        const verticalFade = 1 - Math.max(0, (y / height - 0.55) * 0.85);
+        const crownHighlight = Math.max(0, 1 - y / (height * 0.85)) * 0.14;
+        const rr = Math.round(118 + (198 - 118) * crownHighlight);
+        const rg = Math.round(132 + (250 - 132) * crownHighlight);
+        const rb = Math.round(102 + (50 - 102) * crownHighlight);
+
         for (let x = Math.floor(step / 2); x < width; x += step) {
           const idx = (y * width + x) * 4 + 3;
           const alpha = imageData[idx] / 255;
           if (alpha > 0.18) {
-            // Vertical gradient fade: crisp crown, subtle grounded fade at bottom edge
-            const verticalFade = 1 - Math.max(0, (y / height - 0.55) * 0.85);
+            const baseAlpha = Math.min(0.85, alpha * verticalFade);
+            const restAlpha = Math.min(0.96, baseAlpha * 0.36);
             nextDots.push({
               x,
               y,
-              baseAlpha: Math.min(0.85, alpha * verticalFade),
-              radius: (step * 0.34) * (0.65 + 0.35 * alpha),
+              baseAlpha,
+              radius: step * 0.34 * (0.65 + 0.35 * alpha),
+              crownHighlight,
+              restFillStyle: `rgba(${rr}, ${rg}, ${rb}, ${restAlpha.toFixed(3)})`,
             });
           }
         }
@@ -106,7 +122,6 @@ export function HalftoneWordmarkFooter({
     };
 
     const draw = () => {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
       if (isPointerInside && !reducedMotion) {
@@ -115,39 +130,45 @@ export function HalftoneWordmarkFooter({
       }
 
       const glowRadius = width < 640 ? 110 : 175;
+      const glowRadiusSq = glowRadius * glowRadius;
+      const activeHover = isPointerInside && !reducedMotion;
 
       for (let i = 0; i < dots.length; i++) {
         const d = dots[i];
-        let proximity = 0;
-
-        if (isPointerInside && !reducedMotion) {
+        if (activeHover) {
           const dx = d.x - smoothX;
           const dy = d.y - smoothY;
-          const dist = Math.hypot(dx, dy);
-          if (dist < glowRadius) {
-            const t = 1 - dist / glowRadius;
-            proximity = t * t * (3 - 2 * t);
+          const distSq = dx * dx + dy * dy;
+          if (distSq < glowRadiusSq) {
+            const t = 1 - Math.sqrt(distSq) / glowRadius;
+            const proximity = t * t * (3 - 2 * t);
+            const glow = Math.min(1, proximity + d.crownHighlight);
+            const r = Math.round(118 + (198 - 118) * glow);
+            const g = Math.round(132 + (250 - 132) * glow);
+            const b = Math.round(102 + (50 - 102) * glow);
+            const alpha = Math.min(0.96, d.baseAlpha * (0.36 + 0.64 * proximity));
+            const rad = d.radius * (1 + 0.34 * proximity);
+
+            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, rad, 0, Math.PI * 2);
+            ctx.fill();
+            continue;
           }
         }
 
-        // Subtle top-crown tint at rest; luminous #C6FA32 bloom near the pointer
-        const crownHighlight = Math.max(0, 1 - d.y / (height * 0.85)) * 0.14;
-        const glow = Math.min(1, proximity + crownHighlight);
-        const r = Math.round(118 + (198 - 118) * glow);
-        const g = Math.round(132 + (250 - 132) * glow);
-        const b = Math.round(102 + (50 - 102) * glow);
-        const alpha = Math.min(0.96, d.baseAlpha * (0.36 + 0.64 * proximity));
-        const rad = d.radius * (1 + 0.34 * proximity);
-
-        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+        ctx.fillStyle = d.restFillStyle;
         ctx.beginPath();
-        ctx.arc(d.x, d.y, rad, 0, Math.PI * 2);
+        ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
         ctx.fill();
       }
     };
 
     const loop = () => {
-      if (!isVisible) return;
+      if (!isVisible) {
+        rafId = 0;
+        return;
+      }
       draw();
       if (isPointerInside && !reducedMotion) {
         rafId = requestAnimationFrame(loop);
@@ -162,10 +183,15 @@ export function HalftoneWordmarkFooter({
       }
     };
 
+    const handlePointerEnter = () => {
+      refreshRect();
+    };
+
     const handlePointerMove = (e: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      pointerX = e.clientX - rect.left;
-      pointerY = e.clientY - rect.top;
+      if (!cachedRect) refreshRect();
+      if (!cachedRect) return;
+      pointerX = e.clientX - cachedRect.left;
+      pointerY = e.clientY - cachedRect.top;
       if (!isPointerInside) {
         smoothX = pointerX;
         smoothY = pointerY;
@@ -198,12 +224,17 @@ export function HalftoneWordmarkFooter({
     const intersectionObserver = new IntersectionObserver(
       (entries) => {
         isVisible = entries[0]?.isIntersecting ?? true;
-        if (isVisible) draw();
+        if (isVisible) {
+          refreshRect();
+          draw();
+        }
       },
       { threshold: 0.05 }
     );
     intersectionObserver.observe(container);
 
+    window.addEventListener('scroll', refreshRect, { passive: true });
+    container.addEventListener('pointerenter', handlePointerEnter, { passive: true });
     container.addEventListener('pointermove', handlePointerMove, { passive: true });
     container.addEventListener('pointerleave', handlePointerLeave);
 
@@ -212,6 +243,8 @@ export function HalftoneWordmarkFooter({
       if (rafId) cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
+      window.removeEventListener('scroll', refreshRect);
+      container.removeEventListener('pointerenter', handlePointerEnter);
       container.removeEventListener('pointermove', handlePointerMove);
       container.removeEventListener('pointerleave', handlePointerLeave);
     };
@@ -220,7 +253,7 @@ export function HalftoneWordmarkFooter({
   return (
     <div
       ref={containerRef}
-      className={`relative h-[96px] w-full select-none overflow-hidden sm:h-[140px] lg:h-[185px] ${className}`}
+      className={`relative h-[72px] w-full select-none overflow-hidden sm:h-[98px] lg:h-[126px] ${className}`}
       aria-label={wordmark}
     >
       <canvas ref={canvasRef} className="block h-full w-full" aria-hidden="true" />

@@ -316,8 +316,8 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
       renderer.setPixelRatio(dpr);
       renderer.setSize(width, height, false);
       renderer.setClearColor(0x080a07, 0);
-      renderer.domElement.className =
-        'pointer-events-none absolute inset-0 z-[1] block h-full w-full transition-opacity duration-500';
+      renderer.domElement.className = 'pointer-events-none absolute inset-0 z-[1] block h-full w-full';
+      renderer.domElement.style.willChange = 'transform';
       renderer.domElement.setAttribute('aria-hidden', 'true');
 
       const rtA = createVerifiedRenderTarget(THREE, renderer, gridCols, gridRows);
@@ -469,6 +469,8 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
       let pulseX = 0;
       let pulseY = 0.05;
       let lastMoveTs = performance.now();
+      let simActiveUntil = lastMoveTs + 2600;
+      let cachedRect = container.getBoundingClientRect();
       let isInViewport = true;
       let isLoopRunning = false;
 
@@ -479,6 +481,10 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
       let slowWindowCount = 0;
       let slowStrikes = 0;
       let hasMarkedReady = false;
+
+      const refreshRect = () => {
+        if (!disposed) cachedRect = container.getBoundingClientRect();
+      };
 
       const renderFrame = (now) => {
         if (disposed) {
@@ -535,24 +541,29 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
         pulseStrength *= Math.pow(0.08, dt * 6.0);
         if (pulseStrength < 0.005) pulseStrength = 0;
 
-        simMat.uniforms.uState.value = readTarget.texture;
-        simMat.uniforms.uMouse.value.set(smoothMouseX, smoothMouseY);
-        simMat.uniforms.uMouseVel.value.set(vx, vy);
-        simMat.uniforms.uMouseActive.value = smoothMouseActive;
-        simMat.uniforms.uPulsePos.value.set(pulseX, pulseY);
-        simMat.uniforms.uPulseStrength.value = pulseStrength;
-        simMat.uniforms.uDt.value = dt;
-        simMat.uniforms.uTime.value = elapsedSec;
+        const needsSimPass =
+          now < simActiveUntil || smoothMouseActive > 0.005 || pulseStrength > 0.005;
 
-        renderer.setRenderTarget(writeTarget);
-        renderer.render(simScene, simCamera);
-        renderer.setRenderTarget(null);
+        if (needsSimPass) {
+          simMat.uniforms.uState.value = readTarget.texture;
+          simMat.uniforms.uMouse.value.set(smoothMouseX, smoothMouseY);
+          simMat.uniforms.uMouseVel.value.set(vx, vy);
+          simMat.uniforms.uMouseActive.value = smoothMouseActive;
+          simMat.uniforms.uPulsePos.value.set(pulseX, pulseY);
+          simMat.uniforms.uPulseStrength.value = pulseStrength;
+          simMat.uniforms.uDt.value = dt;
+          simMat.uniforms.uTime.value = elapsedSec;
 
-        const tmp = readTarget;
-        readTarget = writeTarget;
-        writeTarget = tmp;
+          renderer.setRenderTarget(writeTarget);
+          renderer.render(simScene, simCamera);
+          renderer.setRenderTarget(null);
 
-        renderMat.uniforms.uState.value = readTarget.texture;
+          const tmp = readTarget;
+          readTarget = writeTarget;
+          writeTarget = tmp;
+          renderMat.uniforms.uState.value = readTarget.texture;
+        }
+
         renderMat.uniforms.uTime.value = elapsedSec;
         renderer.render(renderScene, camera);
 
@@ -572,11 +583,15 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
       };
 
       const toWorldCoords = (clientX, clientY) => {
-        const rect = container.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return null;
+        const rect = cachedRect;
+        if (!rect || rect.width <= 0 || rect.height <= 0) return null;
         const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
         const ndcY = -(((clientY - rect.top) / rect.height) * 2 - 1);
         return { x: ndcX * aspect, y: ndcY };
+      };
+
+      const onPointerEnter = () => {
+        refreshRect();
       };
 
       const onPointerMove = (e) => {
@@ -589,11 +604,14 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
           smoothMouseY = world.y;
         }
         targetMouseActive = 1;
-        lastMoveTs = performance.now();
+        const ts = performance.now();
+        lastMoveTs = ts;
+        simActiveUntil = ts + 2600;
         wakeLoop();
       };
 
       const onPointerDown = (e) => {
+        refreshRect();
         const world = toWorldCoords(e.clientX, e.clientY);
         if (!world) return;
         targetMouseX = world.x;
@@ -604,22 +622,29 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
         pulseX = world.x;
         pulseY = world.y;
         pulseStrength = 1.0;
-        lastMoveTs = performance.now();
+        const ts = performance.now();
+        lastMoveTs = ts;
+        simActiveUntil = ts + 2800;
         wakeLoop();
       };
 
       const onPointerLeave = () => {
         targetMouseActive = 0;
-        lastMoveTs = performance.now();
+        const ts = performance.now();
+        lastMoveTs = ts;
+        simActiveUntil = ts + 2400;
         wakeLoop();
       };
 
+      pointerHost.addEventListener('pointerenter', onPointerEnter, { passive: true });
       pointerHost.addEventListener('pointermove', onPointerMove, { passive: true });
       pointerHost.addEventListener('pointerdown', onPointerDown, { passive: true });
       pointerHost.addEventListener('pointerleave', onPointerLeave, { passive: true });
+      window.addEventListener('scroll', refreshRect, { passive: true });
 
       const onResize = () => {
         if (disposed) return;
+        refreshRect();
         const nextW = Math.max(1, container.clientWidth);
         const nextH = Math.max(1, container.clientHeight);
         const nextDpr = Math.min(window.devicePixelRatio || 1, profile.maxDpr);
@@ -645,6 +670,7 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
         (entries) => {
           isInViewport = entries[0]?.isIntersecting ?? true;
           if (isInViewport) {
+            refreshRect();
             renderer.render(renderScene, camera);
             wakeLoop();
           }
@@ -655,6 +681,7 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
 
       const onVisibilityChange = () => {
         if (!document.hidden && isInViewport) {
+          refreshRect();
           renderer.render(renderScene, camera);
           wakeLoop();
         }
@@ -670,9 +697,11 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
       renderer.domElement.addEventListener('webglcontextlost', onContextLost);
 
       cleanupFns = [
+        () => pointerHost.removeEventListener('pointerenter', onPointerEnter),
         () => pointerHost.removeEventListener('pointermove', onPointerMove),
         () => pointerHost.removeEventListener('pointerdown', onPointerDown),
         () => pointerHost.removeEventListener('pointerleave', onPointerLeave),
+        () => window.removeEventListener('scroll', refreshRect),
         () => resizeObserver.disconnect(),
         () => intersectionObserver.disconnect(),
         () => document.removeEventListener('visibilitychange', onVisibilityChange),

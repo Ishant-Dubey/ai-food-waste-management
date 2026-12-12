@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Maximize2, MessageSquareText, Trash2, X } from 'lucide-react';
+import { Loader2, Maximize2, MessageSquareText, Trash2, X } from 'lucide-react';
 import { useAppState } from '../../context/AppContext';
 import { EASE_EDITORIAL } from '../../lib/motion';
-import { ChatInterface } from './ChatInterface';
+
+const ChatInterface = lazy(() => import('./ChatInterface').then((m) => ({ default: m.ChatInterface })));
 
 export function ChatDrawer() {
   const { pathname } = useLocation();
@@ -105,7 +106,16 @@ export function ChatDrawer() {
             </div>
 
             <div className="min-h-0 flex-1">
-              <ChatInterface variant="drawer" />
+              <Suspense
+                fallback={
+                  <div className="flex h-full items-center justify-center gap-2 font-tech text-xs text-[#9CA590]">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#C6FA32]" aria-hidden="true" />
+                    <span>Loading assistant...</span>
+                  </div>
+                }
+              >
+                <ChatInterface variant="drawer" />
+              </Suspense>
             </div>
           </motion.section>
         )}
@@ -118,7 +128,7 @@ export function ChatDrawer() {
           onClick={() => setChatDrawerOpen((prev) => !prev)}
           aria-expanded={chatDrawerOpen}
           aria-label={chatDrawerOpen ? 'Minimize knowledge assistant' : 'Open knowledge assistant'}
-          className="group inline-flex min-h-[46px] items-center gap-2.5 rounded-full border border-[#C6FA32]/45 bg-[#11150C]/95 px-4 py-2.5 text-[12.5px] font-semibold text-[#F4F6EF] shadow-[0_14px_34px_rgba(0,0,0,0.65)] backdrop-blur-md transition hover:border-[#C6FA32] hover:bg-[#161C0F] hover:text-[#C6FA32]"
+          className="group inline-flex min-h-[46px] transform-gpu items-center gap-2.5 rounded-full border border-[#C6FA32]/45 bg-[#11150C]/95 px-4 py-2.5 text-[12.5px] font-semibold text-[#F4F6EF] shadow-[0_14px_34px_rgba(0,0,0,0.65)] backdrop-blur-md transition hover:border-[#C6FA32] hover:bg-[#161C0F] hover:text-[#C6FA32]"
         >
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#C6FA32] text-[#080A07] transition-transform duration-200 group-hover:scale-105">
             {chatDrawerOpen ? (

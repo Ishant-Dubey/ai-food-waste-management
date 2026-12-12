@@ -6,7 +6,8 @@ import { CustomCursor } from './components/CustomCursor';
 import { Layout } from './components/Layout';
 import { PageTransition } from './components/motion/MotionPrimitives';
 import { LoadingState } from './components/shared/StateBlocks';
-import { LandingPage } from './pages/LandingPage';
+
+const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })));
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const PredictPage = lazy(() => import('./pages/PredictPage').then((m) => ({ default: m.PredictPage })));

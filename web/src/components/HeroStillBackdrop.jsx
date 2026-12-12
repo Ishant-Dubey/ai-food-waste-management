@@ -6,6 +6,8 @@ export function HeroStillBackdrop({ hideImage = false }) {
       <img
         src={HERO_IMAGE_SRC}
         alt=""
+        width={1376}
+        height={768}
         decoding="async"
         fetchPriority="high"
         className={`absolute inset-0 z-0 h-full w-full object-cover object-[50%_46%] transition-opacity duration-500 ${

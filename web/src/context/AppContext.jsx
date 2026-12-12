@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import fallbackSnapshot from '../data/fallbackSnapshot.json';
 
@@ -13,7 +13,6 @@ export function AppProvider({ children }) {
   const [latestPrediction, setLatestPrediction] = useState(null);
   const [loadingDashboard, setLoadingDashboard] = useState(true);
   const [lastConnectionCheck, setLastConnectionCheck] = useState(null);
-  const [cursorRingEnabled, setCursorRingEnabled] = useState(false);
 
   // Shared RAG chatbot state (persists across floating drawer and /chat page)
   const [chatMessages, setChatMessages] = useState([]);
@@ -144,36 +143,52 @@ export function AppProvider({ children }) {
     setChatMessages([]);
   }, []);
 
-  return (
-    <AppContext.Provider
-      value={{
-        apiStatus,
-        health,
-        metadata,
-        dashboardData,
-        loadingDashboard,
-        recentPredictions,
-        latestPrediction,
-        lastConnectionCheck,
-        cursorRingEnabled,
-        setCursorRingEnabled,
-        recordPrediction,
-        refreshAll,
-        chatMessages,
-        chatStatus,
-        chatLoading,
-        chatDrawerOpen,
-        setChatDrawerOpen,
-        chatTopK,
-        setChatTopK,
-        sendChatMessage,
-        clearChatMessages,
-        refreshChatStatus,
-      }}
-    >
-      {children}
-    </AppContext.Provider>
+  const contextValue = useMemo(
+    () => ({
+      apiStatus,
+      health,
+      metadata,
+      dashboardData,
+      loadingDashboard,
+      recentPredictions,
+      latestPrediction,
+      lastConnectionCheck,
+      recordPrediction,
+      refreshAll,
+      chatMessages,
+      chatStatus,
+      chatLoading,
+      chatDrawerOpen,
+      setChatDrawerOpen,
+      chatTopK,
+      setChatTopK,
+      sendChatMessage,
+      clearChatMessages,
+      refreshChatStatus,
+    }),
+    [
+      apiStatus,
+      health,
+      metadata,
+      dashboardData,
+      loadingDashboard,
+      recentPredictions,
+      latestPrediction,
+      lastConnectionCheck,
+      recordPrediction,
+      refreshAll,
+      chatMessages,
+      chatStatus,
+      chatLoading,
+      chatDrawerOpen,
+      chatTopK,
+      sendChatMessage,
+      clearChatMessages,
+      refreshChatStatus,
+    ]
   );
+
+  return <AppContext.Provider value={contextValue}>{children}</AppContext.Provider>;
 }
 
 export function useAppState() {

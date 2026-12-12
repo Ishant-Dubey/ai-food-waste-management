@@ -40,9 +40,9 @@ export function Navbar() {
 
   const stickyHeaderClass = isLanding
     ? scrolled
-      ? 'sticky top-0 z-40 -mb-16 border-b border-white/[0.08] bg-[#080A07]/90 backdrop-blur-md transition-colors duration-300'
-      : 'sticky top-0 z-40 -mb-16 border-b border-transparent bg-transparent transition-colors duration-300'
-    : 'sticky top-0 z-40 border-b border-white/[0.08] bg-[#080A07]/95 backdrop-blur-md transition-colors duration-300';
+      ? 'sticky top-0 z-40 -mb-16 transform-gpu border-b border-white/[0.08] bg-[#080A07]/90 backdrop-blur-md transition-colors duration-300'
+      : 'sticky top-0 z-40 -mb-16 transform-gpu border-b border-transparent bg-transparent transition-colors duration-300'
+    : 'sticky top-0 z-40 transform-gpu border-b border-white/[0.08] bg-[#080A07]/95 backdrop-blur-md transition-colors duration-300';
 
   return (
     <header className={stickyHeaderClass}>
@@ -138,7 +138,7 @@ export function Navbar() {
       {!prefersReduced && (
         <motion.div
           style={{ scaleX: smoothProgress, opacity: scrolled ? 0.95 : 0 }}
-          className="pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] origin-left bg-gradient-to-r from-[#6E941C] via-[#C6FA32] to-[#D4FC65] transition-opacity duration-300"
+          className="pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] origin-left bg-gradient-to-r from-[#6E941C] via-[#C6FA32] to-[#D4FC65] transition-opacity duration-300 will-change-transform"
           aria-hidden="true"
         />
       )}

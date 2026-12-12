@@ -32,22 +32,49 @@ export function PageTransition({ children, routeKey }) {
  */
 export function SpotlightCard({ children, className = '', as = 'div', accent = false, ...rest }) {
   const ref = useRef(null);
+  const rectRef = useRef(null);
+  const rafRef = useRef(0);
+  const latestCoordsRef = useRef({ x: 0, y: 0 });
   const prefersReduced = useReducedMotion();
+
+  const handlePointerEnter = useCallback(() => {
+    if (prefersReduced || !ref.current) return;
+    rectRef.current = ref.current.getBoundingClientRect();
+  }, [prefersReduced]);
 
   const handlePointerMove = useCallback(
     (e) => {
       if (prefersReduced || !ref.current) return;
-      const rect = ref.current.getBoundingClientRect();
-      ref.current.style.setProperty('--spot-x', `${e.clientX - rect.left}px`);
-      ref.current.style.setProperty('--spot-y', `${e.clientY - rect.top}px`);
-      ref.current.style.setProperty('--spot-opacity', '1');
+      if (!rectRef.current) rectRef.current = ref.current.getBoundingClientRect();
+      const rect = rectRef.current;
+      latestCoordsRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      if (!rafRef.current) {
+        rafRef.current = requestAnimationFrame(() => {
+          rafRef.current = 0;
+          if (!ref.current) return;
+          ref.current.style.setProperty('--spot-x', `${latestCoordsRef.current.x}px`);
+          ref.current.style.setProperty('--spot-y', `${latestCoordsRef.current.y}px`);
+          ref.current.style.setProperty('--spot-opacity', '1');
+        });
+      }
     },
     [prefersReduced]
   );
 
   const handlePointerLeave = useCallback(() => {
+    rectRef.current = null;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
     if (!ref.current) return;
     ref.current.style.setProperty('--spot-opacity', '0');
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
   }, []);
 
   const Component = as;
@@ -56,6 +83,7 @@ export function SpotlightCard({ children, className = '', as = 'div', accent = f
   return (
     <Component
       ref={ref}
+      onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       className={`${surfaceClass} verdant-panel-hover verdant-spotlight ${className}`}
@@ -101,7 +129,7 @@ export function ScrollParallax({ children, className = '', offsetY = 24 }) {
 
   return (
     <div ref={ref}>
-      <motion.div style={{ y }} className={className}>
+      <motion.div style={{ y }} className={`will-change-transform ${className}`}>
         {children}
       </motion.div>
     </div>

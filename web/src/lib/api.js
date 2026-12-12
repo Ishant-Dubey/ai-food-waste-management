@@ -1,13 +1,47 @@
 const API_BASE = import.meta.env.VITE_API_URL || '';
+const DEFAULT_TIMEOUT_MS = 10000;
+const CHAT_TIMEOUT_MS = 25000;
 
 async function request(path, options = {}) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    },
-    ...options,
-  });
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, headers, signal: externalSignal, ...fetchOptions } = options;
+  const controller = new AbortController();
+  let timedOut = false;
+
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  const timerId = window.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(headers || {}),
+      },
+      signal: controller.signal,
+      ...fetchOptions,
+    });
+  } catch (err) {
+    if (timedOut) {
+      const timeoutErr = new Error('Backend request timed out.');
+      timeoutErr.status = 504;
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timerId);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
 
   const contentType = response.headers.get('content-type') || '';
 
@@ -63,6 +97,7 @@ export const api = {
   sendChatMessage: (query, topK = 5) =>
     request('/api/chat', {
       method: 'POST',
+      timeoutMs: CHAT_TIMEOUT_MS,
       body: JSON.stringify({ query, top_k: topK }),
     }),
 };
