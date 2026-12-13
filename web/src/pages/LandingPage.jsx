@@ -8,6 +8,7 @@ import {
   Cpu,
   HeartHandshake,
   LayoutDashboard,
+  Lock,
   ShieldCheck,
   Sparkles,
   ThermometerSnowflake,
@@ -218,7 +219,8 @@ const PIPELINE_STEPS = [
 ];
 
 export function LandingPage() {
-  const { dashboardData, recentPredictions, health, metadata, apiStatus } = useAppState();
+  const { dashboardData, recentPredictions, health, metadata, apiStatus, authStatus } = useAppState();
+  const isUnauthenticated = authStatus === 'unauthenticated';
   const prefersReduced = useReducedMotion();
   const heroStageRef = useRef(null);
   const [heroVisualState, setHeroVisualState] = useState({ mode: 'still', count: 0 });
@@ -448,17 +450,19 @@ export function LandingPage() {
 
               <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
                 <Link
-                  to="/predict"
+                  to={isUnauthenticated ? '/login?redirect=%2Fpredict' : '/predict'}
                   className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#C6FA32] px-6 py-2.5 text-[13px] font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65]"
                 >
-                  <span>Predict Waste</span>
+                  {isUnauthenticated && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                  <span>{isUnauthenticated ? 'Sign in to predict waste' : 'Predict Waste'}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
-                  to="/dashboard"
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/22 bg-[#0B0E08]/80 px-6 py-2.5 text-[13px] font-medium text-[#F4F6EF] transition-colors hover:border-[#C6FA32]/55 hover:text-[#C6FA32]"
+                  to={isUnauthenticated ? '/login?redirect=%2Fdashboard' : '/dashboard'}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/22 bg-[#0B0E08]/80 px-6 py-2.5 text-[13px] font-medium text-[#F4F6EF] transition-colors hover:border-[#C6FA32]/55 hover:text-[#C6FA32]"
                 >
-                  Explore Dashboard
+                  {isUnauthenticated && <Lock className="h-3.5 w-3.5 text-[#9CA590]" aria-hidden="true" />}
+                  <span>{isUnauthenticated ? 'Sign in to explore dashboard' : 'Explore Dashboard'}</span>
                 </Link>
               </div>
 
@@ -518,7 +522,7 @@ export function LandingPage() {
             {/* 1. Waste Logs Preview */}
             <div className="w-full lg:w-[32%]">
               <Link
-                to="/dashboard"
+                to={isUnauthenticated ? '/login?redirect=%2Fdashboard' : '/dashboard'}
                 className="flashcard-left reference-glass-panel group block w-full rounded-2xl border border-white/[0.12] p-5 hover:z-30 hover:border-[#C6FA32]/45 lg:min-h-[340px]"
               >
                 <div className="mb-3.5 flex items-center justify-between font-tech text-xs text-[#E4E9DC]">
@@ -526,8 +530,9 @@ export function LandingPage() {
                     <span className="h-1.5 w-1.5 rounded-full bg-[#C6FA32]" aria-hidden="true" />
                     <span>Waste logs</span>
                   </span>
-                  <span className="text-[11px] text-[#9CA590] transition-colors group-hover:text-[#C6FA32]">
-                    Dashboard →
+                  <span className="inline-flex items-center gap-1 text-[11px] text-[#9CA590] transition-colors group-hover:text-[#C6FA32]">
+                    {isUnauthenticated && <Lock className="h-3 w-3" aria-hidden="true" />}
+                    <span>Dashboard →</span>
                   </span>
                 </div>
 
@@ -559,7 +564,7 @@ export function LandingPage() {
             {/* 2. Waste Forecast Center Preview */}
             <div className="w-full lg:w-[34%]">
               <Link
-                to="/predict"
+                to={isUnauthenticated ? '/login?redirect=%2Fpredict' : '/predict'}
                 className="flashcard-center reference-center-panel group block w-full rounded-2xl border border-[#C6FA32]/25 p-5 hover:z-30 hover:border-[#C6FA32]/60 lg:min-h-[364px] lg:p-6"
               >
                 <div className="flex items-center justify-between font-tech text-xs text-[#E4EAE0]">
@@ -567,8 +572,9 @@ export function LandingPage() {
                     <span className="h-1.5 w-1.5 rounded-full bg-[#C6FA32]" aria-hidden="true" />
                     <span>{activeForecast ? 'Latest prediction' : 'Dataset baseline'}</span>
                   </span>
-                  <span className="text-[11px] text-[#9CA590] transition-colors group-hover:text-[#C6FA32]">
-                    Predict →
+                  <span className="inline-flex items-center gap-1 text-[11px] text-[#9CA590] transition-colors group-hover:text-[#C6FA32]">
+                    {isUnauthenticated && <Lock className="h-3 w-3" aria-hidden="true" />}
+                    <span>Predict →</span>
                   </span>
                 </div>
 
@@ -676,7 +682,7 @@ export function LandingPage() {
             <StaggerCard>
               <SpotlightCard
                 as={Link}
-                to="/dashboard"
+                to={isUnauthenticated ? '/login?redirect=%2Fdashboard' : '/dashboard'}
                 className="group flex h-full flex-col justify-between p-6 hover:-translate-y-1"
               >
                 <div className="relative z-10">
@@ -685,7 +691,8 @@ export function LandingPage() {
                       <LayoutDashboard className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                     </span>
                     <span className="inline-flex items-center gap-1 font-tech text-xs text-[#9CA590] transition-colors group-hover:text-[#C6FA32]">
-                      Open <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      {isUnauthenticated && <Lock className="h-3 w-3" aria-hidden="true" />}
+                      {isUnauthenticated ? 'Sign in' : 'Open'} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
                   </div>
                   <h3 className="mt-5 text-base font-semibold text-[#F4F6EF] transition-colors group-hover:text-[#C6FA32]">
@@ -769,7 +776,7 @@ export function LandingPage() {
             <StaggerCard>
               <SpotlightCard
                 as={Link}
-                to="/predict"
+                to={isUnauthenticated ? '/login?redirect=%2Fpredict' : '/predict'}
                 className="group flex h-full flex-col justify-between p-6 hover:-translate-y-1"
               >
                 <div className="relative z-10">
@@ -778,7 +785,8 @@ export function LandingPage() {
                       <Sparkles className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                     </span>
                     <span className="inline-flex items-center gap-1 font-tech text-xs text-[#9CA590] transition-colors group-hover:text-[#C6FA32]">
-                      Predict <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      {isUnauthenticated && <Lock className="h-3 w-3" aria-hidden="true" />}
+                      {isUnauthenticated ? 'Sign in' : 'Predict'} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
                   </div>
                   <h3 className="mt-5 text-base font-semibold text-[#F4F6EF] transition-colors group-hover:text-[#C6FA32]">
@@ -814,7 +822,7 @@ export function LandingPage() {
             <StaggerCard>
               <SpotlightCard
                 as={Link}
-                to="/donations"
+                to={isUnauthenticated ? '/login?redirect=%2Fdonations' : '/donations'}
                 className="group flex h-full flex-col justify-between p-6 hover:-translate-y-1"
               >
                 <div className="relative z-10">
@@ -823,7 +831,8 @@ export function LandingPage() {
                       <HeartHandshake className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                     </span>
                     <span className="inline-flex items-center gap-1 font-tech text-xs text-[#9CA590] transition-colors group-hover:text-[#C6FA32]">
-                      Review <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      {isUnauthenticated && <Lock className="h-3 w-3" aria-hidden="true" />}
+                      {isUnauthenticated ? 'Sign in' : 'Review'} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
                   </div>
                   <h3 className="mt-5 text-base font-semibold text-[#F4F6EF] transition-colors group-hover:text-[#C6FA32]">
@@ -1099,17 +1108,31 @@ export function LandingPage() {
 
                 <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/[0.08] pt-5">
                   <Link
-                    to={`/predict${spotlightQuery}`}
+                    to={
+                      isUnauthenticated
+                        ? `/login?redirect=${encodeURIComponent(`/predict${spotlightQuery}`)}`
+                        : `/predict${spotlightQuery}`
+                    }
                     className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#C6FA32] px-5 py-2 text-xs font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65]"
                   >
-                    <span>Estimate {activeCategory?.category || 'surplus'}</span>
+                    {isUnauthenticated && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                    <span>
+                      {isUnauthenticated
+                        ? `Sign in to estimate ${activeCategory?.category || 'surplus'}`
+                        : `Estimate ${activeCategory?.category || 'surplus'}`}
+                    </span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                   <Link
-                    to={`/donations${spotlightQuery}`}
-                    className="inline-flex min-h-[40px] items-center rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 font-tech text-xs text-[#E4E9DC] transition-colors hover:border-[#C6FA32]/45 hover:text-[#C6FA32]"
+                    to={
+                      isUnauthenticated
+                        ? `/login?redirect=${encodeURIComponent(`/donations${spotlightQuery}`)}`
+                        : `/donations${spotlightQuery}`
+                    }
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 font-tech text-xs text-[#E4E9DC] transition-colors hover:border-[#C6FA32]/45 hover:text-[#C6FA32]"
                   >
-                    Check advisory
+                    {isUnauthenticated && <Lock className="h-3 w-3" aria-hidden="true" />}
+                    <span>Check advisory</span>
                   </Link>
                 </div>
               </SurfaceCard>
@@ -1147,10 +1170,11 @@ export function LandingPage() {
 
                   <div className="mt-6 flex flex-wrap items-center gap-3">
                     <Link
-                      to="/predict"
+                      to={isUnauthenticated ? '/login?redirect=%2Fpredict' : '/predict'}
                       className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#C6FA32] px-5 py-2.5 text-xs font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65]"
                     >
-                      <span>Run live prediction</span>
+                      {isUnauthenticated && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                      <span>{isUnauthenticated ? 'Sign in to run prediction' : 'Run live prediction'}</span>
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                     <Link

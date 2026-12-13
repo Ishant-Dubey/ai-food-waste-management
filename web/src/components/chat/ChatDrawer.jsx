@@ -20,6 +20,7 @@ export function ChatDrawer() {
   } = useAppState();
 
   const isChatPage = pathname === '/chat';
+  const isAuthRoute = pathname === '/login' || pathname === '/signup';
 
   useEffect(() => {
     if (!chatDrawerOpen) return;
@@ -30,7 +31,7 @@ export function ChatDrawer() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [chatDrawerOpen, setChatDrawerOpen]);
 
-  if (isChatPage) return null;
+  if (isChatPage || isAuthRoute) return null;
 
   return (
     <div className="fixed right-4 bottom-4 z-50 sm:right-6 sm:bottom-6">

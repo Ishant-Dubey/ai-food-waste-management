@@ -1,26 +1,28 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
-import { Menu, X } from 'lucide-react';
+import { Building2, Lock, LogOut, Menu, X } from 'lucide-react';
 import { useAppState } from '../context/AppContext';
 import { EASE_EDITORIAL, SPRING_PILL } from '../lib/motion';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Overview', end: true },
-  { to: '/dashboard', label: 'Dashboard' },
-  { to: '/analysis', label: 'Analysis' },
-  { to: '/predict', label: 'Predict' },
-  { to: '/donations', label: 'Advisory' },
-  { to: '/chat', label: 'Assistant' },
+  { to: '/', label: 'Overview', end: true, requiresAuth: false },
+  { to: '/dashboard', label: 'Dashboard', requiresAuth: true },
+  { to: '/analysis', label: 'Analysis', requiresAuth: false },
+  { to: '/predict', label: 'Predict', requiresAuth: true },
+  { to: '/donations', label: 'Advisory', requiresAuth: true },
+  { to: '/chat', label: 'Assistant', requiresAuth: false },
 ];
 
 export function Navbar() {
-  const { apiStatus } = useAppState();
+  const { apiStatus, authStatus, user, activeBusiness, dbStatus, logout } = useAppState();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const isLanding = pathname === '/';
+  const isUnauthenticated = authStatus === 'unauthenticated';
 
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 280, damping: 32, restDelta: 0.001 });
@@ -37,6 +39,11 @@ export function Navbar() {
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
 
   const stickyHeaderClass = isLanding
     ? scrolled
@@ -61,38 +68,61 @@ export function Navbar() {
         </Link>
 
         <nav aria-label="Primary navigation" className="hidden items-center gap-6 md:flex">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `nav-link-animated inline-flex min-h-[36px] items-center gap-1.5 px-1 font-tech text-[12px] tracking-[-0.01em] transition-colors duration-150 ${
-                  isActive ? 'text-[#F5F7F1]' : 'text-[#9CA590] hover:text-[#F5F7F1]'
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && (
-                    <motion.span
-                      layoutId="nav-active-dot"
-                      transition={prefersReduced ? { duration: 0 } : SPRING_PILL}
-                      className="h-1.5 w-1.5 rounded-full bg-[#C6FA32]"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span>{item.label}</span>
-                </>
-              )}
-            </NavLink>
-          ))}
+          {NAV_ITEMS.map((item) => {
+            const isGated = item.requiresAuth && isUnauthenticated;
+            const targetTo = isGated ? `/login?redirect=${encodeURIComponent(item.to)}` : item.to;
+
+            return (
+              <NavLink
+                key={item.to}
+                to={targetTo}
+                end={item.end}
+                title={isGated ? `Sign in required to open ${item.label}` : undefined}
+                aria-label={isGated ? `${item.label} (sign in required)` : undefined}
+                className={({ isActive }) => {
+                  const active = !isGated && isActive;
+                  return `nav-link-animated group inline-flex min-h-[36px] items-center gap-1.5 px-1 font-tech text-[12px] tracking-[-0.01em] transition-colors duration-150 ${
+                    active ? 'text-[#F5F7F1]' : 'text-[#9CA590] hover:text-[#F5F7F1]'
+                  }`;
+                }}
+              >
+                {({ isActive }) => {
+                  const active = !isGated && isActive;
+                  return (
+                    <>
+                      {active && (
+                        <motion.span
+                          layoutId="nav-active-dot"
+                          transition={prefersReduced ? { duration: 0 } : SPRING_PILL}
+                          className="h-1.5 w-1.5 rounded-full bg-[#C6FA32]"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>{item.label}</span>
+                      {isGated && (
+                        <Lock
+                          className="h-3 w-3 text-[#69725F] transition-colors duration-150 group-hover:text-[#C6FA32]"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </>
+                  );
+                }}
+              </NavLink>
+            );
+          })}
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
           <span
-            className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-[#11150C] px-2.5 py-1 font-tech text-[11px] text-[#B4BCA9] lg:inline-flex"
-            title={apiStatus === 'online' ? 'Connected to FastAPI SVR backend' : 'Viewing historical dataset snapshot'}
+            className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-[#11150C] px-2.5 py-1 font-tech text-[11px] text-[#B4BCA9] xl:inline-flex"
+            title={
+              apiStatus === 'online'
+                ? dbStatus?.connected
+                  ? 'Connected to Verdant Edge API & Cloudflare D1'
+                  : 'Connected to Verdant Edge API'
+                : 'Viewing historical dataset snapshot'
+            }
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
@@ -100,27 +130,57 @@ export function Navbar() {
               }`}
               aria-hidden="true"
             />
-            <span>{apiStatus === 'online' ? 'SVR Live' : apiStatus === 'offline' ? 'Snapshot' : 'Checking'}</span>
+            <span>
+              {apiStatus === 'online'
+                ? authStatus === 'authenticated'
+                  ? 'D1 + Auth Live'
+                  : 'Edge Live'
+                : apiStatus === 'offline'
+                  ? 'Snapshot'
+                  : 'Checking'}
+            </span>
           </span>
 
-          <div className="flex items-center rounded-full border border-white/[0.16] bg-[#0B0E08] p-[3px] transition-colors duration-200 hover:border-white/28">
-            <Link
-              to="/about"
-              className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-colors duration-150 ${
-                pathname === '/about'
-                  ? 'bg-white/[0.12] text-[#C6FA32]'
-                  : 'text-[#E4E9DC] hover:bg-white/[0.08] hover:text-white'
-              }`}
-            >
-              About
-            </Link>
-            <Link
-              to="/predict"
-              className="rounded-full bg-[#F4F6EF] px-4 py-1.5 text-[12px] font-semibold text-[#080A07] transition-colors duration-150 hover:bg-[#C6FA32]"
-            >
-              Predict now
-            </Link>
-          </div>
+          {authStatus === 'authenticated' && user ? (
+            <div className="flex items-center gap-2">
+              <Link
+                to="/business"
+                title="Manage Business Profiles & Team"
+                className={`inline-flex max-w-[190px] items-center gap-1.5 rounded-full border px-3 py-1.5 font-tech text-[11.5px] transition-colors ${
+                  pathname === '/business'
+                    ? 'border-[#C6FA32] bg-[#C6FA32]/15 text-[#C6FA32]'
+                    : 'border-white/14 bg-[#0B0E08] text-[#E4E9DC] hover:border-[#C6FA32]/45 hover:text-[#C6FA32]'
+                }`}
+              >
+                <Building2 className="h-3.5 w-3.5 shrink-0 text-[#C6FA32]" aria-hidden="true" />
+                <span className="truncate">{activeBusiness?.name || user.full_name}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title={`Log out (${user.email})`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 font-tech text-[11.5px] text-[#D7DDD0] transition-colors hover:border-[#E86A50]/50 hover:text-[#F49A87]"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Log out</span>
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link
+                to="/login"
+                className="inline-flex min-h-[36px] items-center rounded-full border border-white/14 bg-white/[0.03] px-4 py-1.5 text-[12px] font-medium text-[#E4E9DC] transition-colors duration-150 hover:border-white/30 hover:text-white"
+              >
+                Log in
+              </Link>
+              <Link
+                to="/signup"
+                className="inline-flex min-h-[36px] items-center rounded-full bg-[#C6FA32] px-4 py-1.5 text-[12px] font-semibold text-[#080A07] transition-colors duration-150 hover:bg-[#D4FC65]"
+              >
+                Get started
+              </Link>
+            </div>
+          )}
         </div>
 
         <button
@@ -155,33 +215,76 @@ export function Navbar() {
             className="absolute inset-x-0 top-full z-40 overflow-hidden border-t border-b border-white/12 bg-[#0B0D09] shadow-[0_24px_48px_rgba(0,0,0,0.75)] md:hidden"
           >
             <div className="flex flex-col gap-1 px-4 py-4">
-              {[...NAV_ITEMS, { to: '/about', label: 'About & Methodology' }].map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) =>
-                    `flex min-h-[44px] items-center justify-between rounded-lg px-3.5 py-2.5 font-tech text-[13px] transition ${
-                      isActive ? 'bg-[#171D11] text-[#C6FA32]' : 'text-[#C8D0BE] hover:bg-white/5 hover:text-[#F4F6EF]'
-                    }`
-                  }
-                >
-                  <span>{item.label}</span>
-                </NavLink>
-              ))}
-              <div className="mt-2 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
-                <span className="font-tech text-xs text-[#A3AC97]">
-                  Status: {apiStatus === 'online' ? 'SVR Live' : 'Offline Snapshot'}
-                </span>
-                <Link
-                  to="/predict"
-                  onClick={() => setMobileOpen(false)}
-                  className="inline-flex min-h-[40px] items-center rounded-full bg-[#C6FA32] px-4 py-2 text-xs font-semibold text-[#080A07]"
-                >
-                  Predict now
-                </Link>
-              </div>
+              {[...NAV_ITEMS, { to: '/about', label: 'About & Methodology', requiresAuth: false }].map((item) => {
+                const isGated = item.requiresAuth && isUnauthenticated;
+                const targetTo = isGated ? `/login?redirect=${encodeURIComponent(item.to)}` : item.to;
+
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={targetTo}
+                    end={item.end}
+                    onClick={() => setMobileOpen(false)}
+                    className={({ isActive }) => {
+                      const active = !isGated && isActive;
+                      return `flex min-h-[44px] items-center justify-between rounded-lg px-3.5 py-2.5 font-tech text-[13px] transition ${
+                        active ? 'bg-[#171D11] text-[#C6FA32]' : 'text-[#C8D0BE] hover:bg-white/5 hover:text-[#F4F6EF]'
+                      }`;
+                    }}
+                  >
+                    <span>{item.label}</span>
+                    {isGated && (
+                      <span className="inline-flex items-center gap-1 text-[10.5px] text-[#8C9580]">
+                        <Lock className="h-3 w-3" aria-hidden="true" />
+                        <span>Sign in</span>
+                      </span>
+                    )}
+                  </NavLink>
+                );
+              })}
+              {authStatus === 'authenticated' && user ? (
+                <>
+                  <NavLink
+                    to="/business"
+                    onClick={() => setMobileOpen(false)}
+                    className={({ isActive }) =>
+                      `flex min-h-[44px] items-center justify-between rounded-lg px-3.5 py-2.5 font-tech text-[13px] transition ${
+                        isActive ? 'bg-[#171D11] text-[#C6FA32]' : 'text-[#C8D0BE] hover:bg-white/5 hover:text-[#F4F6EF]'
+                      }`
+                    }
+                  >
+                    <span>Business: {activeBusiness?.name || 'Profiles'}</span>
+                  </NavLink>
+                  <div className="mt-2 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+                    <span className="truncate font-tech text-xs text-[#A3AC97]">{user.email}</span>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#E86A50]/40 bg-[#E86A50]/12 px-4 py-2 font-tech text-xs text-[#F49A87]"
+                    >
+                      <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Log out</span>
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="mt-2 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-medium text-[#E4E9DC] transition-colors hover:border-white/30"
+                  >
+                    Log in
+                  </Link>
+                  <Link
+                    to="/signup"
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full bg-[#C6FA32] px-4 py-2 text-xs font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65]"
+                  >
+                    Get started
+                  </Link>
+                </div>
+              )}
             </div>
           </motion.nav>
         )}

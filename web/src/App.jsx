@@ -4,12 +4,14 @@ import { AnimatePresence, MotionConfig } from 'motion/react';
 import { AppProvider } from './context/AppContext';
 import { CustomCursor } from './components/CustomCursor';
 import { Layout } from './components/Layout';
+import { ProtectedRoute } from './components/ProtectedRoute';
 import { PageTransition } from './components/motion/MotionPrimitives';
 import { LoadingState } from './components/shared/StateBlocks';
 
 const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })));
-
+const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const BusinessPage = lazy(() => import('./pages/BusinessPage').then((m) => ({ default: m.BusinessPage })));
 const PredictPage = lazy(() => import('./pages/PredictPage').then((m) => ({ default: m.PredictPage })));
 const AnalysisPage = lazy(() => import('./pages/AnalysisPage').then((m) => ({ default: m.AnalysisPage })));
 const DonationPage = lazy(() => import('./pages/DonationPage').then((m) => ({ default: m.DonationPage })));
@@ -34,10 +36,41 @@ function AnimatedAppRoutes() {
           <Suspense fallback={<RouteFallback />}>
             <Routes location={location}>
               <Route path="/" element={<LandingPage />} />
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/predict" element={<PredictPage />} />
+              <Route path="/login" element={<AuthPage defaultMode="login" />} />
+              <Route path="/signup" element={<AuthPage defaultMode="signup" />} />
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <DashboardPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/business"
+                element={
+                  <ProtectedRoute>
+                    <BusinessPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/predict"
+                element={
+                  <ProtectedRoute>
+                    <PredictPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/analysis" element={<AnalysisPage />} />
-              <Route path="/donations" element={<DonationPage />} />
+              <Route
+                path="/donations"
+                element={
+                  <ProtectedRoute>
+                    <DonationPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/chat" element={<ChatPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />

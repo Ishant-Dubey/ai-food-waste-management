@@ -7,6 +7,7 @@ import { AmbientCanopyField } from './AmbientCanopyField';
 export function Layout({ children }) {
   const { pathname } = useLocation();
   const isLanding = pathname === '/';
+  const isAuthRoute = pathname === '/login' || pathname === '/signup';
 
   return (
     <div className="relative flex min-h-screen w-full flex-col overflow-x-clip bg-[#080A07] text-[#F4F6EF]">
@@ -17,7 +18,7 @@ export function Layout({ children }) {
         Skip to main content
       </a>
 
-      {!isLanding && (
+      {!isLanding && !isAuthRoute && (
         <div
           className="pointer-events-none fixed inset-x-0 top-0 z-0 h-96 bg-[radial-gradient(ellipse_55%_60%_at_50%_0%,rgba(198,250,50,0.045),transparent_72%)]"
           aria-hidden="true"
@@ -26,12 +27,12 @@ export function Layout({ children }) {
         </div>
       )}
 
-      <Navbar />
+      {!isAuthRoute && <Navbar />}
       <main id="main-content" tabIndex={-1} className="relative z-10 flex-1 outline-none">
         {children}
       </main>
-      <Footer />
-      <ChatDrawer />
+      {!isAuthRoute && <Footer />}
+      {!isAuthRoute && <ChatDrawer />}
     </div>
   );
 }
