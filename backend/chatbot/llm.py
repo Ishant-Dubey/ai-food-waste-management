@@ -16,13 +16,26 @@ def ask_llm_with_sources(query: str, top_k: int, retriever: RagRetriever) -> tup
     llm = ChatGroq(model=CHAT_MODEL_NAME, temperature=CHAT_TEMPERATURE)
     results = retriever.retrieve(query, top_k=top_k)
     context = "\n\n".join(doc["document"] for doc in results) if results else ""
-    prompt = f"""
-    Answer the question based on the query and the context.
+    prompt = f"""You are a knowledgeable assistant specializing in food safety, surplus food redistribution, and food waste reduction.
 
-    Context: {context}
+Use ONLY the information inside <context> to answer <query>.
+- Do not guess, extrapolate, or add external regulations, numbers, or temperatures not present in <context>.
+- If <context> does not contain enough information to answer part or all of <query>, state clearly what is missing.
+- Keep exact figures, temperatures, storage limits, and compliance steps from <context>.
+- Be direct and concise. Do not start with filler like "Based on the provided context".
 
-    Query: {query}
-    """
+Formatting rules:
+- Use short paragraphs, **bold** lead-ins, and bullet (`- `) or numbered (`1. `) lists only.
+- Leave a blank line before and after every list.
+- Do not use Markdown headings (`#`, `##`), tables (`|...|`), italics, or code blocks.
+
+<context>
+{context}
+</context>
+
+<query>
+{query}
+</query>"""
     response = llm.invoke(prompt)
     return response.content, results
 

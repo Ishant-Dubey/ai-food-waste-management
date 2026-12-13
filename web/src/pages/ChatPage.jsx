@@ -16,20 +16,22 @@ export function ChatPage() {
 
   const indexedChunks = chatStatus?.vector_store_chunks ?? 1077;
   const activeModel = chatStatus?.model ?? 'qwen/qwen3.8-27b';
-  const embedModel = chatStatus?.embedding_model ?? 'all-MiniLM-L6-v2';
+  const embedModel = chatStatus?.embedding_model ?? '@cf/baai/bge-small-en-v1.5';
+  const vectorStoreName =
+    chatStatus?.vector_store ?? (embedModel.includes('MiniLM') ? 'ChromaDB' : 'Cloudflare Vectorize');
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <OfflineBanner
-        contextLabel="RAG Chatbot requires live FastAPI + Groq backend"
-        liveOnlyNote="Knowledge base retrieval and Qwen 3.8 answers require the FastAPI server (/api/chat) and GROQ_API_KEY."
+        contextLabel="RAG Chatbot requires live Worker + Groq API connectivity"
+        liveOnlyNote="Knowledge base retrieval and Qwen 3.8 answers require the live backend (/api/chat) and GROQ_API_KEY."
       />
 
       <PageHeader
         eyebrow="RAG Knowledge Copilot"
         title="Food Safety & Waste"
         accent="Assistant"
-        description="Query the indexed food waste, FSSAI surplus handling, and WHO food safety PDF knowledge base using semantic ChromaDB retrieval and Groq-hosted Qwen inference."
+        description={`Query the indexed food waste, FSSAI surplus handling, and WHO food safety PDF knowledge base using semantic ${vectorStoreName} retrieval and Groq-hosted Qwen inference.`}
         rightSlot={
           <div className="flex flex-wrap items-center gap-2.5">
             <StatusPill status={apiStatus === 'online' ? 'limeOutline' : 'amber'}>
@@ -113,7 +115,7 @@ export function ChatPage() {
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[#9CA590]">Vector Store</span>
                 <span className="tabular-nums text-[#C6FA32]">
-                  ChromaDB · {indexedChunks.toLocaleString('en-US')} chunks
+                  {vectorStoreName} · {indexedChunks.toLocaleString('en-US')} chunks
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">

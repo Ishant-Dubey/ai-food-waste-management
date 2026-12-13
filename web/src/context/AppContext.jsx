@@ -1,15 +1,25 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api } from '../lib/api';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { api, clearStoredSessionToken, setStoredSessionToken } from '../lib/api';
 import fallbackSnapshot from '../data/fallbackSnapshot.json';
 
 const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
   const [apiStatus, setApiStatus] = useState('checking'); // 'online' | 'offline' | 'checking'
+  const [authStatus, setAuthStatus] = useState('checking'); // 'checking' | 'authenticated' | 'unauthenticated'
+  const [user, setUser] = useState(null);
+  const [businesses, setBusinesses] = useState([]);
+  const [activeBusiness, setActiveBusiness] = useState(null);
+  const [businessScopeFilter, setBusinessScopeFilter] = useState(null); // null => activeBusiness, or 'all', or BIZ-xxx
+  const [dashboardDataScope, setDashboardDataScope] = useState('combined'); // 'combined' | 'live'
+
   const [health, setHealth] = useState(fallbackSnapshot.health);
   const [metadata, setMetadata] = useState(fallbackSnapshot.metadata);
   const [dashboardData, setDashboardData] = useState(fallbackSnapshot.dashboard);
   const [recentPredictions, setRecentPredictions] = useState([]);
+  const [recentHandovers, setRecentHandovers] = useState([]);
+  const [liveMetrics, setLiveMetrics] = useState(null);
+  const [dbStatus, setDbStatus] = useState(null);
   const [latestPrediction, setLatestPrediction] = useState(null);
   const [loadingDashboard, setLoadingDashboard] = useState(true);
   const [lastConnectionCheck, setLastConnectionCheck] = useState(null);
@@ -21,61 +31,361 @@ export function AppProvider({ children }) {
   const [chatDrawerOpen, setChatDrawerOpen] = useState(false);
   const [chatTopK, setChatTopK] = useState(5);
 
-  const refreshAll = useCallback(async () => {
-    setLoadingDashboard(true);
-    setApiStatus((prev) => (prev === 'online' ? 'online' : 'checking'));
-    try {
-      const [healthRes, metaRes, dashRes, chatRes] = await Promise.all([
-        api.getHealth(),
-        api.getMetadata(),
-        api.getDashboard(),
-        api.getChatStatus().catch(() => null),
-      ]);
+  const scopeRef = useRef({ businessId: null, dataScope: 'combined' });
+  scopeRef.current = {
+    businessId: businessScopeFilter || activeBusiness?.business_id || null,
+    dataScope: dashboardDataScope,
+  };
+
+  const resetPrivateState = useCallback(() => {
+    setUser(null);
+    setBusinesses([]);
+    setActiveBusiness(null);
+    setBusinessScopeFilter(null);
+    setRecentPredictions([]);
+    setRecentHandovers([]);
+    setLatestPrediction(null);
+    setLiveMetrics(null);
+    setDbStatus(null);
+    setDashboardData(fallbackSnapshot.dashboard);
+  }, []);
+
+  const applyDashboardPayload = useCallback((dashRes, healthRes = null) => {
+    if (healthRes) {
       setHealth({
         ...fallbackSnapshot.health,
         ...healthRes,
-        dataset_meta: healthRes.dataset_meta || fallbackSnapshot.health.dataset_meta,
+        dataset_meta: dashRes?.dataset_meta || healthRes.dataset_meta || fallbackSnapshot.health.dataset_meta,
       });
-      if (chatRes) {
-        setChatStatus(chatRes);
-      }
-      setMetadata(metaRes);
-      setDashboardData({
-        ...fallbackSnapshot.dashboard,
-        ...dashRes,
-        dataset_meta: dashRes.dataset_meta || fallbackSnapshot.dashboard.dataset_meta,
-        test_error_distribution:
-          dashRes.test_error_distribution || fallbackSnapshot.dashboard.test_error_distribution,
-        tier_donation_stats: dashRes.tier_donation_stats || fallbackSnapshot.dashboard.tier_donation_stats,
-        category_reasons: dashRes.category_reasons || fallbackSnapshot.dashboard.category_reasons,
-      });
-      if (Array.isArray(dashRes.recent_predictions) && dashRes.recent_predictions.length > 0) {
-        setRecentPredictions(dashRes.recent_predictions);
-        setLatestPrediction((prev) => prev || dashRes.recent_predictions[0]);
-      }
-      setApiStatus('online');
-      setLastConnectionCheck(new Date().toISOString());
-    } catch {
-      setApiStatus('offline');
-      setHealth(fallbackSnapshot.health);
-      setMetadata(fallbackSnapshot.metadata);
-      setDashboardData(fallbackSnapshot.dashboard);
-      setLastConnectionCheck(new Date().toISOString());
-    } finally {
-      setLoadingDashboard(false);
+    }
+    if (!dashRes) return;
+
+    setDashboardData({
+      ...fallbackSnapshot.dashboard,
+      ...dashRes,
+      dataset_meta: dashRes.dataset_meta || fallbackSnapshot.dashboard.dataset_meta,
+      test_error_distribution:
+        dashRes.test_error_distribution || fallbackSnapshot.dashboard.test_error_distribution,
+      tier_donation_stats: dashRes.tier_donation_stats || fallbackSnapshot.dashboard.tier_donation_stats,
+      category_reasons: dashRes.category_reasons || fallbackSnapshot.dashboard.category_reasons,
+    });
+
+    const preds = Array.isArray(dashRes.recent_predictions) ? dashRes.recent_predictions : [];
+    setRecentPredictions(preds);
+    setLatestPrediction((prev) =>
+      prev && preds.some((p) => p.prediction_id === prev.prediction_id) ? prev : preds[0] || null
+    );
+    setRecentHandovers(Array.isArray(dashRes.recent_handovers) ? dashRes.recent_handovers : []);
+    setLiveMetrics(dashRes.live_metrics || null);
+    if (dashRes.db_status || dashRes.live_metrics) {
+      setDbStatus(dashRes.db_status || dashRes.live_metrics);
     }
   }, []);
+
+  const fetchScopedDashboard = useCallback(
+    async ({ businessId, dataScope, silent = false } = {}) => {
+      const targetBiz = businessId ?? scopeRef.current.businessId;
+      const targetScope = dataScope ?? scopeRef.current.dataScope;
+      if (!silent) setLoadingDashboard(true);
+      try {
+        const dashRes = await api.getDashboard({
+          business_id: targetBiz || undefined,
+          scope: targetScope,
+        });
+        applyDashboardPayload(dashRes);
+        return dashRes;
+      } catch (err) {
+        if (err?.status === 401) {
+          clearStoredSessionToken();
+          setAuthStatus('unauthenticated');
+          resetPrivateState();
+        }
+        throw err;
+      } finally {
+        if (!silent) setLoadingDashboard(false);
+      }
+    },
+    [applyDashboardPayload, resetPrivateState]
+  );
+
+  const refreshAll = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) {
+        setLoadingDashboard(true);
+        setApiStatus((prev) => (prev === 'online' ? 'online' : 'checking'));
+      }
+      try {
+        const [healthRes, metaRes, chatRes, meRes] = await Promise.all([
+          api.getHealth(),
+          api.getMetadata(),
+          api.getChatStatus().catch(() => null),
+          api.getAuthMe().catch((err) => (err?.status === 401 ? { authenticated: false } : null)),
+        ]);
+
+        setHealth({
+          ...fallbackSnapshot.health,
+          ...healthRes,
+          dataset_meta: healthRes.dataset_meta || fallbackSnapshot.health.dataset_meta,
+        });
+        if (chatRes) setChatStatus(chatRes);
+        setMetadata({
+          ...fallbackSnapshot.metadata,
+          ...metaRes,
+        });
+        setApiStatus('online');
+        setLastConnectionCheck(new Date().toISOString());
+
+        if (meRes?.authenticated && meRes.user) {
+          setAuthStatus('authenticated');
+          setUser(meRes.user);
+          const bizList = Array.isArray(meRes.businesses) ? meRes.businesses : [];
+          setBusinesses(bizList);
+          const nextActive = meRes.active_business || bizList[0] || null;
+          setActiveBusiness(nextActive);
+          const effectiveBizId =
+            scopeRef.current.businessId === 'all'
+              ? 'all'
+              : bizList.some((b) => b.business_id === scopeRef.current.businessId)
+                ? scopeRef.current.businessId
+                : nextActive?.business_id || null;
+          if (!scopeRef.current.businessId && nextActive) {
+            setBusinessScopeFilter(nextActive.business_id);
+          }
+          const dashRes = await api.getDashboard({
+            business_id: effectiveBizId || undefined,
+            scope: scopeRef.current.dataScope,
+          });
+          applyDashboardPayload(dashRes, healthRes);
+        } else {
+          if (meRes && meRes.authenticated === false) {
+            clearStoredSessionToken();
+          }
+          setAuthStatus('unauthenticated');
+          resetPrivateState();
+        }
+      } catch {
+        if (!silent) {
+          setApiStatus('offline');
+          setAuthStatus('unauthenticated');
+          setHealth(fallbackSnapshot.health);
+          setMetadata(fallbackSnapshot.metadata);
+          resetPrivateState();
+          setLastConnectionCheck(new Date().toISOString());
+        }
+      } finally {
+        if (!silent) {
+          setLoadingDashboard(false);
+        }
+      }
+    },
+    [applyDashboardPayload, resetPrivateState]
+  );
 
   useEffect(() => {
     refreshAll();
   }, [refreshAll]);
 
-  const recordPrediction = useCallback((prediction) => {
-    setLatestPrediction(prediction);
-    setRecentPredictions((prev) =>
-      [prediction, ...prev.filter((p) => p.prediction_id !== prediction.prediction_id)].slice(0, 15)
-    );
-  }, []);
+  const establishAuthenticatedSession = useCallback(
+    async (authPayload) => {
+      if (authPayload.session_token) {
+        setStoredSessionToken(authPayload.session_token);
+      }
+      const bizList = Array.isArray(authPayload.businesses) ? authPayload.businesses : [];
+      const nextActive = authPayload.active_business || bizList[0] || null;
+      setUser(authPayload.user);
+      setBusinesses(bizList);
+      setActiveBusiness(nextActive);
+      setBusinessScopeFilter(nextActive?.business_id || null);
+      setAuthStatus('authenticated');
+      setApiStatus('online');
+      if (nextActive?.business_id) {
+        await fetchScopedDashboard({
+          businessId: nextActive.business_id,
+          dataScope: scopeRef.current.dataScope,
+          silent: false,
+        }).catch(() => {});
+      }
+      return authPayload;
+    },
+    [fetchScopedDashboard]
+  );
+
+  const signup = useCallback(
+    async (payload) => {
+      const res = await api.signup(payload);
+      return establishAuthenticatedSession(res);
+    },
+    [establishAuthenticatedSession]
+  );
+
+  const login = useCallback(
+    async (payload) => {
+      const res = await api.login(payload);
+      return establishAuthenticatedSession(res);
+    },
+    [establishAuthenticatedSession]
+  );
+
+  const logout = useCallback(async () => {
+    try {
+      await api.logout();
+    } catch {
+      // Clear client state even if network call fails
+    } finally {
+      clearStoredSessionToken();
+      setAuthStatus('unauthenticated');
+      resetPrivateState();
+    }
+  }, [resetPrivateState]);
+
+  const switchBusiness = useCallback(
+    async (businessId) => {
+      if (businessId === 'all') {
+        setBusinessScopeFilter('all');
+        await fetchScopedDashboard({ businessId: 'all', dataScope: scopeRef.current.dataScope });
+        return null;
+      }
+      const res = await api.setActiveBusiness(businessId);
+      setBusinesses(res.businesses || []);
+      setActiveBusiness(res.active_business || null);
+      setBusinessScopeFilter(businessId);
+      await fetchScopedDashboard({ businessId, dataScope: scopeRef.current.dataScope });
+      return res;
+    },
+    [fetchScopedDashboard]
+  );
+
+  const changeDashboardDataScope = useCallback(
+    async (nextScope) => {
+      setDashboardDataScope(nextScope);
+      if (authStatus === 'authenticated') {
+        await fetchScopedDashboard({
+          businessId: scopeRef.current.businessId,
+          dataScope: nextScope,
+        });
+      }
+    },
+    [authStatus, fetchScopedDashboard]
+  );
+
+  const createBusiness = useCallback(
+    async (payload) => {
+      const res = await api.createBusiness(payload);
+      setBusinesses(res.businesses || []);
+      setActiveBusiness(res.active_business || res.business || null);
+      const nextId = res.active_business?.business_id || res.business?.business_id || null;
+      setBusinessScopeFilter(nextId);
+      await fetchScopedDashboard({ businessId: nextId, dataScope: scopeRef.current.dataScope });
+      return res;
+    },
+    [fetchScopedDashboard]
+  );
+
+  const joinBusiness = useCallback(
+    async (inviteCode) => {
+      const res = await api.joinBusiness(inviteCode);
+      setBusinesses(res.businesses || []);
+      setActiveBusiness(res.active_business || res.business || null);
+      const nextId = res.active_business?.business_id || res.business?.business_id || null;
+      setBusinessScopeFilter(nextId);
+      await fetchScopedDashboard({ businessId: nextId, dataScope: scopeRef.current.dataScope });
+      return res;
+    },
+    [fetchScopedDashboard]
+  );
+
+  const updateBusiness = useCallback(
+    async (businessId, patch) => {
+      const res = await api.updateBusiness(businessId, patch);
+      const bizList = res.businesses || [];
+      setBusinesses(bizList);
+      setActiveBusiness((prev) =>
+        prev?.business_id === businessId ? res.business || bizList.find((b) => b.business_id === businessId) : prev
+      );
+      return res;
+    },
+    []
+  );
+
+  const recordPrediction = useCallback(
+    (prediction) => {
+      setLatestPrediction(prediction);
+      setRecentPredictions((prev) =>
+        [prediction, ...prev.filter((p) => p.prediction_id !== prediction.prediction_id)].slice(0, 25)
+      );
+      if (authStatus === 'authenticated') {
+        fetchScopedDashboard({ silent: true }).catch(() => {});
+      }
+    },
+    [authStatus, fetchScopedDashboard]
+  );
+
+  const createInventoryLog = useCallback(
+    async (payload) => {
+      const created = await api.createInventoryLog({
+        ...payload,
+        business_id: payload.business_id || activeBusiness?.business_id,
+      });
+      await fetchScopedDashboard({ silent: true });
+      return created;
+    },
+    [activeBusiness, fetchScopedDashboard]
+  );
+
+  const updateInventoryLog = useCallback(
+    async (id, patch) => {
+      const updated = await api.updateInventoryLog(id, patch);
+      await fetchScopedDashboard({ silent: true });
+      return updated;
+    },
+    [fetchScopedDashboard]
+  );
+
+  const deleteInventoryLog = useCallback(
+    async (id) => {
+      const res = await api.deleteInventoryLog(id);
+      await fetchScopedDashboard({ silent: true });
+      return res;
+    },
+    [fetchScopedDashboard]
+  );
+
+  const deletePrediction = useCallback(
+    async (predictionId) => {
+      const res = await api.deletePrediction(predictionId);
+      setRecentPredictions((prev) => prev.filter((p) => p.prediction_id !== predictionId));
+      await fetchScopedDashboard({ silent: true });
+      return res;
+    },
+    [fetchScopedDashboard]
+  );
+
+  const saveHandover = useCallback(
+    async (payload, handoverId = null) => {
+      const saved = handoverId
+        ? await api.updateHandover(handoverId, payload)
+        : await api.createHandover({
+            ...payload,
+            business_id: payload.business_id || activeBusiness?.business_id,
+          });
+      setRecentHandovers((prev) =>
+        [saved, ...prev.filter((h) => h.handover_id !== saved.handover_id)].slice(0, 50)
+      );
+      await fetchScopedDashboard({ silent: true });
+      return saved;
+    },
+    [activeBusiness, fetchScopedDashboard]
+  );
+
+  const deleteHandover = useCallback(
+    async (handoverId) => {
+      const res = await api.deleteHandover(handoverId);
+      setRecentHandovers((prev) => prev.filter((h) => h.handover_id !== handoverId));
+      await fetchScopedDashboard({ silent: true });
+      return res;
+    },
+    [fetchScopedDashboard]
+  );
 
   const refreshChatStatus = useCallback(async () => {
     try {
@@ -120,7 +430,7 @@ export function AppProvider({ children }) {
         return assistantEntry;
       } catch (err) {
         const errMsg =
-          err?.message || 'Unable to reach the RAG chatbot backend. Ensure FastAPI is running on port 8000.';
+          err?.message || 'Unable to reach the RAG assistant API. Retry once backend connectivity is available.';
         const errorEntry = {
           id: `err-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           role: 'assistant',
@@ -146,14 +456,38 @@ export function AppProvider({ children }) {
   const contextValue = useMemo(
     () => ({
       apiStatus,
+      authStatus,
+      user,
+      businesses,
+      activeBusiness,
+      businessScopeFilter: businessScopeFilter || activeBusiness?.business_id || null,
+      dashboardDataScope,
       health,
       metadata,
       dashboardData,
       loadingDashboard,
       recentPredictions,
+      recentHandovers,
+      liveMetrics,
+      dbStatus,
       latestPrediction,
       lastConnectionCheck,
+      signup,
+      login,
+      logout,
+      switchBusiness,
+      changeDashboardDataScope,
+      createBusiness,
+      joinBusiness,
+      updateBusiness,
+      fetchScopedDashboard,
       recordPrediction,
+      createInventoryLog,
+      updateInventoryLog,
+      deleteInventoryLog,
+      deletePrediction,
+      saveHandover,
+      deleteHandover,
       refreshAll,
       chatMessages,
       chatStatus,
@@ -168,14 +502,38 @@ export function AppProvider({ children }) {
     }),
     [
       apiStatus,
+      authStatus,
+      user,
+      businesses,
+      activeBusiness,
+      businessScopeFilter,
+      dashboardDataScope,
       health,
       metadata,
       dashboardData,
       loadingDashboard,
       recentPredictions,
+      recentHandovers,
+      liveMetrics,
+      dbStatus,
       latestPrediction,
       lastConnectionCheck,
+      signup,
+      login,
+      logout,
+      switchBusiness,
+      changeDashboardDataScope,
+      createBusiness,
+      joinBusiness,
+      updateBusiness,
+      fetchScopedDashboard,
       recordPrediction,
+      createInventoryLog,
+      updateInventoryLog,
+      deleteInventoryLog,
+      deletePrediction,
+      saveHandover,
+      deleteHandover,
       refreshAll,
       chatMessages,
       chatStatus,

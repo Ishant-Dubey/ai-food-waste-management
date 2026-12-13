@@ -210,6 +210,8 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
   };
 
   const chunksCount = chatStatus?.vector_store_chunks ?? 1077;
+  const embedModelName = chatStatus?.embedding_model ?? '@cf/baai/bge-small-en-v1.5';
+  const activeModelName = chatStatus?.model ?? 'qwen/qwen3.8-27b';
 
   return (
     <div className={`flex flex-1 flex-col ${isDrawer ? 'h-full min-h-0' : ''}`}>
@@ -234,17 +236,15 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
               </p>
               <p className="mt-2 text-[13px] leading-relaxed text-[#9CA590]">
                 Answers are grounded across {chunksCount.toLocaleString('en-US')} indexed document chunks using{' '}
-                <span className="font-tech text-[#D7DDD0]">all-MiniLM-L6-v2</span> retrieval and{' '}
-                <span className="font-tech text-[#D7DDD0]">qwen/qwen3.8-27b</span> via Groq (top {chatTopK}).
+                <span className="font-tech text-[#D7DDD0]">{embedModelName}</span> retrieval and{' '}
+                <span className="font-tech text-[#D7DDD0]">{activeModelName}</span> via Groq (top {chatTopK}).
               </p>
 
               {apiStatus === 'offline' && (
                 <div className="mt-3 flex items-start gap-2 rounded-lg border border-[#E8B931]/35 bg-[#E8B931]/[0.08] px-3 py-2 text-[12px] text-[#F2CB57]">
                   <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>
-                    Backend appears offline. Start it with{' '}
-                    <code className="font-tech text-[#C6FA32]">uvicorn backend.main:app --port 8000</code> to send
-                    queries.
+                    Backend API appears offline. Reconnect to the live Edge Worker or local backend to send RAG queries.
                   </span>
                 </div>
               )}

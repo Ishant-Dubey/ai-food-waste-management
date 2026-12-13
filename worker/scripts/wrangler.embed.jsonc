@@ -1,0 +1,9 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "verdant-embed-helper",
+  "main": "embed_helper.js",
+  "compatibility_date": "2026-12-08",
+  "ai": {
+    "binding": "AI"
+  }
+}

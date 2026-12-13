@@ -10,13 +10,18 @@ import {
   ClipboardCheck,
   CloudOff,
   Cpu,
+  Database,
   Info,
+  Loader2,
   RotateCcw,
+  Save,
+  Send,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
   Store,
   ThermometerSnowflake,
+  Trash2,
   UserCheck,
   Utensils,
 } from 'lucide-react';
@@ -75,13 +80,30 @@ function sliderBackground(val, min, max) {
 
 export function DonationPage() {
   const location = useLocation();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const prefersReduced = useReducedMotion();
-  const { latestPrediction, recentPredictions, metadata, dashboardData, apiStatus } = useAppState();
+  const {
+    latestPrediction,
+    recentPredictions,
+    recentHandovers,
+    activeBusiness,
+    saveHandover,
+    deleteHandover,
+    metadata,
+    dashboardData,
+    apiStatus,
+  } = useAppState();
 
   const paramPredictionId = searchParams.get('prediction_id');
+  const paramHandoverId = searchParams.get('handover_id');
+  const paramInventoryId = searchParams.get('inventory_id');
   const sourceParam = searchParams.get('source');
   const arrivingFromPredict = Boolean(location.state?.prediction || sourceParam === 'predict');
+
+  const matchedHandover = useMemo(() => {
+    if (!paramHandoverId) return null;
+    return recentHandovers.find((h) => h.handover_id === paramHandoverId) || null;
+  }, [paramHandoverId, recentHandovers]);
 
   const sourcePrediction = useMemo(() => {
     if (location.state?.prediction) return location.state.prediction;
@@ -102,6 +124,8 @@ export function DonationPage() {
       paramBiz && metadata.business_types.includes(paramBiz)
         ? paramBiz
         : sourcePrediction?.business_type || 'Supermarket';
+    const catPreset = metadata.category_presets?.[validCat];
+    const fromDashboard = sourceParam === 'dashboard';
 
     return {
       business_type: validBiz,
@@ -109,13 +133,19 @@ export function DonationPage() {
       predicted_waste_kg:
         searchParams.get('predicted_waste_kg') ?? String(sourcePrediction?.predicted_waste_kg ?? 14.0),
       purchase_quantity:
-        searchParams.get('purchase_quantity') ?? String(sourcePrediction?.purchase_quantity ?? 140),
-      daily_demand: searchParams.get('daily_demand') ?? String(sourcePrediction?.daily_demand ?? 95),
-      shelf_life_days: searchParams.get('shelf_life_days') ?? String(sourcePrediction?.shelf_life_days ?? 2),
+        searchParams.get('purchase_quantity') ??
+        String((fromDashboard ? catPreset?.median_purchase : sourcePrediction?.purchase_quantity) ?? 140),
+      daily_demand:
+        searchParams.get('daily_demand') ??
+        String((fromDashboard ? catPreset?.median_demand : sourcePrediction?.daily_demand) ?? 95),
+      shelf_life_days:
+        searchParams.get('shelf_life_days') ??
+        String((fromDashboard ? catPreset?.median_shelf_life : sourcePrediction?.shelf_life_days) ?? 2),
       storage_temperature:
-        searchParams.get('storage_temperature') ?? String(sourcePrediction?.storage_temperature ?? 4.0),
+        searchParams.get('storage_temperature') ??
+        String((fromDashboard ? catPreset?.median_temp : sourcePrediction?.storage_temperature) ?? 4.0),
     };
-  }, [searchParams, sourcePrediction, metadata]);
+  }, [searchParams, sourceParam, sourcePrediction, metadata]);
 
   const [scenario, setScenario] = useState(initialScenario);
   const syncedBaselineRef = useRef(initialScenario);
@@ -137,9 +167,81 @@ export function DonationPage() {
   const [direction, setDirection] = useState(1);
   const [highestStep, setHighestStep] = useState(() => (arrivingFromPredict && advisory ? 3 : 2));
 
-  // Human-verified operational checklist state
+  // Human-verified operational checklist state + D1 persistence
   const [responsiblePerson, setResponsiblePerson] = useState('');
+  const [recipientOrg, setRecipientOrg] = useState('');
+  const [handoverNotes, setHandoverNotes] = useState('');
   const [checklistState, setChecklistState] = useState({});
+  const [activeHandoverId, setActiveHandoverId] = useState(null);
+  const [handoverStatus, setHandoverStatus] = useState('pending');
+  const [handoverSaving, setHandoverSaving] = useState(false);
+  const [handoverDirty, setHandoverDirty] = useState(false);
+  const [handoverFeedback, setHandoverFeedback] = useState('');
+  const [handoverError, setHandoverError] = useState('');
+
+  const loadHandoverIntoWorkspace = (handover) => {
+    if (!handover) return;
+    hasUserEditedRef.current = false;
+    const nextScen = {
+      business_type: handover.business_type,
+      food_category: handover.food_category,
+      predicted_waste_kg: String(handover.predicted_waste_kg),
+      purchase_quantity: String(handover.purchase_quantity),
+      daily_demand: String(handover.daily_demand),
+      shelf_life_days: String(handover.shelf_life_days),
+      storage_temperature: String(handover.storage_temperature),
+    };
+    setScenario(nextScen);
+    syncedBaselineRef.current = nextScen;
+    setScenarioModified(false);
+    setEvaluationStale(false);
+
+    const guide = CATEGORY_STORAGE_GUIDELINES[handover.food_category];
+    setAdvisory({
+      readiness_tier: handover.readiness_tier,
+      eligible_for_review: handover.eligible_for_review,
+      readiness_summary:
+        `Loaded saved D1 handover ${handover.handover_id} (${handover.verified_count}/${handover.total_steps} steps verified).`,
+      estimated_recoverable_kg: handover.estimated_recoverable_kg,
+      estimated_meal_range: handover.estimated_meal_range,
+      ideal_temp_range: guide?.idealTempRange || 'Standard window',
+      in_safe_temp_band: handover.in_safe_temp_band,
+      suggested_channel: handover.suggested_channel,
+      checklist: (handover.checklist || []).map((c) => ({ step: c.step, detail: c.detail })),
+      disclaimer:
+        'Advisory guidance only: actual donation eligibility, pickup availability, and food safety compliance must be verified on-site with recipient organizations and local health guidelines.',
+      input_context: {
+        business_type: handover.business_type,
+        food_category: handover.food_category,
+        predicted_waste_kg: handover.predicted_waste_kg,
+        purchase_quantity: handover.purchase_quantity,
+        daily_demand: handover.daily_demand,
+        shelf_life_days: handover.shelf_life_days,
+        storage_temperature: handover.storage_temperature,
+      },
+    });
+
+    const nextChecklist = {};
+    for (const item of handover.checklist || []) {
+      nextChecklist[item.step] = {
+        verified: Boolean(item.verified),
+        timestamp: item.timestamp || '',
+        note: item.note || '',
+        person: item.person || '',
+      };
+    }
+    setChecklistState(nextChecklist);
+    setResponsiblePerson(handover.responsible_person || '');
+    setRecipientOrg(handover.recipient_org || '');
+    setHandoverNotes(handover.handover_notes || '');
+    setActiveHandoverId(handover.handover_id);
+    setHandoverStatus(handover.status || 'pending');
+    setHandoverDirty(false);
+    setHandoverFeedback('');
+    setHandoverError('');
+    setCurrentStep(3);
+    setHighestStep(3);
+  };
 
   const goToStep = (nextStep) => {
     if (nextStep === currentStep) return;
@@ -169,9 +271,9 @@ export function DonationPage() {
     setError('');
   };
 
-  const evaluateScenario = async (payloadObj, { moveToResult = false } = {}) => {
+  const evaluateScenario = async (payloadObj, { moveToResult = false, autoPersist = true } = {}) => {
     if (apiStatus === 'offline') {
-      setError('Live advisory re-evaluation requires the FastAPI backend (/api/advisory).');
+      setError('Live advisory re-evaluation requires live Edge API connectivity (/api/advisory).');
       return;
     }
 
@@ -196,7 +298,46 @@ export function DonationPage() {
       setAdvisory(res);
       setEvaluationStale(false);
       setChecklistState({});
+      setActiveHandoverId(null);
+      setHandoverStatus('pending');
+      setHandoverDirty(false);
+      setHandoverFeedback('');
+      setHandoverError('');
       setEvalCount((c) => c + 1);
+
+      if (autoPersist && activeBusiness?.business_id) {
+        try {
+          const ctx = res.input_context || payloadObj;
+          const draft = await saveHandover({
+            business_id: activeBusiness.business_id,
+            prediction_id: sourcePrediction?.prediction_id || null,
+            inventory_id: paramInventoryId || null,
+            business_type: ctx.business_type,
+            food_category: ctx.food_category,
+            predicted_waste_kg: Number(ctx.predicted_waste_kg),
+            purchase_quantity: Number(ctx.purchase_quantity),
+            daily_demand: Number(ctx.daily_demand),
+            shelf_life_days: Number(ctx.shelf_life_days),
+            storage_temperature: Number(ctx.storage_temperature),
+            responsible_person: responsiblePerson.trim(),
+            recipient_org: recipientOrg.trim(),
+            handover_notes: handoverNotes.trim(),
+            checklist: (res.checklist || []).map((c) => ({
+              step: c.step,
+              detail: c.detail,
+              verified: false,
+              timestamp: '',
+              person: '',
+              note: '',
+            })),
+          });
+          setActiveHandoverId(draft.handover_id);
+          setHandoverStatus(draft.status);
+          setHandoverFeedback(`Advisory progress saved to D1 (${draft.handover_id})`);
+        } catch {
+          // Non-blocking: user can still save manually if draft save fails
+        }
+      }
     } catch (err) {
       setError(err.message || 'Unable to evaluate donation advisory.');
       if (moveToResult) setCurrentStep(2);
@@ -207,7 +348,11 @@ export function DonationPage() {
 
   const searchKey = searchParams.toString();
   useEffect(() => {
-    if (hasUserEditedRef.current) return;
+    if (matchedHandover && activeHandoverId !== matchedHandover.handover_id && !hasUserEditedRef.current) {
+      loadHandoverIntoWorkspace(matchedHandover);
+      return;
+    }
+    if (hasUserEditedRef.current || matchedHandover) return;
     setScenario(initialScenario);
     syncedBaselineRef.current = initialScenario;
     setScenarioModified(false);
@@ -218,10 +363,10 @@ export function DonationPage() {
         setCurrentStep(3);
         setHighestStep(3);
       }
-    } else if (arrivingFromPredict && apiStatus === 'online') {
+    } else if ((arrivingFromPredict || sourceParam === 'dashboard') && apiStatus === 'online') {
       evaluateScenario(initialScenario, { moveToResult: true });
     }
-  }, [searchKey, sourcePrediction, apiStatus]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [searchKey, sourcePrediction, matchedHandover, apiStatus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const validateStep = (stepIdx) => {
     const nextErrors = {};
@@ -266,31 +411,96 @@ export function DonationPage() {
     evaluateScenario(scenario, { moveToResult: true });
   };
 
-  const toggleChecklistStep = (stepKey) => {
-    setChecklistState((prev) => {
-      const existing = prev[stepKey] || { verified: false, timestamp: '', note: '', person: '' };
-      const nextVerified = !existing.verified;
-      const nowStamp = nextVerified
-        ? new Date().toLocaleString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        : '';
+  const persistChecklistSnapshot = async (nextState, overrideStatus = undefined) => {
+    if (!advisory || apiStatus !== 'online') return;
+    const serializedChecklist = (advisory.checklist || []).map((item) => {
+      const st = nextState[item.step] || {};
       return {
-        ...prev,
-        [stepKey]: {
-          ...existing,
-          verified: nextVerified,
-          timestamp: nowStamp,
-          person: nextVerified ? responsiblePerson.trim() || existing.person : '',
-        },
+        step: item.step,
+        detail: item.detail,
+        verified: Boolean(st.verified),
+        timestamp: st.timestamp || '',
+        person: st.person || responsiblePerson.trim() || '',
+        note: st.note || '',
       };
     });
+
+    const ctx = advisory.input_context || scenario;
+    const payload = activeHandoverId
+      ? {
+          responsible_person: responsiblePerson.trim(),
+          recipient_org: recipientOrg.trim(),
+          handover_notes: handoverNotes.trim(),
+          checklist: serializedChecklist,
+          ...(overrideStatus ? { status: overrideStatus } : {}),
+        }
+      : {
+          business_id: activeBusiness?.business_id,
+          prediction_id: sourcePrediction?.prediction_id || null,
+          inventory_id: paramInventoryId || null,
+          business_type: ctx.business_type,
+          food_category: ctx.food_category,
+          predicted_waste_kg: Number(ctx.predicted_waste_kg),
+          purchase_quantity: Number(ctx.purchase_quantity),
+          daily_demand: Number(ctx.daily_demand),
+          shelf_life_days: Number(ctx.shelf_life_days),
+          storage_temperature: Number(ctx.storage_temperature),
+          responsible_person: responsiblePerson.trim(),
+          recipient_org: recipientOrg.trim(),
+          handover_notes: handoverNotes.trim(),
+          checklist: serializedChecklist,
+          ...(overrideStatus ? { status: overrideStatus } : {}),
+        };
+
+    const saved = await saveHandover(payload, activeHandoverId);
+    setActiveHandoverId(saved.handover_id);
+    setHandoverStatus(saved.status);
+    setHandoverDirty(false);
+    setHandoverFeedback(
+      saved.status === 'dispatched'
+        ? `Dispatched & recorded in D1 (${saved.handover_id})`
+        : saved.status === 'verified'
+          ? `Verified handover recorded in D1 (${saved.handover_id})`
+          : `Saved progress to D1 (${saved.handover_id})`
+    );
+    return saved;
+  };
+
+  const toggleChecklistStep = (stepKey) => {
+    const existing = checklistState[stepKey] || { verified: false, timestamp: '', note: '', person: '' };
+    const nextVerified = !existing.verified;
+    const nowStamp = nextVerified
+      ? new Date().toLocaleString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : '';
+    const nextState = {
+      ...checklistState,
+      [stepKey]: {
+        ...existing,
+        verified: nextVerified,
+        timestamp: nowStamp,
+        person: nextVerified ? responsiblePerson.trim() || existing.person : '',
+      },
+    };
+    setChecklistState(nextState);
+    setHandoverDirty(true);
+    setHandoverFeedback('');
+
+    if (apiStatus === 'online' && activeHandoverId) {
+      setHandoverSaving(true);
+      persistChecklistSnapshot(nextState)
+        .catch((err) => setHandoverError(err.message || 'Unable to sync checklist progress.'))
+        .finally(() => setHandoverSaving(false));
+    }
   };
 
   const updateStepNote = (stepKey, note) => {
+    setHandoverDirty(true);
+    setHandoverFeedback('');
     setChecklistState((prev) => {
       const existing = prev[stepKey] || { verified: false, timestamp: '', note: '', person: '' };
       return {
@@ -301,6 +511,48 @@ export function DonationPage() {
         },
       };
     });
+  };
+
+  const handlePersistHandover = async (overrideStatus = undefined) => {
+    if (!advisory || apiStatus !== 'online') {
+      setHandoverError('Saving checklist verification to Cloudflare D1 requires live API connectivity.');
+      return;
+    }
+
+    setHandoverSaving(true);
+    setHandoverError('');
+    setHandoverFeedback('');
+    try {
+      const saved = await persistChecklistSnapshot(checklistState, overrideStatus);
+      if (saved?.handover_id) {
+        setSearchParams(
+          (prev) => {
+            const next = new URLSearchParams(prev);
+            next.set('handover_id', saved.handover_id);
+            return next;
+          },
+          { replace: true }
+        );
+      }
+    } catch (err) {
+      setHandoverError(err.message || 'Unable to save donation checklist to D1.');
+    } finally {
+      setHandoverSaving(false);
+    }
+  };
+
+  const handleDeleteHandover = async (id) => {
+    if (apiStatus !== 'online') return;
+    try {
+      await deleteHandover(id);
+      if (activeHandoverId === id) {
+        setActiveHandoverId(null);
+        setHandoverStatus('pending');
+        setHandoverFeedback('');
+      }
+    } catch (err) {
+      setHandoverError(err.message || 'Unable to delete handover.');
+    }
   };
 
   const fieldClass =
@@ -337,6 +589,8 @@ export function DonationPage() {
     dashboardData?.tier_donation_stats && dashboardData.tier_donation_stats.length > 0
       ? dashboardData.tier_donation_stats
       : FALLBACK_TIER_STATS;
+  const totalKnownDonationRows = tierStats.reduce((sum, item) => sum + (Number(item.known_status_records) || 0), 0);
+  const totalTierRows = tierStats.reduce((sum, item) => sum + (Number(item.total_records) || 0), 0);
 
   const returnToPredictQuery = sourcePrediction
     ? buildSearchString({
@@ -380,8 +634,8 @@ export function DonationPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
       <OfflineBanner
-        contextLabel="Live advisory evaluation (/api/advisory) requires the FastAPI backend"
-        liveOnlyNote="Dynamic rule re-evaluation is unavailable offline; originating predictions, safety thresholds, and human checklist remain accessible."
+        contextLabel="Live advisory evaluation & D1 handover persistence require Edge API connectivity"
+        liveOnlyNote="Dynamic rule re-evaluation and saving checklists to Cloudflare D1 are unavailable offline; local review steps remain interactive."
       />
 
       <PageHeader
@@ -422,7 +676,8 @@ export function DonationPage() {
       />
 
       {currentStep < 3 ? (
-        <SurfaceCard as="form" onSubmit={handleSubmit} noValidate className="p-6 sm:p-8">
+        <>
+          <SurfaceCard as="form" onSubmit={handleSubmit} noValidate className="p-6 sm:p-8">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-4">
             <div>
               <h2 className="font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
@@ -724,7 +979,47 @@ export function DonationPage() {
               ) : null
             }
           />
-        </SurfaceCard>
+          </SurfaceCard>
+
+          {recentHandovers.length > 0 && (
+            <SurfaceCard className="mt-6 p-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Database className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
+                  <h2 className="font-tech text-xs uppercase tracking-wider text-[#F4F6EF]">
+                    Resume Saved D1 Handovers ({recentHandovers.length})
+                  </h2>
+                </div>
+                <span className="font-tech text-[11px] text-[#9CA590]">
+                  Click any handover to inspect or verify its checklist
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {recentHandovers.slice(0, 6).map((h) => (
+                  <button
+                    key={h.handover_id}
+                    type="button"
+                    onClick={() => loadHandoverIntoWorkspace(h)}
+                    className="rounded-xl border border-white/[0.08] bg-[#0C0F08] p-3 text-left transition hover:border-[#C6FA32]/45"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-tech text-[11px] text-[#C6FA32]">{h.handover_id}</span>
+                      <StatusPill status={h.status === 'dispatched' ? 'lime' : h.status === 'verified' ? 'limeOutline' : 'amber'}>
+                        {h.status.replace('_', ' ')}
+                      </StatusPill>
+                    </div>
+                    <div className="mt-1 text-xs font-medium text-[#F4F6EF]">
+                      {h.business_type} · {h.food_category}
+                    </div>
+                    <div className="mt-0.5 font-tech text-[11px] text-[#9CA590]">
+                      {h.estimated_recoverable_kg} kg recoverable · {h.verified_count}/{h.total_steps} checked
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </SurfaceCard>
+          )}
+        </>
       ) : (
         <WizardStepSlide
           stepKey={loading ? 'advisory-loading' : `advisory-result-${evalCount}`}
@@ -890,14 +1185,19 @@ export function DonationPage() {
                 <SurfaceCard className="p-6 lg:col-span-7">
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] pb-4">
                     <div>
-                      <div className="inline-flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <ClipboardCheck className="h-4 w-4 text-[#C6FA32]" aria-hidden="true" />
                         <h2 className="text-base font-semibold tracking-tight text-[#F4F6EF]">
                           3 · Human-Verified Donation Readiness Checklist
                         </h2>
+                        {activeHandoverId && (
+                          <StatusPill status={handoverStatus === 'dispatched' ? 'lime' : 'limeOutline'}>
+                            {activeHandoverId} · {handoverStatus.replace('_', ' ')}
+                          </StatusPill>
+                        )}
                       </div>
                       <p className="mt-1 text-[13px] text-[#9CA590]">
-                        Record on-site physical verification, responsible staff member, and inspection notes.
+                        Record on-site physical verification, reviewer, recipient partner, and persist directly to Cloudflare D1.
                       </p>
                     </div>
                     <StatusPill status={allVerified ? 'lime' : 'neutral'}>
@@ -905,7 +1205,7 @@ export function DonationPage() {
                     </StatusPill>
                   </div>
 
-                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
+                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                       <label htmlFor="responsible-person" className="mb-1.5 block text-[13px] font-medium text-[#E4E9DC]">
                         Responsible Reviewer
@@ -914,8 +1214,49 @@ export function DonationPage() {
                         id="responsible-person"
                         type="text"
                         value={responsiblePerson}
-                        onChange={(e) => setResponsiblePerson(e.target.value)}
+                        onChange={(e) => {
+                          setResponsiblePerson(e.target.value);
+                          setHandoverDirty(true);
+                          setHandoverFeedback('');
+                        }}
                         placeholder="e.g. Shift Lead / Kitchen Manager"
+                        className={fieldClass}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="recipient-org" className="mb-1.5 block text-[13px] font-medium text-[#E4E9DC]">
+                        Recipient Organization
+                      </label>
+                      <input
+                        id="recipient-org"
+                        type="text"
+                        value={recipientOrg}
+                        onChange={(e) => {
+                          setRecipientOrg(e.target.value);
+                          setHandoverDirty(true);
+                          setHandoverFeedback('');
+                        }}
+                        placeholder="e.g. City Food Rescue / Local Pantry"
+                        className={fieldClass}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
+                    <div>
+                      <label htmlFor="handover-notes" className="mb-1.5 block text-[13px] font-medium text-[#E4E9DC]">
+                        Handover &amp; Dispatch Notes
+                      </label>
+                      <input
+                        id="handover-notes"
+                        type="text"
+                        value={handoverNotes}
+                        onChange={(e) => {
+                          setHandoverNotes(e.target.value);
+                          setHandoverDirty(true);
+                          setHandoverFeedback('');
+                        }}
+                        placeholder="Pickup window, insulated crate ID, allergen tag..."
                         className={fieldClass}
                       />
                     </div>
@@ -932,6 +1273,59 @@ export function DonationPage() {
                       </div>
                     </div>
                   </div>
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-white/[0.08] bg-[#0C0F08] px-3.5 py-3">
+                    <div className="flex flex-wrap items-center gap-2 font-tech text-xs">
+                      <Database className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
+                      {handoverFeedback ? (
+                        <span className="text-[#C6FA32]">{handoverFeedback}</span>
+                      ) : activeHandoverId ? (
+                        <span className={handoverDirty ? 'text-[#F2CB57]' : 'text-[#B4BCA9]'}>
+                          {handoverDirty
+                            ? `Unsaved changes to ${activeHandoverId}`
+                            : `Synced with D1 · ${activeHandoverId}`}
+                        </span>
+                      ) : (
+                        <span className="text-[#9CA590]">Not saved to D1 yet</span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={handoverSaving || apiStatus !== 'online'}
+                        onClick={() => handlePersistHandover()}
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#C6FA32] px-4 py-1.5 text-xs font-semibold text-[#080A07] transition hover:bg-[#D4FC65] disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        {handoverSaving ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>{activeHandoverId ? 'Update D1 Record' : 'Save Verification to D1'}</span>
+                      </button>
+                      {(allVerified || activeHandoverId) && handoverStatus !== 'dispatched' && (
+                        <button
+                          type="button"
+                          disabled={handoverSaving || apiStatus !== 'online'}
+                          onClick={() => handlePersistHandover('dispatched')}
+                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/12 px-3.5 py-1.5 font-tech text-xs text-[#C6FA32] transition hover:bg-[#C6FA32]/22 disabled:cursor-not-allowed disabled:opacity-45"
+                        >
+                          <Send className="h-3 w-3" aria-hidden="true" />
+                          <span>Mark Dispatched</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {handoverError && (
+                    <div
+                      role="alert"
+                      className="mt-3 rounded-xl border border-[#E86A50]/40 bg-[#E86A50]/10 px-3.5 py-2 text-xs text-[#F4B4A6]"
+                    >
+                      {handoverError}
+                    </div>
+                  )}
 
                   {allVerified && (
                     <div
@@ -1024,7 +1418,7 @@ export function DonationPage() {
                     </h3>
                     <p className="mt-1.5 text-[13px] leading-relaxed text-[#9CA590]">
                       Observed <code className="text-[#E4E9DC]">Donation_Made = Yes</code> share among status-logged rows
-                      (7,767 of 8,000):
+                      ({totalKnownDonationRows.toLocaleString('en-US')} of {totalTierRows.toLocaleString('en-US')}):
                     </p>
                     <div className="mt-4 space-y-4">
                       {tierStats.map((item, idx) => (
@@ -1043,6 +1437,61 @@ export function DonationPage() {
                       ))}
                     </div>
                   </SurfaceCard>
+
+                  {recentHandovers.length > 0 && (
+                    <SurfaceCard className="p-5">
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <h3 className="font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
+                          Saved D1 Handovers ({recentHandovers.length})
+                        </h3>
+                        <Link to="/dashboard" className="font-tech text-[11px] text-[#9CA590] hover:text-[#C6FA32]">
+                          Dashboard →
+                        </Link>
+                      </div>
+                      <div className="space-y-2">
+                        {recentHandovers.slice(0, 5).map((h) => {
+                          const isCurrent = activeHandoverId === h.handover_id;
+                          return (
+                            <div
+                              key={h.handover_id}
+                              className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 text-xs ${
+                                isCurrent
+                                  ? 'border-[#C6FA32]/45 bg-[#151B0E]'
+                                  : 'border-white/[0.07] bg-[#0C0F08]'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => loadHandoverIntoWorkspace(h)}
+                                className="min-w-0 flex-1 text-left"
+                              >
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-tech text-[11px] text-[#C6FA32]">{h.handover_id}</span>
+                                  <span className="truncate font-medium text-[#F4F6EF]">
+                                    {h.business_type} · {h.food_category}
+                                  </span>
+                                </div>
+                                <div className="mt-0.5 font-tech text-[10.5px] text-[#9CA590]">
+                                  {h.estimated_recoverable_kg} kg · {h.verified_count}/{h.total_steps} steps ·{' '}
+                                  {h.status.replace('_', ' ')}
+                                </div>
+                              </button>
+                              {apiStatus === 'online' && (
+                                <button
+                                  type="button"
+                                  aria-label={`Delete handover ${h.handover_id}`}
+                                  onClick={() => handleDeleteHandover(h.handover_id)}
+                                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#8C9580] hover:bg-white/[0.06] hover:text-[#F49A87]"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </SurfaceCard>
+                  )}
 
                   <SurfaceCard className="p-5">
                     <div className="grid grid-cols-2 gap-2">

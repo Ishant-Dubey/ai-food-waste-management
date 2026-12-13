@@ -61,7 +61,7 @@ const PERIOD_OPTIONS = [
 
 export function AnalysisPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { metadata, dashboardData, apiStatus } = useAppState();
+  const { metadata, dashboardData, apiStatus, authStatus, businessScopeFilter, dashboardDataScope } = useAppState();
 
   const filters = useMemo(
     () => ({
@@ -116,7 +116,12 @@ export function AnalysisPage() {
       setLoading(true);
       try {
         if (apiStatus === 'online') {
-          const res = await api.getAnalytics(filters);
+          const res = await api.getAnalytics(
+            filters,
+            authStatus === 'authenticated'
+              ? { business_id: businessScopeFilter, scope: dashboardDataScope }
+              : {}
+          );
           if (!res.category_reasons) {
             const offlineFill = await computeOfflineAnalytics(filters);
             res.category_reasons = offlineFill.category_reasons;
@@ -332,14 +337,14 @@ export function AnalysisPage() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <OfflineBanner
         contextLabel="Filtering locally across all 8,000 historical snapshot records"
-        liveOnlyNote="Exploratory filtering and comparisons work offline; live SVR prediction requires the backend."
+        liveOnlyNote="Exploratory filtering and comparisons work offline; live D1 logs and SVR inference require the backend."
       />
 
       <PageHeader
         eyebrow="Exploratory Workspace"
         title="Waste"
         accent="Analysis"
-        description="Slice the 8,000-record historical dataset, compare segments side-by-side, inspect category root causes, and send scenarios to the Predictor."
+        description={`Slice the ${totalBaselineRecords.toLocaleString('en-US')}-record dataset, compare segments side-by-side, inspect category root causes, and send scenarios to the Predictor.`}
         rightSlot={
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-white/12 bg-[#11150C] px-3.5 py-1.5 font-tech text-xs text-[#E4E9DC]">
@@ -541,7 +546,7 @@ export function AnalysisPage() {
         <SurfaceCard className="mb-8 p-6">
           <EmptyState
             title="No records match the current filter combination"
-            description="None of the 8,000 historical inventory entries satisfy all selected criteria simultaneously."
+            description={`None of the ${totalBaselineRecords.toLocaleString('en-US')} active inventory entries satisfy all selected criteria simultaneously.`}
             action={
               <button
                 type="button"

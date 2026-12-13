@@ -1,0 +1,49 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "verdant-food-waste-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-08",
+  "ai": {
+    "binding": "AI",
+    "remote": true
+  },
+  "vectorize": [
+    {
+      "binding": "VECTORIZE",
+      "index_name": "food-waste-kb",
+      "remote": true
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "PREDICTIONS_KV",
+      "id": "35915dd5596247328b5b1070c41c6c96"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "verdant-waste-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "env": {
+    "local": {
+      "kv_namespaces": [
+        {
+          "binding": "PREDICTIONS_KV",
+          "id": "35915dd5596247328b5b1070c41c6c96"
+        }
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "verdant-waste-db",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  }
+}

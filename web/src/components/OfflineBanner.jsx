@@ -2,8 +2,8 @@ import { AlertTriangle, CheckCircle2, CloudOff, Loader2, RefreshCw } from 'lucid
 import { useAppState } from '../context/AppContext';
 
 export function OfflineBanner({
-  contextLabel = 'Live FastAPI backend is unavailable',
-  liveOnlyNote = 'Live SVR predictions and custom advisory re-evaluation require backend connectivity.',
+  contextLabel = 'Live Edge API & D1 database are unavailable',
+  liveOnlyNote = 'Live SVR predictions, D1 inventory/checklist writes, and custom advisory re-evaluation require backend connectivity.',
 }) {
   const { apiStatus, loadingDashboard, dashboardData, refreshAll } = useAppState();
 
@@ -69,9 +69,6 @@ export function OfflineBanner({
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2.5 sm:pl-11 lg:pl-0">
-          <code className="rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 font-tech text-[11.5px] text-[#C6FA32]">
-            uvicorn backend.main:app --port 8000
-          </code>
           <button
             type="button"
             onClick={refreshAll}

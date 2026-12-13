@@ -80,7 +80,8 @@ export function PredictPage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const prefersReduced = useReducedMotion();
-  const { metadata, recordPrediction, latestPrediction, recentPredictions, apiStatus } = useAppState();
+  const { metadata, activeBusiness, recordPrediction, latestPrediction, recentPredictions, apiStatus } =
+    useAppState();
 
   const sourceParam = searchParams.get('source');
   const originatingId = searchParams.get('prediction_id');
@@ -113,7 +114,7 @@ export function PredictPage() {
     return {
       business_type: fromParamOrBase(
         'business_type',
-        seedPred?.business_type || BASE_DEFAULT_FORM.business_type,
+        seedPred?.business_type || activeBusiness?.business_type || BASE_DEFAULT_FORM.business_type,
         validBiz
       ),
       food_category: cat,
@@ -296,6 +297,7 @@ export function PredictPage() {
     setApiError('');
     try {
       const response = await api.predictWaste({
+        business_id: activeBusiness?.business_id || undefined,
         business_type: form.business_type,
         food_category: form.food_category,
         purchase_quantity: Number(form.purchase_quantity),
@@ -313,7 +315,7 @@ export function PredictPage() {
     } catch (err) {
       setApiError(
         err.message ||
-          'Unable to reach the FastAPI SVR prediction endpoint. Ensure uvicorn backend.main:app --port 8000 is running.'
+          'Unable to reach the SVR prediction endpoint. Check Edge API connectivity or local dev server.'
       );
       setCurrentStep(2);
     } finally {
@@ -390,7 +392,7 @@ export function PredictPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
       <OfflineBanner
-        contextLabel="Live SVR inference requires the FastAPI backend"
+        contextLabel="Live SVR inference & D1 persistence require backend connectivity"
         liveOnlyNote="Live predictions (/api/predict) are disabled offline; adjust inputs to preview order coverage and storage thresholds."
       />
 

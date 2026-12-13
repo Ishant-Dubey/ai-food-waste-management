@@ -48,6 +48,18 @@ export const CATEGORY_STORAGE_GUIDELINES = {
   },
 };
 
+export const WASTE_REASONS = ['Overproduction', 'Expired', 'Low Demand', 'Storage Issue', 'No Waste'];
+export const DONATION_OPTIONS = ['No', 'Yes', 'Unknown'];
+
+export function classifyWasteLevel(wasteKg, purchaseQty) {
+  const waste = Number(wasteKg) || 0;
+  const purchase = Number(purchaseQty) || 0;
+  const ratio = purchase > 0 ? (waste / purchase) * 100 : 0;
+  if (waste >= 12.0 || ratio >= 10.0) return 'High';
+  if (waste >= 3.0 || ratio >= 3.5) return 'Medium';
+  return 'Low';
+}
+
 export function isTemperatureWithinRuleBand(category, tempValue) {
   const num = Number(tempValue);
   if (Number.isNaN(num)) return false;
