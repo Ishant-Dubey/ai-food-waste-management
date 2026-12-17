@@ -24,7 +24,7 @@ export function KpiCard({
         className={`flex h-full flex-col justify-between p-5 ${className}`}
       >
       <div>
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex min-h-[2.25rem] items-start justify-between gap-2">
           <span
             className={`font-tech text-[11px] uppercase tracking-[0.08em] ${
               accent ? 'text-[#C6FA32]' : 'text-[#9CA590]'

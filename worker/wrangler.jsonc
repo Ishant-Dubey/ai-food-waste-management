@@ -20,16 +20,33 @@
       "id": "35915dd5596247328b5b1070c41c6c96"
     }
   ],
+  "vars": {
+    "FRONTEND_URL": "https://verdant-waste.vercel.app"
+  },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "verdant-waste-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "7ed26ca4-edaa-4995-9a30-3f5fc297edff",
       "migrations_dir": "migrations"
     }
   ],
   "env": {
     "local": {
+      "ai": {
+        "binding": "AI",
+        "remote": true
+      },
+      "vectorize": [
+        {
+          "binding": "VECTORIZE",
+          "index_name": "food-waste-kb",
+          "remote": true
+        }
+      ],
+      "vars": {
+        "FRONTEND_URL": "http://localhost:5173"
+      },
       "kv_namespaces": [
         {
           "binding": "PREDICTIONS_KV",

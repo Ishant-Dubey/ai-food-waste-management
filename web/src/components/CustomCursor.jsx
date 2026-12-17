@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 const TEXT_INPUT_SELECTOR =
   'input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea';
 const INTERACTIVE_SELECTOR =
-  'a, button, select, label, [role="button"], input[type="range"], input[type="checkbox"], input[type="radio"], .cursor-card';
+  'a, button, select, summary, label, [role="button"], [role="radio"], [role="tab"], input[type="range"], input[type="checkbox"], input[type="radio"], .cursor-card';
 
 /**
  * Default Verdant precision cursor + botanical orbital halo for fine-pointer devices.
@@ -58,6 +58,7 @@ export function CustomCursor() {
     let prevVisible = false;
     let prevMode = 'default';
     let prevPressed = false;
+    let lastTarget = null;
     let rafId = 0;
     let isRunning = false;
     let prevTime = performance.now();
@@ -183,14 +184,20 @@ export function CustomCursor() {
         corePosRef.current.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`;
       }
       isVisible = true;
-      mode = detectMode(e.target);
+      if (e.target !== lastTarget) {
+        lastTarget = e.target;
+        mode = detectMode(e.target);
+      }
       syncVisuals();
       wakeLoop();
     };
 
     const onDown = (e) => {
       isPressed = true;
-      mode = detectMode(e.target);
+      if (e.target !== lastTarget) {
+        lastTarget = e.target;
+        mode = detectMode(e.target);
+      }
       syncVisuals();
 
       if (pulsePosRef.current && pulseVisualRef.current && typeof pulseVisualRef.current.animate === 'function') {
@@ -214,6 +221,7 @@ export function CustomCursor() {
     const onLeave = () => {
       isVisible = false;
       isPressed = false;
+      lastTarget = null;
       syncVisuals();
     };
 

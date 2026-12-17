@@ -13,6 +13,7 @@ import {
   CloudRain,
   Cpu,
   Flame,
+  HeartHandshake,
   RotateCcw,
   Sparkles,
   Store,
@@ -20,7 +21,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import { api } from '../lib/api';
-import { useAppState } from '../context/AppContext';
+import { useAuthState, useDataState, useStatusState } from '../context/AppContext';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { PageHeader } from '../components/PageHeader';
 import { StatusPill } from '../components/StatusPill';
@@ -80,8 +81,9 @@ export function PredictPage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const prefersReduced = useReducedMotion();
-  const { metadata, activeBusiness, recordPrediction, latestPrediction, recentPredictions, apiStatus } =
-    useAppState();
+  const { metadata, recordPrediction, latestPrediction, recentPredictions } = useDataState();
+  const { activeBusiness } = useAuthState();
+  const { apiStatus } = useStatusState();
 
   const sourceParam = searchParams.get('source');
   const originatingId = searchParams.get('prediction_id');
@@ -315,7 +317,7 @@ export function PredictPage() {
     } catch (err) {
       setApiError(
         err.message ||
-          'Unable to reach the SVR prediction endpoint. Check Edge API connectivity or local dev server.'
+          'Unable to reach the forecast service. Please check your connection and try again.'
       );
       setCurrentStep(2);
     } finally {
@@ -346,7 +348,7 @@ export function PredictPage() {
   );
 
   const inputBase =
-    'min-h-[42px] w-full rounded-lg border bg-[#0C0F08] px-3.5 py-2 text-sm text-[#F4F6EF] transition-colors hover:border-white/28 focus:border-[#C6FA32]';
+    'min-h-[42px] w-full rounded-lg border bg-[#0C0F08] px-3.5 py-2 text-sm text-[#F4F6EF] placeholder:text-[#848D78] transition-colors hover:border-white/28 focus:border-[#C6FA32] focus:outline-none focus:ring-2 focus:ring-[#C6FA32]/20';
 
   const advisoryQueryString = result
     ? buildSearchString({
@@ -392,8 +394,8 @@ export function PredictPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
       <OfflineBanner
-        contextLabel="Live SVR inference & D1 persistence require backend connectivity"
-        liveOnlyNote="Live predictions (/api/predict) are disabled offline; adjust inputs to preview order coverage and storage thresholds."
+        contextLabel="Live forecasting and saving are unavailable offline"
+        liveOnlyNote="Live predictions are disabled offline; adjust inputs to preview order coverage and storage thresholds."
       />
 
       <PageHeader
@@ -481,7 +483,7 @@ export function PredictPage() {
                           className={`flex min-h-[56px] items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left font-tech text-xs transition-colors ${
                             active
                               ? 'border-[#C6FA32] bg-[#C6FA32]/15 font-medium text-[#C6FA32]'
-                              : 'border-white/12 bg-[#0C0F08] text-[#B4BCA9] hover:border-white/30 hover:text-[#F4F6EF]'
+                              : 'border-white/12 bg-[#090D06]/45 text-[#B4BCA9] hover:border-white/30 hover:bg-[#141A0E] hover:text-[#F4F6EF]'
                           }`}
                         >
                           <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -510,7 +512,7 @@ export function PredictPage() {
                           className={`rounded-xl border px-3.5 py-3 text-left transition-colors ${
                             active
                               ? 'border-[#C6FA32] bg-[#C6FA32]/12 text-[#F4F6EF]'
-                              : 'border-white/12 bg-[#0C0F08] text-[#C8D0BE] hover:border-white/28'
+                              : 'border-white/12 bg-[#090D06]/45 text-[#C8D0BE] hover:border-white/28 hover:bg-[#141A0E]'
                           }`}
                         >
                           <div className={`text-sm font-medium ${active ? 'text-[#C6FA32]' : 'text-[#F4F6EF]'}`}>
@@ -550,7 +552,7 @@ export function PredictPage() {
                           className={`flex min-h-[54px] items-center justify-center gap-2 rounded-xl border px-3 py-2.5 font-tech text-xs transition-colors ${
                             active
                               ? 'border-[#C6FA32] bg-[#C6FA32]/15 font-medium text-[#C6FA32]'
-                              : 'border-white/12 bg-[#0C0F08] text-[#B4BCA9] hover:border-white/30 hover:text-[#F4F6EF]'
+                              : 'border-white/12 bg-[#090D06]/45 text-[#B4BCA9] hover:border-white/30 hover:bg-[#141A0E] hover:text-[#F4F6EF]'
                           }`}
                         >
                           <WIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -570,7 +572,7 @@ export function PredictPage() {
                     <div
                       role="group"
                       aria-labelledby="promo-status-label"
-                      className="grid min-h-[44px] grid-cols-2 gap-2 rounded-xl border border-white/16 bg-[#0C0F08] p-1.5"
+                      className="grid min-h-[44px] grid-cols-2 gap-2 rounded-xl border border-white/14 bg-[#090D06]/55 p-1.5"
                     >
                       {metadata.promotion_options.map((opt) => {
                         const active = form.promotion === opt;
@@ -899,7 +901,7 @@ export function PredictPage() {
                 <span className="inline-flex items-center gap-2 font-tech text-xs text-[#9CA590]">
                   {apiStatus === 'online' ? (
                     <>
-                      <span className="h-2 w-2 rounded-full bg-[#C6FA32]" aria-hidden="true" />
+                      <span className="verdant-live-dot h-2 w-2 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
                       <span>SVR Ready</span>
                     </>
                   ) : (
@@ -1164,6 +1166,15 @@ export function PredictPage() {
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
 
+                    <Link
+                      to={`/donations${advisoryQueryString ? `${advisoryQueryString}&action=find-ngos` : '?action=find-ngos'}`}
+                      state={{ prediction: result, openNgoFinder: true }}
+                      className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full border border-[#C6FA32]/45 bg-[#C6FA32]/10 px-4 py-2 font-tech text-xs text-[#C6FA32] transition-colors hover:bg-[#C6FA32]/20"
+                    >
+                      <HeartHandshake className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Find NGOs to Donate</span>
+                    </Link>
+
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
@@ -1207,7 +1218,7 @@ export function PredictPage() {
                       Point estimate from SVR (RBF, C=100, γ=0.01, ε=1.0). Historical test MAE across 1,600 held-out
                       records is 1.61 kg.
                     </p>
-                    <pre className="overflow-x-auto rounded-lg border border-white/[0.08] bg-black/50 p-3 font-tech text-[11.5px] text-[#D7DDD0]">
+                    <pre className="overflow-x-auto rounded-lg border border-white/[0.08] bg-[#090D06]/50 p-3 font-tech text-[11.5px] text-[#D7DDD0]">
                       {JSON.stringify(
                         {
                           prediction_id: result.prediction_id,

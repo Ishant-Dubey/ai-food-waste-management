@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Check, ChevronRight, Loader2 } from 'lucide-react';
 import { EASE_EDITORIAL, SPRING_PILL } from '../../lib/motion';
@@ -6,7 +7,7 @@ import { CATEGORY_STORAGE_GUIDELINES, isTemperatureWithinRuleBand } from '../../
 /**
  * Interactive step indicator + linear progress track for guided multi-step workflows.
  */
-export function WizardStepHeader({
+export const WizardStepHeader = memo(function WizardStepHeader({
   steps,
   currentStep,
   highestUnlockedStep,
@@ -45,10 +46,10 @@ export function WizardStepHeader({
               aria-current={isCurrent ? 'step' : undefined}
               className={`relative flex min-h-[48px] items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${
                 isCurrent
-                  ? 'border-[#C6FA32]/60 bg-[#18200E] text-[#F4F6EF]'
+                  ? 'border-[#C6FA32]/60 bg-[#18200E] text-[#F4F6EF] shadow-[0_8px_24px_rgba(0,0,0,0.35)]'
                   : isUnlocked
                     ? 'border-white/12 bg-[#0D1009] text-[#B4BCA9] hover:border-white/25 hover:text-[#F4F6EF]'
-                    : 'cursor-not-allowed border-white/[0.06] bg-[#0A0D07]/60 text-[#69725F]'
+                    : 'cursor-not-allowed border-white/[0.06] bg-[#0A0D07]/60 text-[#848D78]'
               }`}
             >
               {isCurrent && (
@@ -105,7 +106,7 @@ export function WizardStepHeader({
       )}
     </div>
   );
-}
+});
 
 /**
  * Directional slide + fade container for wizard step transitions.
@@ -136,7 +137,7 @@ export function WizardStepSlide({ stepKey, direction = 1, children }) {
 /**
  * Standardized step footer navigation (Back / Next or Submit action).
  */
-export function WizardStepFooter({
+export const WizardStepFooter = memo(function WizardStepFooter({
   onBack,
   backLabel = 'Back',
   onNext,
@@ -162,8 +163,16 @@ export function WizardStepFooter({
       </div>
 
       <button
+        key={`${nextType}-${nextLabel}`}
         type={nextType}
-        onClick={nextType === 'button' ? onNext : undefined}
+        onClick={
+          nextType === 'button'
+            ? (e) => {
+                e.preventDefault();
+                onNext?.();
+              }
+            : undefined
+        }
         disabled={nextDisabled}
         className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#C6FA32] px-6 py-2.5 text-sm font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65] disabled:cursor-not-allowed disabled:opacity-50"
       >
@@ -172,12 +181,12 @@ export function WizardStepFooter({
       </button>
     </div>
   );
-}
+});
 
 /**
  * Animated SVG radial gauge used to visualize waste share or recoverable yield.
  */
-export function AnimatedRadialGauge({
+export const AnimatedRadialGauge = memo(function AnimatedRadialGauge({
   percentage,
   color = '#C6FA32',
   size = 164,
@@ -227,13 +236,13 @@ export function AnimatedRadialGauge({
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
     </div>
   );
-}
+});
 
 /**
  * Animated cold-chain storage spectrum highlighting the category's safe reference window
  * and smoothly sliding the observed temperature marker.
  */
-export function AnimatedColdChainSpectrum({ foodCategory, temperature }) {
+export const AnimatedColdChainSpectrum = memo(function AnimatedColdChainSpectrum({ foodCategory, temperature }) {
   const prefersReduced = useReducedMotion();
   const guide = CATEGORY_STORAGE_GUIDELINES[foodCategory];
   const numericTemp = Number(temperature);
@@ -260,6 +269,7 @@ export function AnimatedColdChainSpectrum({ foodCategory, temperature }) {
       <div
         role="img"
         aria-label={`Storage temperature ${Number.isNaN(numericTemp) ? 'unset' : `${numericTemp} degrees Celsius`} on ${scaleMin} to ${scaleMax} degrees scale. Reference safe window is ${guide?.idealTempRange}.`}
+        style={{ contain: 'layout style' }}
         className="relative mt-3 h-3 w-full rounded-full bg-white/[0.08]"
       >
         <motion.div
@@ -288,7 +298,7 @@ export function AnimatedColdChainSpectrum({ foodCategory, temperature }) {
       </div>
     </div>
   );
-}
+});
 
 /**
  * Animated processing overlay card shown while inference or rule evaluation runs.
@@ -329,7 +339,7 @@ export function EvaluatingScannerCard({ title, subtitle, stages = [] }) {
                     ? { duration: 0 }
                     : { duration: 0.4, delay: i * 0.18, repeat: Infinity, repeatType: 'reverse' }
                 }
-                className="rounded-full border border-[#C6FA32]/25 bg-[#0C0F08] px-3 py-1 font-tech text-[11px] text-[#C6FA32]"
+                className="rounded-full border border-[#C6FA32]/25 bg-[#C6FA32]/[0.08] px-3 py-1 font-tech text-[11px] text-[#C6FA32]"
               >
                 {stage}
               </motion.span>

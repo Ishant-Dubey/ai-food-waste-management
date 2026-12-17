@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Bar,
   BarChart,
@@ -19,13 +20,14 @@ import {
   Target,
   ThermometerSnowflake,
 } from 'lucide-react';
-import { useAppState } from '../context/AppContext';
+import { useDataState } from '../context/AppContext';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { StatusPill } from '../components/StatusPill';
 import { PageHeader } from '../components/PageHeader';
 import { ChartTooltip } from '../components/ChartTooltip';
 import { SurfaceCard } from '../components/shared/SurfaceCard';
 import { ChartCard } from '../components/shared/ChartCard';
+import { EASE_EDITORIAL } from '../lib/motion';
 
 const ARCHITECTURE_STAGES = [
   {
@@ -99,7 +101,8 @@ const MODEL_LIMITATIONS = [
 ];
 
 export function AboutPage() {
-  const { dashboardData } = useAppState();
+  const { dashboardData } = useDataState();
+  const prefersReduced = useReducedMotion();
   const benchmarks = dashboardData.model_benchmarks || [];
   const summary = dashboardData.model_summary || {};
   const errorDist = dashboardData.test_error_distribution || null;
@@ -231,7 +234,7 @@ export function AboutPage() {
                   className={`rounded-xl border p-3 text-left transition-colors ${
                     isSelected
                       ? 'border-[#C6FA32] bg-[#C6FA32]/12'
-                      : 'border-white/10 bg-[#0C0F08] hover:border-white/28'
+                      : 'border-white/10 bg-[#090D06]/45 hover:border-white/28 hover:bg-[#141A0E]'
                   }`}
                 >
                   <div className="font-tech text-[11px] text-[#C6FA32]">{stage.num}</div>
@@ -241,10 +244,11 @@ export function AboutPage() {
             })}
           </div>
 
-          <div className="verdant-sub-surface mt-3 p-4">
+          <div className="verdant-sub-surface mt-3 overflow-hidden p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
-                Stage {activeStage.num} · {activeStage.title}
+              <div className="inline-flex items-center gap-2 font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
+                <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
+                <span>Stage {activeStage.num} · {activeStage.title}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <button
@@ -265,10 +269,20 @@ export function AboutPage() {
                 </button>
               </div>
             </div>
-            <p className="mt-2 text-[13px] leading-relaxed text-[#D7DDD0]">{activeStage.summary}</p>
-            <div className="mt-2.5 inline-block overflow-x-auto rounded-md border border-white/10 bg-black/50 px-3 py-1.5 font-tech text-[11.5px] text-[#C6FA32]">
-              {activeStage.formula}
-            </div>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeStage.id}
+                initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
+              >
+                <p className="mt-2 text-[13px] leading-relaxed text-[#D7DDD0]">{activeStage.summary}</p>
+                <div className="mt-2.5 inline-block max-w-full overflow-x-auto rounded-md border border-white/10 bg-[#090D06]/55 px-3 py-1.5 font-tech text-[11.5px] text-[#C6FA32]">
+                  {activeStage.formula}
+                </div>
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
 
@@ -311,7 +325,7 @@ export function AboutPage() {
       </SurfaceCard>
 
       {/* Model Comparison & Residual Error Distribution Charts */}
-      <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="verdant-deferred-section mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ChartCard
           title="Benchmark Test R² Comparison"
           subtitle="Explained variance (R², higher is better up to 1.0) across evaluated models"
@@ -346,7 +360,15 @@ export function AboutPage() {
                   tickLine={false}
                 />
                 <Tooltip content={<ChartTooltip unit="" />} cursor={{ fill: 'rgba(255, 255, 255, 0.04)' }} />
-                <Bar dataKey="test_r2" name="Test R²" radius={[0, 4, 4, 0]} barSize={16} isAnimationActive={false}>
+                <Bar
+                  dataKey="test_r2"
+                  name="Test R²"
+                  radius={[0, 4, 4, 0]}
+                  barSize={16}
+                  isAnimationActive={!prefersReduced}
+                  animationDuration={650}
+                  animationEasing="ease-out"
+                >
                   {benchmarks.map((entry) => (
                     <Cell key={entry.model} fill={entry.active ? '#C6FA32' : '#5E6B50'} />
                   ))}
@@ -398,7 +420,15 @@ export function AboutPage() {
                     width={36}
                   />
                   <Tooltip content={<ChartTooltip unit="records" />} cursor={{ fill: 'rgba(255, 255, 255, 0.04)' }} />
-                  <Bar dataKey="count" name="Test Records" radius={[4, 4, 0, 0]} barSize={20} isAnimationActive={false}>
+                  <Bar
+                    dataKey="count"
+                    name="Test Records"
+                    radius={[4, 4, 0, 0]}
+                    barSize={20}
+                    isAnimationActive={!prefersReduced}
+                    animationDuration={650}
+                    animationEasing="ease-out"
+                  >
                     {errorDist.buckets.map((b) => (
                       <Cell
                         key={b.bucket}
@@ -414,7 +444,7 @@ export function AboutPage() {
       </div>
 
       {/* Model Limitations & Transparency */}
-      <SurfaceCard className="mb-8 p-6">
+      <SurfaceCard className="verdant-deferred-section mb-8 p-6">
         <div className="mb-3 flex items-center gap-2">
           <AlertCircle className="h-4 w-4 text-[#E8B931]" aria-hidden="true" />
           <h2 className="text-base font-semibold tracking-tight text-[#F4F6EF]">

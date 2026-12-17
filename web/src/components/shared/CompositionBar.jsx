@@ -5,7 +5,7 @@ const SEGMENT_TONES = [
   'bg-[#C6FA32]',
   'bg-[#6E941C]',
   'bg-[#8C9580]',
-  'bg-white/[0.24]',
+  'bg-[#4E5842]',
 ];
 
 /**

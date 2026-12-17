@@ -2,11 +2,18 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api, clearStoredSessionToken, setStoredSessionToken } from '../lib/api';
 import fallbackSnapshot from '../data/fallbackSnapshot.json';
 
-const AppContext = createContext(null);
+// Slice contexts so a change in one domain (e.g. chat drawer open/close,
+// a silent dashboard refresh) does not re-render every subscribed page.
+const AuthContext = createContext(null);
+const DataContext = createContext(null);
+const ChatContext = createContext(null);
+const StatusContext = createContext(null);
+const googleTicketExchangeCache = new Map();
 
 export function AppProvider({ children }) {
   const [apiStatus, setApiStatus] = useState('checking'); // 'online' | 'offline' | 'checking'
   const [authStatus, setAuthStatus] = useState('checking'); // 'checking' | 'authenticated' | 'unauthenticated'
+  const [googleAuthEnabled, setGoogleAuthEnabled] = useState(null); // null | boolean
   const [user, setUser] = useState(null);
   const [businesses, setBusinesses] = useState([]);
   const [activeBusiness, setActiveBusiness] = useState(null);
@@ -31,6 +38,7 @@ export function AppProvider({ children }) {
   const [chatDrawerOpen, setChatDrawerOpen] = useState(false);
   const [chatTopK, setChatTopK] = useState(5);
 
+  const authEpochRef = useRef(0);
   const scopeRef = useRef({ businessId: null, dataScope: 'combined' });
   scopeRef.current = {
     businessId: businessScopeFilter || activeBusiness?.business_id || null,
@@ -110,6 +118,7 @@ export function AppProvider({ children }) {
 
   const refreshAll = useCallback(
     async ({ silent = false } = {}) => {
+      const startEpoch = authEpochRef.current;
       if (!silent) {
         setLoadingDashboard(true);
         setApiStatus((prev) => (prev === 'online' ? 'online' : 'checking'));
@@ -127,6 +136,9 @@ export function AppProvider({ children }) {
           ...healthRes,
           dataset_meta: healthRes.dataset_meta || fallbackSnapshot.health.dataset_meta,
         });
+        if (typeof healthRes?.google_auth_enabled === 'boolean') {
+          setGoogleAuthEnabled(healthRes.google_auth_enabled);
+        }
         if (chatRes) setChatStatus(chatRes);
         setMetadata({
           ...fallbackSnapshot.metadata,
@@ -134,6 +146,10 @@ export function AppProvider({ children }) {
         });
         setApiStatus('online');
         setLastConnectionCheck(new Date().toISOString());
+
+        if (authEpochRef.current !== startEpoch) {
+          return;
+        }
 
         if (meRes?.authenticated && meRes.user) {
           setAuthStatus('authenticated');
@@ -166,10 +182,13 @@ export function AppProvider({ children }) {
       } catch {
         if (!silent) {
           setApiStatus('offline');
-          setAuthStatus('unauthenticated');
+          setGoogleAuthEnabled(false);
+          if (authEpochRef.current === startEpoch) {
+            setAuthStatus('unauthenticated');
+            resetPrivateState();
+          }
           setHealth(fallbackSnapshot.health);
           setMetadata(fallbackSnapshot.metadata);
-          resetPrivateState();
           setLastConnectionCheck(new Date().toISOString());
         }
       } finally {
@@ -187,6 +206,7 @@ export function AppProvider({ children }) {
 
   const establishAuthenticatedSession = useCallback(
     async (authPayload) => {
+      authEpochRef.current += 1;
       if (authPayload.session_token) {
         setStoredSessionToken(authPayload.session_token);
       }
@@ -226,7 +246,30 @@ export function AppProvider({ children }) {
     [establishAuthenticatedSession]
   );
 
+  const loginWithGoogleTicket = useCallback(
+    async (ticket) => {
+      const cleanTicket = String(ticket || '').trim();
+      if (!cleanTicket) {
+        throw new Error('Missing Google sign-in ticket.');
+      }
+      authEpochRef.current += 1;
+      let pending = googleTicketExchangeCache.get(cleanTicket);
+      if (!pending) {
+        pending = api.exchangeGoogleTicket(cleanTicket).finally(() => {
+          window.setTimeout(() => {
+            googleTicketExchangeCache.delete(cleanTicket);
+          }, 30000);
+        });
+        googleTicketExchangeCache.set(cleanTicket, pending);
+      }
+      const res = await pending;
+      return establishAuthenticatedSession(res);
+    },
+    [establishAuthenticatedSession]
+  );
+
   const logout = useCallback(async () => {
+    authEpochRef.current += 1;
     try {
       await api.logout();
     } catch {
@@ -430,7 +473,7 @@ export function AppProvider({ children }) {
         return assistantEntry;
       } catch (err) {
         const errMsg =
-          err?.message || 'Unable to reach the RAG assistant API. Retry once backend connectivity is available.';
+          err?.message || 'Unable to reach the assistant right now. Please retry once your connection is restored.';
         const errorEntry = {
           id: `err-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           role: 'assistant',
@@ -453,33 +496,62 @@ export function AppProvider({ children }) {
     setChatMessages([]);
   }, []);
 
-  const contextValue = useMemo(
+  const statusValue = useMemo(
     () => ({
       apiStatus,
+      loadingDashboard,
+      lastConnectionCheck,
+    }),
+    [apiStatus, loadingDashboard, lastConnectionCheck]
+  );
+
+  const authValue = useMemo(
+    () => ({
       authStatus,
+      googleAuthEnabled,
       user,
       businesses,
       activeBusiness,
       businessScopeFilter: businessScopeFilter || activeBusiness?.business_id || null,
+      signup,
+      login,
+      loginWithGoogleTicket,
+      logout,
+      switchBusiness,
+      createBusiness,
+      joinBusiness,
+      updateBusiness,
+    }),
+    [
+      authStatus,
+      googleAuthEnabled,
+      user,
+      businesses,
+      activeBusiness,
+      businessScopeFilter,
+      signup,
+      login,
+      loginWithGoogleTicket,
+      logout,
+      switchBusiness,
+      createBusiness,
+      joinBusiness,
+      updateBusiness,
+    ]
+  );
+
+  const dataValue = useMemo(
+    () => ({
       dashboardDataScope,
       health,
       metadata,
       dashboardData,
-      loadingDashboard,
       recentPredictions,
       recentHandovers,
       liveMetrics,
       dbStatus,
       latestPrediction,
-      lastConnectionCheck,
-      signup,
-      login,
-      logout,
-      switchBusiness,
       changeDashboardDataScope,
-      createBusiness,
-      joinBusiness,
-      updateBusiness,
       fetchScopedDashboard,
       recordPrediction,
       createInventoryLog,
@@ -489,6 +561,32 @@ export function AppProvider({ children }) {
       saveHandover,
       deleteHandover,
       refreshAll,
+    }),
+    [
+      dashboardDataScope,
+      health,
+      metadata,
+      dashboardData,
+      recentPredictions,
+      recentHandovers,
+      liveMetrics,
+      dbStatus,
+      latestPrediction,
+      changeDashboardDataScope,
+      fetchScopedDashboard,
+      recordPrediction,
+      createInventoryLog,
+      updateInventoryLog,
+      deleteInventoryLog,
+      deletePrediction,
+      saveHandover,
+      deleteHandover,
+      refreshAll,
+    ]
+  );
+
+  const chatValue = useMemo(
+    () => ({
       chatMessages,
       chatStatus,
       chatLoading,
@@ -500,57 +598,52 @@ export function AppProvider({ children }) {
       clearChatMessages,
       refreshChatStatus,
     }),
-    [
-      apiStatus,
-      authStatus,
-      user,
-      businesses,
-      activeBusiness,
-      businessScopeFilter,
-      dashboardDataScope,
-      health,
-      metadata,
-      dashboardData,
-      loadingDashboard,
-      recentPredictions,
-      recentHandovers,
-      liveMetrics,
-      dbStatus,
-      latestPrediction,
-      lastConnectionCheck,
-      signup,
-      login,
-      logout,
-      switchBusiness,
-      changeDashboardDataScope,
-      createBusiness,
-      joinBusiness,
-      updateBusiness,
-      fetchScopedDashboard,
-      recordPrediction,
-      createInventoryLog,
-      updateInventoryLog,
-      deleteInventoryLog,
-      deletePrediction,
-      saveHandover,
-      deleteHandover,
-      refreshAll,
-      chatMessages,
-      chatStatus,
-      chatLoading,
-      chatDrawerOpen,
-      chatTopK,
-      sendChatMessage,
-      clearChatMessages,
-      refreshChatStatus,
-    ]
+    [chatMessages, chatStatus, chatLoading, chatDrawerOpen, chatTopK, sendChatMessage, clearChatMessages, refreshChatStatus]
   );
 
-  return <AppContext.Provider value={contextValue}>{children}</AppContext.Provider>;
+  return (
+    <AuthContext.Provider value={authValue}>
+      <DataContext.Provider value={dataValue}>
+        <ChatContext.Provider value={chatValue}>
+          <StatusContext.Provider value={statusValue}>{children}</StatusContext.Provider>
+        </ChatContext.Provider>
+      </DataContext.Provider>
+    </AuthContext.Provider>
+  );
 }
 
+function useScopedContext(ctx, hookName) {
+  const value = useContext(ctx);
+  if (!value) throw new Error(`${hookName} must be used within AppProvider`);
+  return value;
+}
+
+export function useAuthState() {
+  return useScopedContext(AuthContext, 'useAuthState');
+}
+
+export function useDataState() {
+  return useScopedContext(DataContext, 'useDataState');
+}
+
+export function useChatState() {
+  return useScopedContext(ChatContext, 'useChatState');
+}
+
+export function useStatusState() {
+  return useScopedContext(StatusContext, 'useStatusState');
+}
+
+/** Full merged state (backwards compatible) — subscribes to every slice. */
 export function useAppState() {
-  const ctx = useContext(AppContext);
-  if (!ctx) throw new Error('useAppState must be used within AppProvider');
-  return ctx;
+  const auth = useContext(AuthContext);
+  const data = useContext(DataContext);
+  const chat = useContext(ChatContext);
+  const status = useContext(StatusContext);
+  const merged = useMemo(
+    () => ({ ...status, ...auth, ...data, ...chat }),
+    [status, auth, data, chat]
+  );
+  if (!auth || !data || !chat || !status) throw new Error('useAppState must be used within AppProvider');
+  return merged;
 }

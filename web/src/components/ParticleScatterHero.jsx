@@ -143,42 +143,77 @@ const RENDER_VERTEX_SHADER = /* glsl */ `
     float speed = length(vel);
     float kinetic = clamp(dispLen * 3.4 + speed * 0.32, 0.0, 1.0);
 
-    vec2 normPos = aRefUv * 2.0 - 1.0;
-    vec2 homePos = normPos * uImgHalfSize + uImgOffset;
-
-    float canopySignal = smoothstep(0.015, 0.14, luma);
-    float ambientX = sin(uTime * 0.9 + aHash.x * 6.2831 + homePos.y * 2.4) * 0.0065 * canopySignal;
-    float ambientY = cos(uTime * 0.75 + aHash.y * 6.2831 + homePos.x * 2.1) * 0.0055 * canopySignal;
-
-    float zLift = dispLen * 0.38 + sin(uTime * 2.2 + aHash.x * 6.2831) * (kinetic * 0.018 + canopySignal * 0.006);
-    vec3 worldPos = vec3(homePos + disp + vec2(ambientX, ambientY), zLift);
-
-    vec4 mvPosition = modelViewMatrix * vec4(worldPos, 1.0);
-    gl_Position = projectionMatrix * mvPosition;
-
     float edgeX = smoothstep(0.0, 0.09, aRefUv.x) * smoothstep(1.0, 0.91, aRefUv.x);
     float edgeY = smoothstep(0.0, 0.12, aRefUv.y) * smoothstep(1.0, 0.86, aRefUv.y);
     float edgeMask = edgeX * edgeY;
 
     float baseVisibility = smoothstep(0.012, 0.09, luma);
-    float scatterGlowAlpha = kinetic * 0.58 * edgeMask;
-    float idleShimmer = mix(1.0, 0.88 + 0.12 * sin(uTime * 1.45 + aHash.x * 12.566), canopySignal);
-    vAlpha = clamp(max(baseVisibility * 0.96, scatterGlowAlpha) * edgeMask * idleShimmer, 0.0, 1.0);
+    if ((baseVisibility <= 0.008 && kinetic <= 0.014) || edgeMask <= 0.004) {
+      vAlpha = 0.0;
+      vColor = vec3(0.0);
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      gl_PointSize = 0.0;
+      return;
+    }
+
+    vec2 normPos = aRefUv * 2.0 - 1.0;
+    vec2 homePos = normPos * uImgHalfSize + uImgOffset;
+
+    float canopySignal = smoothstep(0.015, 0.14, luma);
+
+    // Multi-layered organic wind wave & canopy respiration
+    float breezeA = sin(uTime * 0.85 + homePos.x * 1.9 + homePos.y * 1.4 + aHash.x * 3.14);
+    float breezeB = cos(uTime * 0.62 - homePos.x * 1.3 + homePos.y * 2.2 + aHash.y * 4.2);
+    float gustEnvelope = 0.72 + 0.28 * sin(uTime * 0.34 + homePos.x * 0.7);
+    float ambientX = (breezeA * 0.012 + breezeB * 0.006) * gustEnvelope * canopySignal;
+    float ambientY = (breezeB * 0.009 + sin(uTime * 1.15 + aHash.y * 6.2831) * 0.0045) * canopySignal;
+
+    // Bioluminescent spore highlights (~4% of canopy particles pulse slowly like living spores)
+    float isSpore = step(0.958, aHash.x) * canopySignal;
+    float sporePulse = isSpore * (0.5 + 0.5 * sin(uTime * 1.7 + aHash.y * 18.84));
+
+    // Traveling sunlight ripple across the canopy leaves
+    float lightWave = 0.5 + 0.5 * sin(uTime * 0.55 - homePos.x * 1.25 + homePos.y * 0.85);
+    float leafGlow = canopySignal * lightWave * 0.26;
+
+    float zLift =
+      dispLen * 0.38 +
+      sin(uTime * 1.9 + aHash.x * 6.2831) * (kinetic * 0.02 + canopySignal * 0.01) +
+      sporePulse * 0.024;
+    vec3 worldPos = vec3(homePos + disp + vec2(ambientX, ambientY), zLift);
+
+    vec4 mvPosition = modelViewMatrix * vec4(worldPos, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+
+    float scatterGlowAlpha = kinetic * 0.62 * edgeMask;
+    float idleShimmer = mix(1.0, 0.82 + 0.18 * sin(uTime * 1.35 + aHash.x * 12.566), canopySignal);
+    vAlpha = clamp(
+      max(baseVisibility * 0.96, scatterGlowAlpha) * edgeMask * idleShimmer + sporePulse * 0.35 * edgeMask,
+      0.0,
+      1.0
+    );
+
+    if (vAlpha <= 0.008) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      gl_PointSize = 0.0;
+      return;
+    }
 
     vec3 limeAccent = vec3(0.776, 0.980, 0.196);
-    vec3 brightSpore = mix(imgSample.rgb, limeAccent, kinetic * 0.54);
-    vec3 darkDustWake = mix(vec3(0.11, 0.17, 0.06), limeAccent, clamp(kinetic * 0.82, 0.0, 1.0));
+    vec3 brightCanopy = mix(imgSample.rgb, limeAccent, leafGlow * 0.45 + sporePulse * 0.65);
+    vec3 brightSpore = mix(brightCanopy, limeAccent, kinetic * 0.58);
+    vec3 darkDustWake = mix(vec3(0.11, 0.17, 0.06), limeAccent, clamp(kinetic * 0.84, 0.0, 1.0));
     vColor = mix(darkDustWake, brightSpore, smoothstep(0.01, 0.07, luma));
 
     float depthScale = 1.0 / max(0.35, -mvPosition.z);
     float sizeFactor = mix(0.45, 1.08, smoothstep(0.0, 0.18, luma + kinetic * 0.55));
-    float scatterPop = mix(1.0, 1.15, kinetic * (0.4 + 0.6 * aHash.y));
+    float scatterPop = mix(1.0, 1.18, kinetic * (0.4 + 0.6 * aHash.y)) + sporePulse * 0.42;
     gl_PointSize = max(1.0, uBasePointSize * depthScale * sizeFactor * scatterPop);
   }
 `;
 
 const RENDER_FRAGMENT_SHADER = /* glsl */ `
-  precision highp float;
+  precision mediump float;
 
   varying vec3 vColor;
   varying float vAlpha;
@@ -187,10 +222,10 @@ const RENDER_FRAGMENT_SHADER = /* glsl */ `
     if (vAlpha <= 0.008) discard;
 
     vec2 c = gl_PointCoord - vec2(0.5);
-    float r = length(c);
-    if (r > 0.5) discard;
+    float r2 = dot(c, c);
+    if (r2 > 0.25) discard;
 
-    float circle = smoothstep(0.5, 0.14, r);
+    float circle = smoothstep(0.25, 0.02, r2);
     gl_FragColor = vec4(vColor, vAlpha * circle);
   }
 `;
@@ -253,7 +288,7 @@ function createVerifiedRenderTarget(THREE, renderer, width, height) {
   return null;
 }
 
-export function ParticleScatterHero({ stageRef, onModeChange }) {
+export function ParticleScatterHero({ stageRef, onModeChange, showBackdrop = true }) {
   const containerRef = useRef(null);
   const [profile, setProfile] = useState(() => getParticleHeroProfile());
   const [canvasReady, setCanvasReady] = useState(false);
@@ -289,10 +324,51 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
 
     let disposed = false;
     let rafId = 0;
+    let setupRafId = 0;
+    let resizeRafId = 0;
     let cleanupFns = [];
+    let idleHandle = null;
+    let idleTimer = null;
+
+    const nextFrame = () =>
+      new Promise((resolve) => {
+        setupRafId = requestAnimationFrame(() => {
+          setupRafId = 0;
+          resolve();
+        });
+      });
+
+    cleanupFns.push(() => {
+      if (idleHandle !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleHandle);
+      }
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
+      if (setupRafId) cancelAnimationFrame(setupRafId);
+      if (resizeRafId) cancelAnimationFrame(resizeRafId);
+      idleHandle = null;
+      idleTimer = null;
+      setupRafId = 0;
+      resizeRafId = 0;
+    });
 
     (async () => {
-      const THREE = await import('three');
+      // Wait for first paint before loading the tree-shaken Three.js module
+      // so the still canopy backdrop paints immediately without contention.
+      await nextFrame();
+      if (disposed) return;
+
+      await new Promise((resolve) => {
+        if (typeof window.requestIdleCallback === 'function') {
+          idleHandle = window.requestIdleCallback(() => resolve(), { timeout: 650 });
+        } else {
+          idleTimer = window.setTimeout(resolve, 180);
+        }
+      });
+      idleHandle = null;
+      idleTimer = null;
+      if (disposed) return;
+
+      const THREE = await import('../lib/threeScatter');
       if (disposed) return;
 
       const width = Math.max(1, container.clientWidth);
@@ -316,8 +392,9 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
       renderer.setPixelRatio(dpr);
       renderer.setSize(width, height, false);
       renderer.setClearColor(0x080a07, 0);
-      renderer.domElement.className = 'pointer-events-none absolute inset-0 z-[1] block h-full w-full';
-      renderer.domElement.style.willChange = 'transform';
+      renderer.domElement.className =
+        'pointer-events-none absolute inset-0 z-[1] block h-full w-full opacity-0 transition-opacity duration-500';
+      renderer.domElement.style.willChange = 'transform, opacity';
       renderer.domElement.setAttribute('aria-hidden', 'true');
 
       const rtA = createVerifiedRenderTarget(THREE, renderer, gridCols, gridRows);
@@ -358,6 +435,16 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
       heroTexture.wrapS = THREE.ClampToEdgeWrapping;
       heroTexture.wrapT = THREE.ClampToEdgeWrapping;
       heroTexture.generateMipmaps = false;
+
+      // Yield a frame before building FBO materials & 90k particle buffers so startup stays non-blocking
+      await nextFrame();
+      if (disposed) {
+        heroTexture.dispose();
+        rtA.dispose();
+        rtB.dispose();
+        renderer.dispose();
+        return;
+      }
 
       container.appendChild(renderer.domElement);
 
@@ -405,6 +492,18 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
       renderer.setRenderTarget(null);
       simQuad.material = simMat;
       initMat.dispose();
+
+      await nextFrame();
+      if (disposed) {
+        simQuadGeo.dispose();
+        simMat.dispose();
+        heroTexture.dispose();
+        rtA.dispose();
+        rtB.dispose();
+        renderer.dispose();
+        renderer.domElement.remove();
+        return;
+      }
 
       const renderScene = new THREE.Scene();
       const particleGeo = new THREE.BufferGeometry();
@@ -457,6 +556,21 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
       points.frustumCulled = false;
       renderScene.add(points);
 
+      // Yield before compiling particle shaders so the first frame doesn't stack on top of buffer creation
+      await nextFrame();
+      if (disposed) {
+        particleGeo.dispose();
+        simQuadGeo.dispose();
+        simMat.dispose();
+        renderMat.dispose();
+        heroTexture.dispose();
+        rtA.dispose();
+        rtB.dispose();
+        renderer.dispose();
+        renderer.domElement.remove();
+        return;
+      }
+
       let readTarget = rtA;
       let writeTarget = rtB;
       let targetMouseX = 0;
@@ -469,10 +583,15 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
       let pulseX = 0;
       let pulseY = 0.05;
       let lastMoveTs = performance.now();
+      let lastAmbientGustTs = lastMoveTs;
       let simActiveUntil = lastMoveTs + 2600;
       let cachedRect = container.getBoundingClientRect();
+      let rectDirty = false;
+      let lastScrollTs = 0;
+      let lastResumeTs = lastMoveTs;
       let isInViewport = true;
       let isLoopRunning = false;
+      let contextLost = false;
 
       const startTime = performance.now();
       let prevTime = startTime;
@@ -483,11 +602,27 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
       let hasMarkedReady = false;
 
       const refreshRect = () => {
-        if (!disposed) cachedRect = container.getBoundingClientRect();
+        if (disposed) return;
+        cachedRect = container.getBoundingClientRect();
+        rectDirty = false;
+      };
+
+      const resetPerfMonitor = (nowTs = performance.now()) => {
+        warmupFrames = 0;
+        slowWindowSum = 0;
+        slowWindowCount = 0;
+        slowStrikes = 0;
+        lastResumeTs = nowTs;
+      };
+
+      const onScrollRefresh = () => {
+        if (disposed) return;
+        lastScrollTs = performance.now();
+        rectDirty = true;
       };
 
       const renderFrame = (now) => {
-        if (disposed) {
+        if (disposed || contextLost) {
           isLoopRunning = false;
           return;
         }
@@ -500,21 +635,32 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
         const rawDtMs = now - prevTime;
         prevTime = now;
 
-        if (warmupFrames < 40) {
+        // Exclude scroll compositing & resume transition bursts from sustained-FPS checks
+        const isSettlingAfterScrollOrResume = now - lastScrollTs < 450 || now - lastResumeTs < 500;
+        if (warmupFrames < 45) {
           warmupFrames += 1;
+        } else if (isSettlingAfterScrollOrResume) {
+          slowWindowSum = 0;
+          slowWindowCount = 0;
         } else if (rawDtMs > 0 && rawDtMs < 250) {
           slowWindowSum += rawDtMs;
           slowWindowCount += 1;
-          if (slowWindowCount >= 40) {
+          if (slowWindowCount >= 45) {
             const avgMs = slowWindowSum / slowWindowCount;
             slowWindowSum = 0;
             slowWindowCount = 0;
-            if (avgMs > 38) {
+            const slowThresholdMs = gridCols > 240 ? 55 : 85;
+            if (avgMs > slowThresholdMs) {
               slowStrikes += 1;
-              if (slowStrikes >= 2) {
+              if (slowStrikes >= 3) {
                 isLoopRunning = false;
-                setProfile({ enabled: false, cols: 0, rows: 0, maxDpr: 1 });
                 setCanvasReady(false);
+                if (gridCols > 240) {
+                  // Step down to the lighter 32k tier before ever giving up on particles
+                  setProfile({ enabled: true, cols: 240, rows: 135, maxDpr: 1.25 });
+                } else {
+                  setProfile({ enabled: false, cols: 0, rows: 0, maxDpr: 1 });
+                }
                 return;
               }
             } else {
@@ -540,6 +686,15 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
 
         pulseStrength *= Math.pow(0.08, dt * 6.0);
         if (pulseStrength < 0.005) pulseStrength = 0;
+
+        // Gentle autonomous canopy wind pulse when pointer is idle so the field keeps breathing
+        if (now - lastMoveTs > 3800 && now - lastAmbientGustTs > 5200 && pulseStrength < 0.02) {
+          lastAmbientGustTs = now;
+          pulseX = Math.sin(elapsedSec * 0.65) * 0.55;
+          pulseY = Math.cos(elapsedSec * 0.48) * 0.25 + 0.08;
+          pulseStrength = 0.24;
+          simActiveUntil = now + 2200;
+        }
 
         const needsSimPass =
           now < simActiveUntil || smoothMouseActive > 0.005 || pulseStrength > 0.005;
@@ -569,16 +724,22 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
 
         if (!hasMarkedReady) {
           hasMarkedReady = true;
+          renderer.domElement.style.opacity = '1';
           setCanvasReady(true);
         }
 
         rafId = requestAnimationFrame(renderFrame);
       };
 
-      const wakeLoop = () => {
-        if (disposed || isLoopRunning || !isInViewport || document.hidden) return;
+      const wakeLoop = (isResume = false) => {
+        if (disposed || contextLost || isLoopRunning || !isInViewport || document.hidden) return;
         isLoopRunning = true;
-        prevTime = performance.now();
+        const nowTs = performance.now();
+        prevTime = nowTs;
+        if (isResume) {
+          resetPerfMonitor(nowTs);
+          simActiveUntil = Math.max(simActiveUntil, nowTs + 1800);
+        }
         rafId = requestAnimationFrame(renderFrame);
       };
 
@@ -590,13 +751,44 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
         return { x: ndcX * aspect, y: ndcY };
       };
 
+      const ensureInViewportFromPointer = () => {
+        if (isInViewport) return true;
+        const rect = container.getBoundingClientRect();
+        cachedRect = rect;
+        rectDirty = false;
+        if (rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight) {
+          isInViewport = true;
+          lastResumeTs = performance.now();
+          return true;
+        }
+        return false;
+      };
+
+      const resolvePointerWorld = (e, forceRefresh = false) => {
+        if (disposed || contextLost) return null;
+        const wasVisible = isInViewport;
+        if (!ensureInViewportFromPointer()) return null;
+        const ts = performance.now();
+        if (forceRefresh || rectDirty || ts - lastScrollTs < 180) {
+          refreshRect();
+        }
+        const world = toWorldCoords(e.clientX, e.clientY);
+        if (!world) return null;
+        return { world, ts, resumed: !wasVisible };
+      };
+
       const onPointerEnter = () => {
+        if (disposed || contextLost) return;
+        const wasVisible = isInViewport;
+        ensureInViewportFromPointer();
         refreshRect();
+        if (!wasVisible) wakeLoop(true);
       };
 
       const onPointerMove = (e) => {
-        const world = toWorldCoords(e.clientX, e.clientY);
-        if (!world) return;
+        const resolved = resolvePointerWorld(e, false);
+        if (!resolved) return;
+        const { world, ts, resumed } = resolved;
         targetMouseX = world.x;
         targetMouseY = world.y;
         if (targetMouseActive === 0) {
@@ -604,16 +796,15 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
           smoothMouseY = world.y;
         }
         targetMouseActive = 1;
-        const ts = performance.now();
         lastMoveTs = ts;
         simActiveUntil = ts + 2600;
-        wakeLoop();
+        wakeLoop(resumed);
       };
 
       const onPointerDown = (e) => {
-        refreshRect();
-        const world = toWorldCoords(e.clientX, e.clientY);
-        if (!world) return;
+        const resolved = resolvePointerWorld(e, true);
+        if (!resolved) return;
+        const { world, ts, resumed } = resolved;
         targetMouseX = world.x;
         targetMouseY = world.y;
         smoothMouseX = world.x;
@@ -622,13 +813,13 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
         pulseX = world.x;
         pulseY = world.y;
         pulseStrength = 1.0;
-        const ts = performance.now();
         lastMoveTs = ts;
         simActiveUntil = ts + 2800;
-        wakeLoop();
+        wakeLoop(resumed);
       };
 
       const onPointerLeave = () => {
+        if (disposed || contextLost) return;
         targetMouseActive = 0;
         const ts = performance.now();
         lastMoveTs = ts;
@@ -640,27 +831,32 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
       pointerHost.addEventListener('pointermove', onPointerMove, { passive: true });
       pointerHost.addEventListener('pointerdown', onPointerDown, { passive: true });
       pointerHost.addEventListener('pointerleave', onPointerLeave, { passive: true });
-      window.addEventListener('scroll', refreshRect, { passive: true });
+      window.addEventListener('scroll', onScrollRefresh, { passive: true });
 
       const onResize = () => {
-        if (disposed) return;
-        refreshRect();
-        const nextW = Math.max(1, container.clientWidth);
-        const nextH = Math.max(1, container.clientHeight);
-        const nextDpr = Math.min(window.devicePixelRatio || 1, profile.maxDpr);
-        aspect = nextW / nextH;
-        camera.aspect = aspect;
-        camera.updateProjectionMatrix();
-        renderer.setPixelRatio(nextDpr);
-        renderer.setSize(nextW, nextH, false);
+        if (disposed || contextLost || resizeRafId) return;
+        resizeRafId = requestAnimationFrame(() => {
+          resizeRafId = 0;
+          if (disposed || contextLost) return;
+          refreshRect();
+          resetPerfMonitor();
+          const nextW = Math.max(1, container.clientWidth);
+          const nextH = Math.max(1, container.clientHeight);
+          const nextDpr = Math.min(window.devicePixelRatio || 1, profile.maxDpr);
+          aspect = nextW / nextH;
+          camera.aspect = aspect;
+          camera.updateProjectionMatrix();
+          renderer.setPixelRatio(nextDpr);
+          renderer.setSize(nextW, nextH, false);
 
-        const nextMetrics = computeImageWorldMetrics(aspect);
-        simMat.uniforms.uImgHalfSize.value.set(nextMetrics.halfImgW, nextMetrics.halfImgH);
-        simMat.uniforms.uImgOffset.value.set(0, nextMetrics.offsetY);
-        renderMat.uniforms.uImgHalfSize.value.set(nextMetrics.halfImgW, nextMetrics.halfImgH);
-        renderMat.uniforms.uImgOffset.value.set(0, nextMetrics.offsetY);
-        renderMat.uniforms.uBasePointSize.value = computePointSize(nextW, nextH, nextDpr, nextMetrics.halfImgH);
-        renderer.render(renderScene, camera);
+          const nextMetrics = computeImageWorldMetrics(aspect);
+          simMat.uniforms.uImgHalfSize.value.set(nextMetrics.halfImgW, nextMetrics.halfImgH);
+          simMat.uniforms.uImgOffset.value.set(0, nextMetrics.offsetY);
+          renderMat.uniforms.uImgHalfSize.value.set(nextMetrics.halfImgW, nextMetrics.halfImgH);
+          renderMat.uniforms.uImgOffset.value.set(0, nextMetrics.offsetY);
+          renderMat.uniforms.uBasePointSize.value = computePointSize(nextW, nextH, nextDpr, nextMetrics.halfImgH);
+          renderer.render(renderScene, camera);
+        });
       };
 
       const resizeObserver = new ResizeObserver(onResize);
@@ -668,44 +864,63 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
 
       const intersectionObserver = new IntersectionObserver(
         (entries) => {
-          isInViewport = entries[0]?.isIntersecting ?? true;
-          if (isInViewport) {
-            refreshRect();
-            renderer.render(renderScene, camera);
-            wakeLoop();
+          const latestEntry = entries[entries.length - 1];
+          const nextVisible = latestEntry ? latestEntry.isIntersecting : true;
+          const wasVisible = isInViewport;
+          isInViewport = nextVisible;
+          if (!isInViewport) {
+            targetMouseActive = 0;
+            return;
           }
+          refreshRect();
+          if (!wasVisible && !contextLost) {
+            renderer.render(renderScene, camera);
+          }
+          wakeLoop(!wasVisible);
         },
-        { threshold: 0.02 }
+        { threshold: 0.01 }
       );
       intersectionObserver.observe(container);
 
       const onVisibilityChange = () => {
-        if (!document.hidden && isInViewport) {
+        if (!document.hidden && isInViewport && !contextLost) {
           refreshRect();
           renderer.render(renderScene, camera);
-          wakeLoop();
+          wakeLoop(true);
         }
       };
       document.addEventListener('visibilitychange', onVisibilityChange);
 
       const onContextLost = (e) => {
         e.preventDefault();
+        contextLost = true;
         isLoopRunning = false;
-        setProfile({ enabled: false, cols: 0, rows: 0, maxDpr: 1 });
+        cancelAnimationFrame(rafId);
+        renderer.domElement.style.opacity = '0';
         setCanvasReady(false);
       };
+
+      const onContextRestored = () => {
+        if (disposed) return;
+        contextLost = false;
+        setCanvasReady(false);
+        setProfile((prev) => (prev.enabled ? { ...prev } : getParticleHeroProfile()));
+      };
+
       renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+      renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
 
       cleanupFns = [
         () => pointerHost.removeEventListener('pointerenter', onPointerEnter),
         () => pointerHost.removeEventListener('pointermove', onPointerMove),
         () => pointerHost.removeEventListener('pointerdown', onPointerDown),
         () => pointerHost.removeEventListener('pointerleave', onPointerLeave),
-        () => window.removeEventListener('scroll', refreshRect),
+        () => window.removeEventListener('scroll', onScrollRefresh),
         () => resizeObserver.disconnect(),
         () => intersectionObserver.disconnect(),
         () => document.removeEventListener('visibilitychange', onVisibilityChange),
         () => renderer.domElement.removeEventListener('webglcontextlost', onContextLost),
+        () => renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored),
       ];
 
       // Initial paint + brief settle run
@@ -736,8 +951,12 @@ export function ParticleScatterHero({ stageRef, onModeChange }) {
   const showLiveParticles = profile.enabled && canvasReady;
 
   return (
-    <div ref={containerRef} className="pointer-events-none absolute inset-0 overflow-hidden bg-[#080A07]" aria-hidden="true">
-      <HeroStillBackdrop hideImage={showLiveParticles} />
+    <div
+      ref={containerRef}
+      className={`pointer-events-none absolute inset-0 overflow-hidden ${showBackdrop ? 'bg-[#080A07]' : 'z-[1]'}`}
+      aria-hidden="true"
+    >
+      {showBackdrop && <HeroStillBackdrop hideImage={showLiveParticles} />}
     </div>
   );
 }

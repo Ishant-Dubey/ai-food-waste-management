@@ -5,6 +5,7 @@ export function AuthStatusBanner({
   retrying = false,
   onRetry,
   error = '',
+  infoMessage = '',
   successMessage = '',
 }) {
   return (
@@ -51,6 +52,17 @@ export function AuthStatusBanner({
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#E86A50]" aria-hidden="true" />
           <span className="leading-relaxed">{error}</span>
+        </div>
+      )}
+
+      {infoMessage && !error && !successMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center gap-2.5 rounded-xl border border-white/15 bg-[#11150C] px-4 py-3 text-[12.5px] text-[#E4E9DC]"
+        >
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#C6FA32]" aria-hidden="true" />
+          <span>{infoMessage}</span>
         </div>
       )}
 

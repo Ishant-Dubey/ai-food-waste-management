@@ -11,6 +11,12 @@ export default defineConfig({
     },
   },
   build: {
+    // Modern-browser target: skip legacy syntax transforms/helpers.
+    target: 'es2022',
+    modulePreload: {
+      // All evergreen browsers support modulepreload natively; skip the polyfill.
+      polyfill: false,
+    },
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -22,7 +28,13 @@ export default defineConfig({
           }
           if (norm.includes('/motion/') || norm.includes('/framer-motion/')) return 'motion-vendor';
           if (norm.includes('/lucide-react/')) return 'icons-vendor';
-          if (norm.includes('/react-router') || norm.includes('/react-dom/') || norm.includes('/react/')) {
+          if (
+            norm.includes('/react-router') ||
+            norm.includes('/react-dom/') ||
+            norm.includes('/react/') ||
+            norm.includes('/clsx/') ||
+            norm.includes('/tailwind-merge/')
+          ) {
             return 'react-vendor';
           }
         },

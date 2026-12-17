@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertCircle,
   ArrowLeft,
   Building2,
   Check,
+  CheckCircle2,
   Copy,
   KeyRound,
   Loader2,
@@ -15,23 +17,15 @@ import {
   Users,
 } from 'lucide-react';
 import { api } from '../lib/api';
-import { useAppState } from '../context/AppContext';
+import { useAuthState, useDataState } from '../context/AppContext';
 import { PageHeader } from '../components/PageHeader';
 import { StatusPill } from '../components/StatusPill';
 import { SurfaceCard } from '../components/shared/SurfaceCard';
 
 export function BusinessPage() {
-  const {
-    user,
-    businesses,
-    activeBusiness,
-    metadata,
-    switchBusiness,
-    createBusiness,
-    joinBusiness,
-    updateBusiness,
-    refreshAll,
-  } = useAppState();
+  const { user, businesses, activeBusiness, switchBusiness, createBusiness, joinBusiness, updateBusiness } =
+    useAuthState();
+  const { metadata, refreshAll } = useDataState();
 
   const [selectedBizId, setSelectedBizId] = useState(activeBusiness?.business_id || businesses[0]?.business_id || '');
   const selectedBiz = businesses.find((b) => b.business_id === selectedBizId) || activeBusiness || businesses[0] || null;
@@ -220,7 +214,7 @@ export function BusinessPage() {
   };
 
   const inputClass =
-    'min-h-[40px] w-full rounded-lg border border-white/15 bg-[#0C0F08] px-3 py-2 text-xs text-[#F4F6EF] placeholder:text-[#69725F] focus:border-[#C6FA32]';
+    'min-h-[40px] w-full rounded-lg border border-white/15 bg-[#0C0F08] px-3 py-2 text-xs text-[#F4F6EF] placeholder:text-[#848D78] transition-colors hover:border-white/28 focus:border-[#C6FA32] focus:outline-none focus:ring-2 focus:ring-[#C6FA32]/20';
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
@@ -243,17 +237,19 @@ export function BusinessPage() {
       {feedback && (
         <div
           role="status"
-          className="mb-6 rounded-xl border border-[#C6FA32]/40 bg-[#C6FA32]/12 px-4 py-2.5 text-xs text-[#C6FA32]"
+          className="mb-6 flex items-center gap-2 rounded-xl border border-[#C6FA32]/40 bg-[#C6FA32]/12 px-4 py-2.5 text-xs text-[#C6FA32]"
         >
-          {feedback}
+          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{feedback}</span>
         </div>
       )}
       {error && (
         <div
           role="alert"
-          className="mb-6 rounded-xl border border-[#E86A50]/45 bg-[#E86A50]/10 px-4 py-2.5 text-xs text-[#F4B4A6]"
+          className="mb-6 flex items-center gap-2 rounded-xl border border-[#E86A50]/45 bg-[#E86A50]/10 px-4 py-2.5 text-xs text-[#F4B4A6]"
         >
-          {error}
+          <AlertCircle className="h-4 w-4 shrink-0 text-[#E86A50]" aria-hidden="true" />
+          <span>{error}</span>
         </div>
       )}
 
@@ -266,7 +262,7 @@ export function BusinessPage() {
                 <Building2 className="h-4 w-4 text-[#C6FA32]" aria-hidden="true" />
                 <h2 className="text-base font-semibold text-[#F4F6EF]">Your Businesses ({businesses.length})</h2>
               </div>
-              <StatusPill status="limeOutline">D1 Authorized</StatusPill>
+              <StatusPill status="limeOutline">Active</StatusPill>
             </div>
 
             <div className="space-y-2.5">
@@ -277,7 +273,7 @@ export function BusinessPage() {
                   <div
                     key={biz.business_id}
                     className={`rounded-xl border p-3.5 transition ${
-                      isSelected ? 'border-[#C6FA32]/50 bg-[#151B0E]' : 'border-white/[0.08] bg-[#0C0F08]'
+                      isSelected ? 'border-[#C6FA32]/50 bg-[#C6FA32]/[0.08]' : 'border-white/[0.08] bg-[#090D06]/45'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -324,6 +320,7 @@ export function BusinessPage() {
               <input
                 type="text"
                 required
+                aria-label="New business or branch name"
                 minLength={2}
                 maxLength={120}
                 value={newBizName}
@@ -333,9 +330,10 @@ export function BusinessPage() {
               />
               <div className="grid grid-cols-2 gap-2.5">
                 <select
+                  aria-label="New business facility type"
                   value={newBizType}
                   onChange={(e) => setNewBizType(e.target.value)}
-                  className={`${inputClass} font-tech`}
+                  className={`verdant-select ${inputClass} font-tech`}
                 >
                   {(metadata.business_types || ['Supermarket', 'Restaurant', 'Cloud Kitchen', 'Cafeteria']).map((bt) => (
                     <option key={bt} value={bt}>
@@ -345,6 +343,7 @@ export function BusinessPage() {
                 </select>
                 <input
                   type="text"
+                  aria-label="New business city or branch location"
                   maxLength={120}
                   value={newBizLocation}
                   onChange={(e) => setNewBizLocation(e.target.value)}
@@ -372,6 +371,7 @@ export function BusinessPage() {
               <input
                 type="text"
                 required
+                aria-label="Business invitation code"
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 placeholder="VRD-XXXX-XXXX"
@@ -407,7 +407,7 @@ export function BusinessPage() {
                 </div>
 
                 {selectedBiz.invite_code && (
-                  <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C6FA32]/25 bg-[#0C0F08] px-4 py-3">
+                  <div className="verdant-sub-surface mb-5 flex flex-wrap items-center justify-between gap-3 border-[#C6FA32]/25 px-4 py-3">
                     <div>
                       <div className="font-tech text-[10.5px] uppercase text-[#9CA590]">
                         Team Invite Code (share with teammates)
@@ -462,7 +462,7 @@ export function BusinessPage() {
                         disabled={!isAdmin}
                         value={editType}
                         onChange={(e) => setEditType(e.target.value)}
-                        className={`${inputClass} font-tech`}
+                        className={`verdant-select ${inputClass} font-tech`}
                       >
                         {(metadata.business_types || ['Supermarket', 'Restaurant', 'Cloud Kitchen', 'Cafeteria']).map(
                           (bt) => (
@@ -519,15 +519,17 @@ export function BusinessPage() {
                     <input
                       type="email"
                       required
+                      aria-label="Team member email address"
                       value={memberEmail}
                       onChange={(e) => setMemberEmail(e.target.value)}
                       placeholder="Registered user's email..."
                       className={`${inputClass} min-w-[200px] flex-1`}
                     />
                     <select
+                      aria-label="Team member role"
                       value={memberRole}
                       onChange={(e) => setMemberRole(e.target.value)}
-                      className="min-h-[40px] rounded-lg border border-white/15 bg-[#0C0F08] px-3 py-2 font-tech text-xs text-[#F4F6EF]"
+                      className="verdant-select min-h-[40px] rounded-lg border border-white/15 bg-[#0C0F08] px-3 py-2 font-tech text-xs text-[#F4F6EF] transition-colors hover:border-white/28 focus:border-[#C6FA32] focus:outline-none focus:ring-2 focus:ring-[#C6FA32]/20"
                     >
                       <option value="member">Member</option>
                       <option value="manager">Manager</option>
@@ -548,7 +550,7 @@ export function BusinessPage() {
                   {members.map((m) => (
                     <div
                       key={m.user_id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#0C0F08] px-3.5 py-2.5 text-xs"
+                      className="verdant-sub-surface flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
                     >
                       <div>
                         <div className="flex items-center gap-2 font-medium text-[#F4F6EF]">

@@ -1,9 +1,15 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
 import { Building2, Lock, LogOut, Menu, X } from 'lucide-react';
-import { useAppState } from '../context/AppContext';
+import { useAuthState, useStatusState } from '../context/AppContext';
+import { prefetchRoute } from '../lib/routePrefetch';
 import { EASE_EDITORIAL, SPRING_PILL } from '../lib/motion';
+
+const loadLogoutConfirmModal = () => import('./auth/LogoutConfirmModal');
+const LogoutConfirmModal = lazy(() =>
+  loadLogoutConfirmModal().then((m) => ({ default: m.LogoutConfirmModal }))
+);
 
 const NAV_ITEMS = [
   { to: '/', label: 'Overview', end: true, requiresAuth: false },
@@ -12,50 +18,73 @@ const NAV_ITEMS = [
   { to: '/predict', label: 'Predict', requiresAuth: true },
   { to: '/donations', label: 'Advisory', requiresAuth: true },
   { to: '/chat', label: 'Assistant', requiresAuth: false },
+  { to: '/about', label: 'Methodology', requiresAuth: false },
 ];
 
 export function Navbar() {
-  const { apiStatus, authStatus, user, activeBusiness, dbStatus, logout } = useAppState();
+  const { apiStatus } = useStatusState();
+  const { authStatus, user, activeBusiness, logout } = useAuthState();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const isLanding = pathname === '/';
   const isUnauthenticated = authStatus === 'unauthenticated';
 
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 280, damping: 32, restDelta: 0.001 });
 
+  const scrolledRef = useRef(false);
+
   useEffect(() => {
     const onScroll = () => {
-      setScrolled(window.scrollY > 18);
+      const nextScrolled = window.scrollY > 18;
+      if (nextScrolled === scrolledRef.current) return;
+      scrolledRef.current = nextScrolled;
+      setScrolled(nextScrolled);
     };
-    onScroll();
+    scrolledRef.current = window.scrollY > 18;
+    setScrolled(scrolledRef.current);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [pathname]);
 
   useEffect(() => {
     setMobileOpen(false);
+    setLogoutDialogOpen(false);
   }, [pathname]);
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login');
+  const requestLogoutConfirmation = () => {
+    setMobileOpen(false);
+    setLogoutDialogOpen(true);
+  };
+
+  const handleConfirmLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await logout();
+      setLogoutDialogOpen(false);
+      navigate('/login');
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   const stickyHeaderClass = isLanding
     ? scrolled
-      ? 'sticky top-0 z-40 -mb-16 transform-gpu border-b border-white/[0.08] bg-[#080A07]/90 backdrop-blur-md transition-colors duration-300'
-      : 'sticky top-0 z-40 -mb-16 transform-gpu border-b border-transparent bg-transparent transition-colors duration-300'
-    : 'sticky top-0 z-40 transform-gpu border-b border-white/[0.08] bg-[#080A07]/95 backdrop-blur-md transition-colors duration-300';
+      ? 'sticky top-0 z-40 -mb-16 transform-gpu border-b border-white/[0.08] bg-[#080A07]/90 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-300'
+      : 'sticky top-0 z-40 -mb-16 transform-gpu border-b border-transparent bg-transparent transition-[background-color,border-color,box-shadow] duration-300'
+    : 'sticky top-0 z-40 transform-gpu border-b border-white/[0.08] bg-[#080A07]/95 shadow-[0_8px_28px_rgba(0,0,0,0.35)] backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-300';
 
   return (
     <header className={stickyHeaderClass}>
       <div className="mx-auto flex h-16 max-w-[1380px] items-center justify-between px-4 sm:px-8 lg:px-10">
         <Link to="/" className="group flex min-h-[40px] items-center gap-2.5 rounded-md px-1">
-          <span className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-[#F4F6F0] text-[#080A07] shadow-sm transition-colors duration-200 group-hover:bg-[#C6FA32]">
+          <span className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-[#F4F6F0] text-[#080A07] shadow-sm transition-[transform,background-color] duration-200 group-hover:scale-105 group-hover:bg-[#C6FA32]">
             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
               <path d="M12 19V10" strokeLinecap="round" />
               <path d="M12 13C12 8.8 15.2 6 19 6C19 10 16.2 13 12 13Z" strokeLinejoin="round" />
@@ -67,7 +96,10 @@ export function Navbar() {
           </span>
         </Link>
 
-        <nav aria-label="Primary navigation" className="hidden items-center gap-6 md:flex">
+        <nav
+          aria-label="Primary navigation"
+          className="hidden items-center gap-4 lg:flex xl:gap-5"
+        >
           {NAV_ITEMS.map((item) => {
             const isGated = item.requiresAuth && isUnauthenticated;
             const targetTo = isGated ? `/login?redirect=${encodeURIComponent(item.to)}` : item.to;
@@ -77,6 +109,9 @@ export function Navbar() {
                 key={item.to}
                 to={targetTo}
                 end={item.end}
+                onPointerEnter={() => prefetchRoute(targetTo)}
+                onFocus={() => prefetchRoute(targetTo)}
+                onTouchStart={() => prefetchRoute(targetTo)}
                 title={isGated ? `Sign in required to open ${item.label}` : undefined}
                 aria-label={isGated ? `${item.label} (sign in required)` : undefined}
                 className={({ isActive }) => {
@@ -101,7 +136,7 @@ export function Navbar() {
                       <span>{item.label}</span>
                       {isGated && (
                         <Lock
-                          className="h-3 w-3 text-[#69725F] transition-colors duration-150 group-hover:text-[#C6FA32]"
+                          className="h-3 w-3 text-[#848D78] transition-colors duration-150 group-hover:text-[#C6FA32]"
                           aria-hidden="true"
                         />
                       )}
@@ -113,30 +148,32 @@ export function Navbar() {
           })}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <span
             className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-[#11150C] px-2.5 py-1 font-tech text-[11px] text-[#B4BCA9] xl:inline-flex"
             title={
               apiStatus === 'online'
-                ? dbStatus?.connected
-                  ? 'Connected to Verdant Edge API & Cloudflare D1'
-                  : 'Connected to Verdant Edge API'
-                : 'Viewing historical dataset snapshot'
+                ? 'Online & connected'
+                : apiStatus === 'offline'
+                  ? 'Viewing offline historical snapshot'
+                  : 'Checking connection'
             }
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                apiStatus === 'online' ? 'bg-[#C6FA32]' : apiStatus === 'offline' ? 'bg-[#E8B931]' : 'bg-[#8C9580]'
+                apiStatus === 'online'
+                  ? 'verdant-live-dot bg-[#C6FA32] text-[#C6FA32]'
+                  : apiStatus === 'offline'
+                    ? 'bg-[#E8B931]'
+                    : 'animate-pulse bg-[#8C9580]'
               }`}
               aria-hidden="true"
             />
             <span>
               {apiStatus === 'online'
-                ? authStatus === 'authenticated'
-                  ? 'D1 + Auth Live'
-                  : 'Edge Live'
+                ? 'Online'
                 : apiStatus === 'offline'
-                  ? 'Snapshot'
+                  ? 'Offline'
                   : 'Checking'}
             </span>
           </span>
@@ -157,7 +194,9 @@ export function Navbar() {
               </Link>
               <button
                 type="button"
-                onClick={handleLogout}
+                onMouseEnter={() => { loadLogoutConfirmModal(); }}
+                onFocus={() => { loadLogoutConfirmModal(); }}
+                onClick={requestLogoutConfirmation}
                 title={`Log out (${user.email})`}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 font-tech text-[11.5px] text-[#D7DDD0] transition-colors hover:border-[#E86A50]/50 hover:text-[#F49A87]"
               >
@@ -175,7 +214,7 @@ export function Navbar() {
               </Link>
               <Link
                 to="/signup"
-                className="inline-flex min-h-[36px] items-center rounded-full bg-[#C6FA32] px-4 py-1.5 text-[12px] font-semibold text-[#080A07] transition-colors duration-150 hover:bg-[#D4FC65]"
+                className="verdant-cta-glow inline-flex min-h-[36px] items-center rounded-full bg-[#C6FA32] px-4 py-1.5 text-[12px] font-semibold text-[#080A07] hover:bg-[#D4FC65]"
               >
                 Get started
               </Link>
@@ -189,7 +228,7 @@ export function Navbar() {
           aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={mobileOpen}
           aria-controls="mobile-nav-drawer"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/15 bg-[#11150C] text-[#E4E9DC] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32] md:hidden"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/15 bg-[#11150C] text-[#E4E9DC] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32] lg:hidden"
         >
           {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
         </button>
@@ -212,10 +251,10 @@ export function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
             transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
-            className="absolute inset-x-0 top-full z-40 overflow-hidden border-t border-b border-white/12 bg-[#0B0D09] shadow-[0_24px_48px_rgba(0,0,0,0.75)] md:hidden"
+            className="absolute inset-x-0 top-full z-40 overflow-hidden border-t border-b border-white/12 bg-[#0B0D09] shadow-[0_24px_48px_rgba(0,0,0,0.75)] lg:hidden"
           >
             <div className="flex flex-col gap-1 px-4 py-4">
-              {[...NAV_ITEMS, { to: '/about', label: 'About & Methodology', requiresAuth: false }].map((item) => {
+              {NAV_ITEMS.map((item) => {
                 const isGated = item.requiresAuth && isUnauthenticated;
                 const targetTo = isGated ? `/login?redirect=${encodeURIComponent(item.to)}` : item.to;
 
@@ -224,6 +263,9 @@ export function Navbar() {
                     key={item.to}
                     to={targetTo}
                     end={item.end}
+                    onPointerEnter={() => prefetchRoute(targetTo)}
+                    onFocus={() => prefetchRoute(targetTo)}
+                    onTouchStart={() => prefetchRoute(targetTo)}
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) => {
                       const active = !isGated && isActive;
@@ -259,7 +301,7 @@ export function Navbar() {
                     <span className="truncate font-tech text-xs text-[#A3AC97]">{user.email}</span>
                     <button
                       type="button"
-                      onClick={handleLogout}
+                      onClick={requestLogoutConfirmation}
                       className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#E86A50]/40 bg-[#E86A50]/12 px-4 py-2 font-tech text-xs text-[#F49A87]"
                     >
                       <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
@@ -289,6 +331,20 @@ export function Navbar() {
           </motion.nav>
         )}
       </AnimatePresence>
+      {logoutDialogOpen && (
+        <Suspense fallback={null}>
+          <LogoutConfirmModal
+            open={logoutDialogOpen}
+            user={user}
+            activeBusiness={activeBusiness}
+            loading={loggingOut}
+            onCancel={() => {
+              if (!loggingOut) setLogoutDialogOpen(false);
+            }}
+            onConfirm={handleConfirmLogout}
+          />
+        </Suspense>
+      )}
     </header>
   );
 }

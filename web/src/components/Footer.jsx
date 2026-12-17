@@ -1,7 +1,14 @@
+import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUp, ArrowUpRight } from 'lucide-react';
-import { useAppState } from '../context/AppContext';
-import { HalftoneWordmarkFooter } from './ui/halftone-wordmark-footer';
+import { useDataState, useStatusState } from '../context/AppContext';
+import { prefetchRoute } from '../lib/routePrefetch';
+
+// The halftone canvas wordmark sits at the very bottom of every page, so its
+// code loads lazily instead of competing with the critical first paint.
+const HalftoneWordmarkFooter = lazy(() =>
+  import('./ui/halftone-wordmark-footer').then((m) => ({ default: m.HalftoneWordmarkFooter }))
+);
 
 const PLATFORM_LINKS = [
   { to: '/', label: 'Overview' },
@@ -9,7 +16,7 @@ const PLATFORM_LINKS = [
   { to: '/analysis', label: 'Waste Analysis' },
   { to: '/predict', label: 'SVR Waste Predictor' },
   { to: '/donations', label: 'Donation Advisory' },
-  { to: '/chat', label: 'RAG Assistant' },
+  { to: '/chat', label: 'Food Safety Assistant' },
 ];
 
 const ARCHITECTURE_LINKS = [
@@ -20,7 +27,8 @@ const ARCHITECTURE_LINKS = [
 ];
 
 export function Footer() {
-  const { apiStatus, health } = useAppState();
+  const { apiStatus } = useStatusState();
+  const { health } = useDataState();
 
   const scrollToTop = () => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -28,7 +36,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="relative overflow-hidden border-t border-white/[0.08] bg-[#060805]">
+    <footer className="verdant-deferred-footer relative overflow-hidden border-t border-white/[0.08] bg-[#060805]">
       <div className="relative mx-auto max-w-[1380px] px-5 pt-9 pb-2 sm:px-8 lg:px-10">
         <div className="grid grid-cols-1 gap-8 border-b border-white/[0.07] pb-7 lg:grid-cols-12">
           <div className="lg:col-span-5">
@@ -46,10 +54,12 @@ export function Footer() {
                 </span>
               </Link>
 
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 font-tech text-[11px] text-[#D7DDD0]">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 font-tech text-[11px] text-[#D7DDD0]">
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
-                    apiStatus === 'online' ? 'bg-[#C6FA32]' : 'bg-[#E8B931]'
+                    apiStatus === 'online'
+                      ? 'verdant-live-dot bg-[#C6FA32] text-[#C6FA32]'
+                      : 'bg-[#E8B931]'
                   }`}
                   aria-hidden="true"
                 />
@@ -78,6 +88,8 @@ export function Footer() {
                   <li key={item.to}>
                     <Link
                       to={item.to}
+                      onPointerEnter={() => prefetchRoute(item.to)}
+                      onFocus={() => prefetchRoute(item.to)}
                       className="nav-link-animated inline-block py-0.5 transition-colors hover:text-[#F4F6EF]"
                     >
                       {item.label}
@@ -94,6 +106,8 @@ export function Footer() {
                   <li key={item.label}>
                     <Link
                       to={item.to}
+                      onPointerEnter={() => prefetchRoute(item.to)}
+                      onFocus={() => prefetchRoute(item.to)}
                       className="group inline-flex items-center gap-1 py-0.5 transition-colors hover:text-[#C6FA32]"
                     >
                       <span>{item.label}</span>
@@ -106,20 +120,20 @@ export function Footer() {
 
             <div className="col-span-2 sm:col-span-1">
               <div className="font-tech text-[11px] uppercase tracking-[0.14em] text-[#8C9580]">Model Telemetry</div>
-              <div className="verdant-sub-surface mt-2.5 space-y-2 p-3 font-tech text-[12px]">
-                <div className="flex items-center justify-between text-[#9CA590]">
-                  <span>Kernel</span>
-                  <span className="text-[#F4F6EF]">SVR RBF</span>
+              <dl className="mt-2.5 divide-y divide-white/[0.06] font-tech text-[12px]">
+                <div className="flex items-center justify-between py-1.5 text-[#9CA590] first:pt-0">
+                  <dt>Kernel</dt>
+                  <dd className="text-[#F4F6EF]">SVR RBF</dd>
                 </div>
-                <div className="flex items-center justify-between text-[#9CA590]">
-                  <span>Test R²</span>
-                  <span className="tabular-nums text-[#C6FA32]">{health.test_r2?.toFixed(4) ?? '0.9531'}</span>
+                <div className="flex items-center justify-between py-1.5 text-[#9CA590]">
+                  <dt>Test R²</dt>
+                  <dd className="tabular-nums text-[#C6FA32]">{health.test_r2?.toFixed(4) ?? '0.9531'}</dd>
                 </div>
-                <div className="flex items-center justify-between text-[#9CA590]">
-                  <span>Test MAE</span>
-                  <span className="tabular-nums text-[#F4F6EF]">{health.test_mae_kg ?? 1.61} kg</span>
+                <div className="flex items-center justify-between py-1.5 text-[#9CA590] last:pb-0">
+                  <dt>Test MAE</dt>
+                  <dd className="tabular-nums text-[#F4F6EF]">{health.test_mae_kg ?? 1.61} kg</dd>
                 </div>
-              </div>
+              </dl>
             </div>
           </div>
         </div>
@@ -139,10 +153,12 @@ export function Footer() {
             </button>
           </div>
         </div>
+      </div>
 
-        <div className="mt-1">
+      <div className="mx-auto w-full max-w-[1640px] px-3 pt-1 pb-2 sm:px-6 lg:px-10">
+        <Suspense fallback={<div className="h-[72px] w-full sm:h-[98px] lg:h-[126px]" aria-hidden="true" />}>
           <HalftoneWordmarkFooter wordmark="VERDANT" />
-        </div>
+        </Suspense>
       </div>
     </footer>
   );

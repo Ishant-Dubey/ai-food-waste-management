@@ -5,7 +5,7 @@ export function LoadingState({ message = 'Loading dataset metrics...', className
     <div
       role="status"
       aria-live="polite"
-      className={`flex min-h-[180px] flex-col items-center justify-center gap-2.5 rounded-xl border border-white/[0.07] bg-[#0C0F08] p-6 text-center ${className}`}
+      className={`verdant-sub-surface flex min-h-[180px] flex-col items-center justify-center gap-2.5 p-6 text-center ${className}`}
     >
       <Loader2 className="h-5 w-5 animate-spin text-[#C6FA32]" aria-hidden="true" />
       <p className="font-tech text-xs text-[#A3AC97]">{message}</p>
@@ -21,7 +21,7 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-xl border border-white/[0.07] bg-[#0C0F08] p-6 text-center ${className}`}
+      className={`verdant-sub-surface flex min-h-[180px] flex-col items-center justify-center gap-2 p-6 text-center ${className}`}
     >
       <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-[#9CA590]">
         <Inbox className="h-4 w-4" aria-hidden="true" />

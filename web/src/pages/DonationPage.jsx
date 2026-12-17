@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import {
@@ -11,8 +11,10 @@ import {
   CloudOff,
   Cpu,
   Database,
+  HeartHandshake,
   Info,
   Loader2,
+  MapPin,
   RotateCcw,
   Save,
   Send,
@@ -26,12 +28,18 @@ import {
   Utensils,
 } from 'lucide-react';
 import { api } from '../lib/api';
-import { useAppState } from '../context/AppContext';
+import { useAuthState, useDataState, useStatusState } from '../context/AppContext';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { PageHeader } from '../components/PageHeader';
 import { StatusPill } from '../components/StatusPill';
 import { SurfaceCard } from '../components/shared/SurfaceCard';
+import { LoadingState } from '../components/shared/StateBlocks';
 import { AnimatedProgressBar, CountUpMetric } from '../components/motion/MotionPrimitives';
+
+const loadNgoDiscoverySection = () => import('../components/donations/NgoDiscoverySection');
+const NgoDiscoverySection = lazy(() =>
+  loadNgoDiscoverySection().then((m) => ({ default: m.NgoDiscoverySection }))
+);
 import {
   AnimatedColdChainSpectrum,
   AnimatedRadialGauge,
@@ -82,23 +90,25 @@ export function DonationPage() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const prefersReduced = useReducedMotion();
+  const { activeBusiness } = useAuthState();
+  const { apiStatus } = useStatusState();
   const {
     latestPrediction,
     recentPredictions,
     recentHandovers,
-    activeBusiness,
     saveHandover,
     deleteHandover,
     metadata,
     dashboardData,
-    apiStatus,
-  } = useAppState();
+  } = useDataState();
 
   const paramPredictionId = searchParams.get('prediction_id');
   const paramHandoverId = searchParams.get('handover_id');
   const paramInventoryId = searchParams.get('inventory_id');
   const sourceParam = searchParams.get('source');
+  const actionParam = searchParams.get('action');
   const arrivingFromPredict = Boolean(location.state?.prediction || sourceParam === 'predict');
+  const shouldOpenNgoOnEntry = Boolean(location.state?.openNgoFinder || actionParam === 'find-ngos');
 
   const matchedHandover = useMemo(() => {
     if (!paramHandoverId) return null;
@@ -178,6 +188,33 @@ export function DonationPage() {
   const [handoverDirty, setHandoverDirty] = useState(false);
   const [handoverFeedback, setHandoverFeedback] = useState('');
   const [handoverError, setHandoverError] = useState('');
+  const [ngoPanelOpen, setNgoPanelOpen] = useState(() => shouldOpenNgoOnEntry);
+  const checklistSectionRef = useRef(null);
+
+  const openAndScrollToNgoPanel = () => {
+    setNgoPanelOpen(true);
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        document.getElementById('ngo-discovery-panel')?.scrollIntoView({
+          behavior: prefersReduced ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }, 60);
+    });
+  };
+
+  const handleSelectNgoRecipient = (ngo) => {
+    if (!ngo?.name) return;
+    setRecipientOrg(ngo.name);
+    if (!handoverNotes.trim() && (ngo.address || ngo.phone)) {
+      const refParts = [ngo.address, ngo.phone ? `Tel: ${ngo.phone}` : ''].filter(Boolean);
+      if (refParts.length > 0) {
+        setHandoverNotes(refParts.join(' · ').slice(0, 500));
+      }
+    }
+    setHandoverDirty(true);
+    setHandoverFeedback('');
+  };
 
   const loadHandoverIntoWorkspace = (handover) => {
     if (!handover) return;
@@ -201,7 +238,7 @@ export function DonationPage() {
       readiness_tier: handover.readiness_tier,
       eligible_for_review: handover.eligible_for_review,
       readiness_summary:
-        `Loaded saved D1 handover ${handover.handover_id} (${handover.verified_count}/${handover.total_steps} steps verified).`,
+        `Loaded saved handover ${handover.handover_id} (${handover.verified_count}/${handover.total_steps} steps verified).`,
       estimated_recoverable_kg: handover.estimated_recoverable_kg,
       estimated_meal_range: handover.estimated_meal_range,
       ideal_temp_range: guide?.idealTempRange || 'Standard window',
@@ -273,7 +310,7 @@ export function DonationPage() {
 
   const evaluateScenario = async (payloadObj, { moveToResult = false, autoPersist = true } = {}) => {
     if (apiStatus === 'offline') {
-      setError('Live advisory re-evaluation requires live Edge API connectivity (/api/advisory).');
+      setError('Live advisory re-evaluation requires an online connection.');
       return;
     }
 
@@ -333,7 +370,7 @@ export function DonationPage() {
           });
           setActiveHandoverId(draft.handover_id);
           setHandoverStatus(draft.status);
-          setHandoverFeedback(`Advisory progress saved to D1 (${draft.handover_id})`);
+          setHandoverFeedback(`Advisory progress saved (${draft.handover_id})`);
         } catch {
           // Non-blocking: user can still save manually if draft save fails
         }
@@ -348,6 +385,9 @@ export function DonationPage() {
 
   const searchKey = searchParams.toString();
   useEffect(() => {
+    if (shouldOpenNgoOnEntry) {
+      setNgoPanelOpen(true);
+    }
     if (matchedHandover && activeHandoverId !== matchedHandover.handover_id && !hasUserEditedRef.current) {
       loadHandoverIntoWorkspace(matchedHandover);
       return;
@@ -458,10 +498,10 @@ export function DonationPage() {
     setHandoverDirty(false);
     setHandoverFeedback(
       saved.status === 'dispatched'
-        ? `Dispatched & recorded in D1 (${saved.handover_id})`
+        ? `Dispatched & saved (${saved.handover_id})`
         : saved.status === 'verified'
-          ? `Verified handover recorded in D1 (${saved.handover_id})`
-          : `Saved progress to D1 (${saved.handover_id})`
+          ? `Verified handover saved (${saved.handover_id})`
+          : `Saved progress (${saved.handover_id})`
     );
     return saved;
   };
@@ -515,7 +555,7 @@ export function DonationPage() {
 
   const handlePersistHandover = async (overrideStatus = undefined) => {
     if (!advisory || apiStatus !== 'online') {
-      setHandoverError('Saving checklist verification to Cloudflare D1 requires live API connectivity.');
+      setHandoverError('Saving checklist verification requires an online connection.');
       return;
     }
 
@@ -535,7 +575,7 @@ export function DonationPage() {
         );
       }
     } catch (err) {
-      setHandoverError(err.message || 'Unable to save donation checklist to D1.');
+      setHandoverError(err.message || 'Unable to save donation checklist.');
     } finally {
       setHandoverSaving(false);
     }
@@ -556,7 +596,7 @@ export function DonationPage() {
   };
 
   const fieldClass =
-    'min-h-[42px] w-full rounded-lg border border-white/15 bg-[#0C0F08] px-3.5 py-2 text-sm text-[#F4F6EF] transition-colors hover:border-white/28 focus:border-[#C6FA32]';
+    'min-h-[42px] w-full rounded-lg border border-white/15 bg-[#0C0F08] px-3.5 py-2 text-sm text-[#F4F6EF] placeholder:text-[#848D78] transition-colors hover:border-white/28 focus:border-[#C6FA32] focus:outline-none focus:ring-2 focus:ring-[#C6FA32]/20';
 
   const activeCategoryGuide = CATEGORY_STORAGE_GUIDELINES[scenario.food_category];
   const scenarioTemp = Number(scenario.storage_temperature);
@@ -634,8 +674,8 @@ export function DonationPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
       <OfflineBanner
-        contextLabel="Live advisory evaluation & D1 handover persistence require Edge API connectivity"
-        liveOnlyNote="Dynamic rule re-evaluation and saving checklists to Cloudflare D1 are unavailable offline; local review steps remain interactive."
+        contextLabel="Live advisory evaluation & handover saving are unavailable offline"
+        liveOnlyNote="Dynamic rule re-evaluation and saving checklists are unavailable offline; local review steps remain interactive."
       />
 
       <PageHeader
@@ -644,12 +684,12 @@ export function DonationPage() {
         accent="Advisory"
         description="Walk through batch profile, projected surplus, and cold-chain temperature to visualize rule-based donation readiness and on-site verification."
         rightSlot={
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
             {sourcePrediction && (
               <Link
                 to={`/predict${returnToPredictQuery}`}
                 state={{ prediction: sourcePrediction }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/10 px-4 py-2 font-tech text-xs text-[#C6FA32] transition-colors hover:bg-[#C6FA32]/18"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/10 px-3.5 py-1.5 font-tech text-xs whitespace-nowrap text-[#C6FA32] transition-colors hover:bg-[#C6FA32]/18"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Return to Prediction ({sourcePrediction.prediction_id})</span>
@@ -657,7 +697,7 @@ export function DonationPage() {
             )}
             <Link
               to={`/predict${returnToPredictQuery}`}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 font-tech text-xs text-[#E4E9DC] transition-colors hover:border-[#C6FA32]/50 hover:text-[#C6FA32]"
+              className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs whitespace-nowrap text-[#E4E9DC] transition-colors hover:border-[#C6FA32]/50 hover:text-[#C6FA32]"
             >
               <Sparkles className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
               <span>{sourcePrediction ? 'Model New Batch' : 'Run ML Predictor'}</span>
@@ -722,7 +762,7 @@ export function DonationPage() {
                           className={`flex min-h-[56px] items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left font-tech text-xs transition-colors ${
                             active
                               ? 'border-[#C6FA32] bg-[#C6FA32]/15 font-medium text-[#C6FA32]'
-                              : 'border-white/12 bg-[#0C0F08] text-[#B4BCA9] hover:border-white/30 hover:text-[#F4F6EF]'
+                              : 'border-white/12 bg-[#090D06]/45 text-[#B4BCA9] hover:border-white/30 hover:bg-[#141A0E] hover:text-[#F4F6EF]'
                           }`}
                         >
                           <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -750,7 +790,7 @@ export function DonationPage() {
                           className={`rounded-xl border px-3.5 py-3 text-left transition-colors ${
                             active
                               ? 'border-[#C6FA32] bg-[#C6FA32]/12 text-[#F4F6EF]'
-                              : 'border-white/12 bg-[#0C0F08] text-[#C8D0BE] hover:border-white/28'
+                              : 'border-white/12 bg-[#090D06]/45 text-[#C8D0BE] hover:border-white/28 hover:bg-[#141A0E]'
                           }`}
                         >
                           <div className={`text-sm font-medium ${active ? 'text-[#C6FA32]' : 'text-[#F4F6EF]'}`}>
@@ -987,7 +1027,7 @@ export function DonationPage() {
                 <div className="flex items-center gap-2">
                   <Database className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
                   <h2 className="font-tech text-xs uppercase tracking-wider text-[#F4F6EF]">
-                    Resume Saved D1 Handovers ({recentHandovers.length})
+                    Resume Saved Handovers ({recentHandovers.length})
                   </h2>
                 </div>
                 <span className="font-tech text-[11px] text-[#9CA590]">
@@ -1000,7 +1040,7 @@ export function DonationPage() {
                     key={h.handover_id}
                     type="button"
                     onClick={() => loadHandoverIntoWorkspace(h)}
-                    className="rounded-xl border border-white/[0.08] bg-[#0C0F08] p-3 text-left transition hover:border-[#C6FA32]/45"
+                    className="verdant-sub-surface p-3 text-left transition hover:border-[#C6FA32]/45"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-tech text-[11px] text-[#C6FA32]">{h.handover_id}</span>
@@ -1110,13 +1150,80 @@ export function DonationPage() {
                       />
                     </div>
 
-                    <div className="rounded-xl border border-white/[0.08] bg-[#0C0F08] px-4 py-3 text-[13px] text-[#D7DDD0]">
+                    <div className="verdant-sub-surface px-4 py-3 text-[13px] text-[#D7DDD0]">
                       <strong className="font-semibold text-[#F4F6EF]">Recipient Channel Suitability: </strong>
                       {advisory.suggested_channel}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C6FA32]/25 bg-[#C6FA32]/[0.07] px-4 py-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-tech text-[11px] uppercase tracking-wider text-[#C6FA32]">
+                            Next Step · Connect With Recipients
+                          </span>
+                          {recipientOrg.trim() && (
+                            <StatusPill status="limeOutline">Selected: {recipientOrg.trim()}</StatusPill>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-[12px] text-[#A3AC97]">
+                          {advisory.eligible_for_review
+                            ? 'Discover nearby food banks and NGOs, review a prefilled donation message, and initiate contact.'
+                            : 'Browse verified food rescue partners near your facility (resolve safety/threshold check before dispatch).'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onMouseEnter={() => { loadNgoDiscoverySection(); }}
+                        onFocus={() => { loadNgoDiscoverySection(); }}
+                        onClick={() => (ngoPanelOpen ? setNgoPanelOpen(false) : openAndScrollToNgoPanel())}
+                        aria-expanded={ngoPanelOpen}
+                        aria-controls="ngo-discovery-panel"
+                        className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition ${
+                          advisory.eligible_for_review
+                            ? 'bg-[#C6FA32] text-[#080A07] hover:bg-[#D4FC65]'
+                            : 'border border-[#C6FA32]/45 bg-[#C6FA32]/12 text-[#C6FA32] hover:bg-[#C6FA32]/22'
+                        }`}
+                      >
+                        {advisory.eligible_for_review ? (
+                          <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <MapPin className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        <span>
+                          {ngoPanelOpen
+                            ? 'Hide NGO Directory'
+                            : advisory.eligible_for_review
+                              ? 'Find NGOs to Donate'
+                              : 'Contact an NGO'}
+                        </span>
+                      </button>
                     </div>
                   </div>
                 </div>
               </SurfaceCard>
+
+              {ngoPanelOpen && (
+                <Suspense fallback={<LoadingState message="Loading local NGO & food bank finder..." />}>
+                  <NgoDiscoverySection
+                    isOpen={ngoPanelOpen}
+                    onClose={() => setNgoPanelOpen(false)}
+                    scenario={scenario}
+                    advisory={advisory}
+                    activeBusiness={activeBusiness}
+                    responsiblePerson={responsiblePerson}
+                    activeHandoverId={activeHandoverId}
+                    apiStatus={apiStatus}
+                    selectedRecipientOrg={recipientOrg}
+                    onSelectRecipient={handleSelectNgoRecipient}
+                    onJumpToChecklist={() =>
+                      checklistSectionRef.current?.scrollIntoView({
+                        behavior: prefersReduced ? 'auto' : 'smooth',
+                        block: 'start',
+                      })
+                    }
+                  />
+                </Suspense>
+              )}
 
               {/* Explicit 3-Layer Trust Cards */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -1181,7 +1288,7 @@ export function DonationPage() {
               </div>
 
               {/* Checklist + Historical Context */}
-              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+              <div ref={checklistSectionRef} className="grid grid-cols-1 items-start gap-6 scroll-mt-24 lg:grid-cols-12">
                 <SurfaceCard className="p-6 lg:col-span-7">
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] pb-4">
                     <div>
@@ -1197,7 +1304,7 @@ export function DonationPage() {
                         )}
                       </div>
                       <p className="mt-1 text-[13px] text-[#9CA590]">
-                        Record on-site physical verification, reviewer, recipient partner, and persist directly to Cloudflare D1.
+                        Record on-site physical verification, reviewer, and recipient partner, then save your checklist.
                       </p>
                     </div>
                     <StatusPill status={allVerified ? 'lime' : 'neutral'}>
@@ -1219,14 +1326,25 @@ export function DonationPage() {
                           setHandoverDirty(true);
                           setHandoverFeedback('');
                         }}
-                        placeholder="e.g. Shift Lead / Kitchen Manager"
+                        placeholder="Shift Lead / Kitchen Manager"
                         className={fieldClass}
                       />
                     </div>
                     <div>
-                      <label htmlFor="recipient-org" className="mb-1.5 block text-[13px] font-medium text-[#E4E9DC]">
-                        Recipient Organization
-                      </label>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <label htmlFor="recipient-org" className="block text-[13px] font-medium text-[#E4E9DC]">
+                          Recipient Organization
+                        </label>
+                        <button
+                          type="button"
+                          onMouseEnter={() => { loadNgoDiscoverySection(); }}
+                          onFocus={() => { loadNgoDiscoverySection(); }}
+                          onClick={openAndScrollToNgoPanel}
+                          className="font-tech text-[11px] text-[#C6FA32] hover:underline"
+                        >
+                          Find NGO →
+                        </button>
+                      </div>
                       <input
                         id="recipient-org"
                         type="text"
@@ -1236,7 +1354,7 @@ export function DonationPage() {
                           setHandoverDirty(true);
                           setHandoverFeedback('');
                         }}
-                        placeholder="e.g. City Food Rescue / Local Pantry"
+                        placeholder="City Food Rescue / NGO Partner"
                         className={fieldClass}
                       />
                     </div>
@@ -1256,7 +1374,7 @@ export function DonationPage() {
                           setHandoverDirty(true);
                           setHandoverFeedback('');
                         }}
-                        placeholder="Pickup window, insulated crate ID, allergen tag..."
+                        placeholder="Pickup window & crate ID"
                         className={fieldClass}
                       />
                     </div>
@@ -1274,7 +1392,7 @@ export function DonationPage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-white/[0.08] bg-[#0C0F08] px-3.5 py-3">
+                  <div className="verdant-sub-surface mt-4 flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-3">
                     <div className="flex flex-wrap items-center gap-2 font-tech text-xs">
                       <Database className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
                       {handoverFeedback ? (
@@ -1283,10 +1401,10 @@ export function DonationPage() {
                         <span className={handoverDirty ? 'text-[#F2CB57]' : 'text-[#B4BCA9]'}>
                           {handoverDirty
                             ? `Unsaved changes to ${activeHandoverId}`
-                            : `Synced with D1 · ${activeHandoverId}`}
+                            : `Synced · ${activeHandoverId}`}
                         </span>
                       ) : (
-                        <span className="text-[#9CA590]">Not saved to D1 yet</span>
+                        <span className="text-[#9CA590]">Not saved yet</span>
                       )}
                     </div>
 
@@ -1302,7 +1420,7 @@ export function DonationPage() {
                         ) : (
                           <Save className="h-3.5 w-3.5" aria-hidden="true" />
                         )}
-                        <span>{activeHandoverId ? 'Update D1 Record' : 'Save Verification to D1'}</span>
+                        <span>{activeHandoverId ? 'Update Record' : 'Save Verification'}</span>
                       </button>
                       {(allVerified || activeHandoverId) && handoverStatus !== 'dispatched' && (
                         <button
@@ -1348,7 +1466,7 @@ export function DonationPage() {
                         <li key={item.step} className="py-4 first:pt-0 last:pb-0">
                           <div
                             className={`rounded-xl border p-3.5 transition-colors ${
-                              st.verified ? 'border-[#C6FA32]/35 bg-[#141A0D]' : 'border-white/[0.07] bg-[#0C0F08]'
+                              st.verified ? 'border-[#C6FA32]/35 bg-[#C6FA32]/[0.07]' : 'border-white/[0.08] bg-[#090D06]/45'
                             }`}
                           >
                             <div className="flex items-start justify-between gap-3">
@@ -1442,7 +1560,7 @@ export function DonationPage() {
                     <SurfaceCard className="p-5">
                       <div className="mb-3 flex items-center justify-between gap-2">
                         <h3 className="font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
-                          Saved D1 Handovers ({recentHandovers.length})
+                          Saved Handovers ({recentHandovers.length})
                         </h3>
                         <Link to="/dashboard" className="font-tech text-[11px] text-[#9CA590] hover:text-[#C6FA32]">
                           Dashboard →
@@ -1457,7 +1575,7 @@ export function DonationPage() {
                               className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 text-xs ${
                                 isCurrent
                                   ? 'border-[#C6FA32]/45 bg-[#151B0E]'
-                                  : 'border-white/[0.07] bg-[#0C0F08]'
+                                  : 'border-white/[0.08] bg-[#090D06]/45'
                               }`}
                             >
                               <button

@@ -26,10 +26,10 @@ export function SignupStepper({ step, onSelectStep }) {
           >
             {step > 1 ? <Check className="h-2.5 w-2.5" aria-hidden="true" /> : '01'}
           </span>
-          <span>01 Account</span>
+          <span>Account</span>
         </button>
 
-        <ArrowRight className="h-3.5 w-3.5 text-[#69725F]" aria-hidden="true" />
+        <ArrowRight className="h-3.5 w-3.5 text-[#848D78]" aria-hidden="true" />
 
         <div
           aria-current={step === 2 ? 'step' : undefined}
@@ -46,7 +46,7 @@ export function SignupStepper({ step, onSelectStep }) {
           >
             02
           </span>
-          <span>02 Workspace</span>
+          <span>Workspace</span>
         </div>
       </div>
 

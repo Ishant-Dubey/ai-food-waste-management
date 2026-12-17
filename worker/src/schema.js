@@ -4,10 +4,32 @@ const CREATE_STATEMENTS = [
     email TEXT NOT NULL UNIQUE,
     full_name TEXT NOT NULL,
     password_hash TEXT NOT NULL,
+    google_sub TEXT,
+    avatar_url TEXT NOT NULL DEFAULT '',
+    auth_provider TEXT NOT NULL DEFAULT 'password',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_users_email ON users (email)`,
+  `CREATE TABLE IF NOT EXISTS oauth_states (
+    state_hash TEXT PRIMARY KEY,
+    code_verifier TEXT NOT NULL,
+    nonce TEXT NOT NULL,
+    frontend_origin TEXT NOT NULL,
+    redirect_path TEXT NOT NULL DEFAULT '/dashboard',
+    auth_mode TEXT NOT NULL DEFAULT 'login',
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_oauth_states_expires ON oauth_states (expires_at)`,
+  `CREATE TABLE IF NOT EXISTS oauth_tickets (
+    ticket_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    is_new_user INTEGER NOT NULL DEFAULT 0,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_oauth_tickets_expires ON oauth_tickets (expires_at)`,
   `CREATE TABLE IF NOT EXISTS businesses (
     business_id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -126,9 +148,29 @@ const CREATE_STATEMENTS = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_donation_handovers_created ON donation_handovers (created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_donation_handovers_status ON donation_handovers (status, updated_at DESC)`,
+  `CREATE TABLE IF NOT EXISTS ngo_contact_logs (
+    contact_id TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    business_id TEXT NOT NULL,
+    created_by_user_id TEXT NOT NULL,
+    handover_id TEXT,
+    ngo_id TEXT NOT NULL,
+    ngo_name TEXT NOT NULL,
+    ngo_source TEXT NOT NULL DEFAULT '',
+    contact_channel TEXT NOT NULL,
+    food_category TEXT NOT NULL DEFAULT '',
+    quantity_kg REAL,
+    pickup_location TEXT NOT NULL DEFAULT '',
+    message_text TEXT NOT NULL DEFAULT '',
+    consent_confirmed INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_ngo_contact_logs_business ON ngo_contact_logs (business_id, created_at DESC)`,
 ];
 
 const COLUMN_PATCHES = [
+  ['users', 'google_sub', `ALTER TABLE users ADD COLUMN google_sub TEXT`],
+  ['users', 'avatar_url', `ALTER TABLE users ADD COLUMN avatar_url TEXT NOT NULL DEFAULT ''`],
+  ['users', 'auth_provider', `ALTER TABLE users ADD COLUMN auth_provider TEXT NOT NULL DEFAULT 'password'`],
   ['inventory_logs', 'business_id', `ALTER TABLE inventory_logs ADD COLUMN business_id TEXT NOT NULL DEFAULT ''`],
   ['inventory_logs', 'created_by_user_id', `ALTER TABLE inventory_logs ADD COLUMN created_by_user_id TEXT NOT NULL DEFAULT ''`],
   ['inventory_logs', 'updated_by_user_id', `ALTER TABLE inventory_logs ADD COLUMN updated_by_user_id TEXT NOT NULL DEFAULT ''`],
@@ -143,6 +185,7 @@ const COLUMN_PATCHES = [
 ];
 
 const POST_ALTER_INDEXES = [
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users (google_sub) WHERE google_sub IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS idx_inventory_logs_business ON inventory_logs (business_id, date DESC, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_predictions_business ON predictions (business_id, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_donation_handovers_business ON donation_handovers (business_id, updated_at DESC)`,
@@ -151,7 +194,7 @@ const POST_ALTER_INDEXES = [
 let schemaInitPromise = null;
 
 async function ensureColumnsExist(db) {
-  for (const table of ['inventory_logs', 'predictions', 'donation_handovers']) {
+  for (const table of ['users', 'inventory_logs', 'predictions', 'donation_handovers']) {
     const info = await db.prepare(`PRAGMA table_info(${table})`).all();
     const existing = new Set((info.results || []).map((c) => c.name));
     const missingStmts = COLUMN_PATCHES.filter(([t, col]) => t === table && !existing.has(col)).map(([, , sql]) =>

@@ -26,17 +26,26 @@ import {
 import {
   createHandoverForBusiness,
   createInventoryLogForBusiness,
+  createNgoContactLogForBusiness,
   deleteHandoverForUser,
   deleteInventoryLogForUser,
   deletePredictionForUser,
   listHandoversForBusinesses,
   listLiveInventoryForBusinesses,
+  listNgoContactLogsForBusinesses,
   listPredictionsForBusinesses,
   queryLiveDashboardMetrics,
   savePredictionForBusiness,
   updateHandoverForUser,
   updateInventoryLogForUser,
 } from './db.js';
+import {
+  exchangeGoogleOAuthTicket,
+  handleGoogleOAuthCallback,
+  isGoogleOAuthConfigured,
+  startGoogleOAuth,
+} from './googleOAuth.js';
+import { discoverNgos, getNgoProviderCapabilities } from './ngos.js';
 import { ensureSchema } from './schema.js';
 
 function buildCorsHeaders(request) {
@@ -190,6 +199,32 @@ export default {
       );
     }
 
+    if (request.method === 'GET' && pathname === '/api/auth/providers') {
+      return jsonResponse(request, {
+        google: { enabled: isGoogleOAuthConfigured(env) },
+        password: { enabled: true },
+      });
+    }
+
+    if (request.method === 'GET' && pathname === '/api/auth/google/start') {
+      return startGoogleOAuth(request, env);
+    }
+
+    if (request.method === 'GET' && pathname === '/api/auth/google/callback') {
+      return handleGoogleOAuthCallback(request, env);
+    }
+
+    if (request.method === 'POST' && pathname === '/api/auth/google/exchange') {
+      if (!env.DB) return jsonResponse(request, { detail: 'Cloudflare D1 binding (DB) is not configured.' }, 503);
+      const body = await readJsonBody(request);
+      if (!body) return jsonResponse(request, { detail: 'Invalid JSON request body.' }, 400);
+      const res = await exchangeGoogleOAuthTicket(env.DB, body.ticket);
+      if (res.error) return jsonResponse(request, { detail: res.error }, res.status);
+      return jsonResponse(request, res.data, res.status, {
+        'Set-Cookie': buildSessionCookieHeader(res.data.session_token, request),
+      });
+    }
+
     if (request.method === 'GET' && pathname === '/api/auth/me') {
       const authCheck = await requireAuth(request, env);
       if (authCheck.errorResponse) return authCheck.errorResponse;
@@ -232,6 +267,7 @@ export default {
         vector_store: 'Cloudflare Vectorize',
         chat_available: Boolean(env.GROQ_API_KEY) && Boolean(env.VECTORIZE) && Boolean(env.AI),
         chat_chunks: chatChunks,
+        google_auth_enabled: isGoogleOAuthConfigured(env),
       });
     }
 
@@ -584,6 +620,57 @@ export default {
         if (res.error) return jsonResponse(request, { detail: res.error }, res.status);
         return jsonResponse(request, res.data, res.status);
       }
+    }
+
+    // -------------------------------------------------------------------------
+    // Protected NGO Discovery & Donation Outreach Log Routes
+    // -------------------------------------------------------------------------
+    if (request.method === 'GET' && pathname === '/api/ngos/providers') {
+      const authCheck = await requireAuth(request, env);
+      if (authCheck.errorResponse) return authCheck.errorResponse;
+      return jsonResponse(request, getNgoProviderCapabilities(env));
+    }
+
+    if (request.method === 'GET' && pathname === '/api/ngos/discover') {
+      const authCheck = await requireAuth(request, env);
+      if (authCheck.errorResponse) return authCheck.errorResponse;
+
+      const res = await discoverNgos({
+        location: searchParams.get('location') || '',
+        lat: searchParams.get('lat'),
+        lon: searchParams.get('lon'),
+        radiusKm: searchParams.get('radius_km') || 25,
+        query: searchParams.get('query') || '',
+        foodCategory: searchParams.get('food_category') || 'All',
+        env,
+      });
+      if (res.error) return jsonResponse(request, { detail: res.error }, res.status || 422);
+      return jsonResponse(request, res.data, 200);
+    }
+
+    if (request.method === 'GET' && pathname === '/api/ngos/contact-logs') {
+      const authCheck = await requireAuth(request, env);
+      if (authCheck.errorResponse) return authCheck.errorResponse;
+      const scope = resolveAuthorizedBusinessScope(authCheck.auth, searchParams.get('business_id') || null);
+      if (scope.error) return jsonResponse(request, { detail: scope.error }, scope.status);
+
+      const limit = Math.min(100, Math.max(1, Number(searchParams.get('limit') || 30)));
+      const logs = await listNgoContactLogsForBusinesses(env.DB, scope.businessIds, limit);
+      return jsonResponse(request, { logs });
+    }
+
+    if (request.method === 'POST' && pathname === '/api/ngos/contact-logs') {
+      const authCheck = await requireAuth(request, env);
+      if (authCheck.errorResponse) return authCheck.errorResponse;
+      const body = await readJsonBody(request);
+      if (!body) return jsonResponse(request, { detail: 'Invalid JSON request body.' }, 400);
+
+      const bizCheck = resolveWriteBusinessId(authCheck.auth, body.business_id);
+      if (bizCheck.error) return jsonResponse(request, { detail: bizCheck.error }, bizCheck.status);
+
+      const res = await createNgoContactLogForBusiness(env.DB, authCheck.auth, bizCheck.businessId, body);
+      if (res.error) return jsonResponse(request, { detail: res.error }, res.status);
+      return jsonResponse(request, res.data, res.status);
     }
 
     return jsonResponse(request, { detail: `Route not found: ${request.method} ${pathname}` }, 404);

@@ -46,7 +46,7 @@ export function DestinationPreview({ destination, selectedFacilityType, workspac
                   className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 font-tech text-[11px] transition-colors ${
                     isHighlighted
                       ? 'border-[#C6FA32]/50 bg-[#C6FA32]/12 text-[#C6FA32]'
-                      : 'border-white/[0.07] bg-[#0B0E08]/80 text-[#9CA590]'
+                      : 'border-white/[0.08] bg-[#090D06]/45 text-[#9CA590]'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -56,7 +56,7 @@ export function DestinationPreview({ destination, selectedFacilityType, workspac
             })}
           </div>
 
-          <div className="rounded-xl border border-white/[0.08] bg-[#0B0E08]/90 p-3">
+          <div className="verdant-sub-surface p-3">
             <div className="flex items-center justify-between font-tech text-[10.5px]">
               <span className="inline-flex items-center gap-1.5 text-[#D7DDD0]">
                 <ThermometerSnowflake className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
@@ -80,11 +80,11 @@ export function DestinationPreview({ destination, selectedFacilityType, workspac
             {[
               { step: '01', label: 'Thermal & shelf-life window check', badge: 'Rule-gated' },
               { step: '02', label: 'On-site visual & seal verification', badge: 'Human check' },
-              { step: '03', label: 'Partner handoff & D1 audit record', badge: 'SDG 12.3' },
+              { step: '03', label: 'Partner handoff & audit record', badge: 'SDG 12.3' },
             ].map((row) => (
               <div
                 key={row.step}
-                className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.07] bg-[#0B0E08]/85 px-3 py-2"
+                className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-[#090D06]/45 px-3 py-2"
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="font-tech text-[10px] text-[#C6FA32]">{row.step}</span>
@@ -97,7 +97,7 @@ export function DestinationPreview({ destination, selectedFacilityType, workspac
             ))}
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#0B0E08]/90 px-3.5 py-2.5 font-tech text-[11px]">
+          <div className="verdant-sub-surface flex items-center justify-between px-3.5 py-2.5 font-tech text-[11px]">
             <span className="text-[#9CA590]">2025 High-Tier Donation Benchmark</span>
             <span className="font-semibold text-[#C6FA32] tabular-nums">48.0%</span>
           </div>
@@ -119,7 +119,7 @@ export function DestinationPreview({ destination, selectedFacilityType, workspac
                 className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 ${
                   item.active
                     ? 'border-[#C6FA32]/40 bg-[#C6FA32]/10'
-                    : 'border-white/[0.07] bg-[#0B0E08]/85'
+                    : 'border-white/[0.08] bg-[#090D06]/45'
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2">
@@ -139,7 +139,7 @@ export function DestinationPreview({ destination, selectedFacilityType, workspac
             ))}
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#0B0E08]/90 px-3.5 py-2.5 font-tech text-[11px]">
+          <div className="verdant-sub-surface flex items-center justify-between px-3.5 py-2.5 font-tech text-[11px]">
             <span className="text-[#9CA590]">Team Invite Format</span>
             <span className="tracking-wider text-[#C6FA32]">VRD-XXXX-XXXX</span>
           </div>
@@ -149,21 +149,21 @@ export function DestinationPreview({ destination, selectedFacilityType, workspac
       {path === '/dashboard' && (
         <div className="space-y-3.5">
           <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-xl border border-white/[0.07] bg-[#0B0E08]/85 p-2.5">
+            <div className="verdant-sub-surface p-2.5">
               <div className="font-tech text-[9.5px] uppercase tracking-wider text-[#8C9580]">2025 Total</div>
               <div className="mt-1 font-sans text-base font-semibold text-[#F4F6EF] tabular-nums">46,179 kg</div>
             </div>
-            <div className="rounded-xl border border-white/[0.07] bg-[#0B0E08]/85 p-2.5">
+            <div className="verdant-sub-surface p-2.5">
               <div className="font-tech text-[9.5px] uppercase tracking-wider text-[#8C9580]">Waste Rate</div>
               <div className="mt-1 font-sans text-base font-semibold text-[#C6FA32] tabular-nums">4.88%</div>
             </div>
-            <div className="rounded-xl border border-white/[0.07] bg-[#0B0E08]/85 p-2.5">
+            <div className="verdant-sub-surface p-2.5">
               <div className="font-tech text-[9.5px] uppercase tracking-wider text-[#8C9580]">Donations</div>
               <div className="mt-1 font-sans text-base font-semibold text-[#F4F6EF] tabular-nums">1,056</div>
             </div>
           </div>
 
-          <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#0B0E08]/90 p-3">
+          <div className="verdant-sub-surface space-y-2 p-3">
             <div className="flex items-center justify-between font-tech text-[10px] uppercase tracking-wider text-[#8C9580]">
               <span>2025 Category Waste Share</span>
               <span>8,000 rows</span>
@@ -189,7 +189,7 @@ export function DestinationPreview({ destination, selectedFacilityType, workspac
       <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 font-tech text-[10.5px] text-[#8C9580]">
         <span className="inline-flex items-center gap-1.5">
           <ShieldCheck className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
-          <span>Tenant-isolated D1 workspace</span>
+          <span>Private business workspace</span>
         </span>
         <span className="inline-flex items-center gap-1 text-[#9CA590]">
           <CheckCircle2 className="h-3 w-3 text-[#C6FA32]" aria-hidden="true" />

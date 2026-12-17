@@ -36,7 +36,7 @@ export const AuthInput = forwardRef(function AuthInput(
           disabled={disabled}
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={describedBy}
-          className={`h-[50px] w-full rounded-[11px] border bg-[#0C0F08] px-3.5 font-sans text-[14px] text-[#F4F6EF] placeholder:text-[#69725F] transition-colors duration-150 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-55 ${
+          className={`h-[50px] w-full rounded-[11px] border bg-[#0C0F08] px-3.5 font-sans text-[14px] text-[#F4F6EF] placeholder:text-[#848D78] transition-colors duration-150 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-55 ${
             rightAdornment ? 'pr-12' : ''
           } ${
             error

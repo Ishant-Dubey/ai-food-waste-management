@@ -9,7 +9,7 @@ This document tracks every command, configuration change, repeat deployment step
 - **Frontend (unchanged):** `web/` hosted on **Vercel** (`https://verdant-waste.vercel.app`, static React + Vite SPA).
 - **Backend API (target):** New `worker/` project hosted on **Cloudflare Workers** (JavaScript/TypeScript edge runtime).
 - **ML Inference (`/api/predict`):** Trained SVR weights (`models/*.pkl`) exported once to JSON and evaluated in JavaScript inside the Worker.
-- **Operational Database (Cloudflare D1):** Bound as `DB` (`verdant-waste-db`, schemas in `worker/migrations/0001_init.sql` & `0002_auth_businesses.sql`) storing `users`, `sessions`, `businesses`, `business_users`, and tenant-scoped `inventory_logs`, `predictions`, and `donation_handovers` alongside the read-only 8,000-record 2025 historical baseline.
+- **Operational Database (Cloudflare D1):** Bound as `DB` (`verdant-waste-db`, schemas in `worker/migrations/0001_init.sql`, `0002_auth_businesses.sql`, `0003_ngo_contacts.sql`, & `0004_google_oauth.sql`) storing `users`, `sessions`, `oauth_states`, `oauth_tickets`, `businesses`, `business_users`, and tenant-scoped `inventory_logs`, `predictions`, `donation_handovers`, and `ngo_contact_logs` alongside the read-only 8,000-record 2025 historical baseline.
 - **Knowledge Base RAG (`/api/chat`):** PDFs (`data/knowledges_base/`) chunked once and stored in **Cloudflare Vectorize**, embedded via **Workers AI** (`@cf/baai/bge-small-en-v1.5`), and answered via **Groq** (`GROQ_API_KEY` stored as a Cloudflare Worker secret).
 - **Original Python Backend (preserved):** `backend/` remains untouched in Git so local Python development and rollback remain possible at any time.
 
@@ -58,6 +58,7 @@ This document tracks every command, configuration change, repeat deployment step
 - Protected frontend operational routes (`/dashboard`, `/predict`, `/donations`, `/business`) via `ProtectedRoute`, added `/login`, `/signup`, and `/business` workspaces, and connected Dashboard/Advisory/Predictor to business-scoped live D1 persistence.
 - Created temporary indexing helpers (`worker/scripts/extract_chunks.py`, `worker/scripts/embed_helper.js`, `worker/scripts/wrangler.embed.jsonc`, `worker/scripts/build_ndjson.mjs`) and removed temporary intermediate files (`chunks.json`, `embeddings.ndjson`, `tail77.ndjson`) after upload.
 - Created `worker/.dev.vars` (gitignored) with `GROQ_API_KEY` from `.env` and uploaded it to Cloudflare as an encrypted Worker secret (`verdant-food-waste-api`).
+- Added Google OAuth 2.0 PKCE + OIDC verification (`worker/src/googleOAuth.js`, `worker/migrations/0004_google_oauth.sql`, `/api/auth/providers`, `/api/auth/google/start`, `/api/auth/google/callback`, `/api/auth/google/exchange`) with automatic starter workspace creation for first-time Google users and account linking on verified matching emails, plus `GoogleAuthButton` on `/login` and `/signup`.
 
 ---
 
@@ -103,6 +104,18 @@ This document tracks every command, configuration change, repeat deployment step
      ```powershell
      cd worker; npx wrangler secret put GROQ_API_KEY
      ```
+   - **Enable Google Sign-In (OAuth 2.0):**
+     1. In **Google Cloud Console → APIs & Services → Credentials**, create an **OAuth client ID** (**Web application**) and add these **Authorized redirect URIs**:
+        - Local dev: `http://127.0.0.1:8787/api/auth/google/callback`
+        - Production: `https://verdant-food-waste-api.verdant-ai.workers.dev/api/auth/google/callback`
+     2. Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to `worker/.dev.vars` for local dev (`npm run dev:local`) and upload them to Cloudflare production:
+        ```powershell
+        cd worker
+        npx wrangler secret put GOOGLE_CLIENT_ID
+        npx wrangler secret put GOOGLE_CLIENT_SECRET
+        ```
+     3. Apply migration `0004_google_oauth.sql` (`npm run db:migrate:local` locally, `npm run db:migrate:remote` in production) **before** deploying (`npx wrangler deploy`), since `ensureSchema(db)` also auto-patches missing columns on first request.
+     4. Optional: if deploying the frontend to an additional domain or preview origin, set `ALLOWED_FRONTEND_ORIGINS` (comma-separated origins) in `worker/wrangler.jsonc`.
 
 4. **Connect / update the Vercel frontend (`https://verdant-waste.vercel.app`):**
    - In **Vercel Dashboard → Project Settings → Environment Variables**, set `VITE_API_URL` = `https://verdant-food-waste-api.verdant-ai.workers.dev` (no trailing slash).

@@ -1,6 +1,6 @@
-import { ArrowUpRight, BookOpen, Cpu, Database, FileText, Sparkles } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Database, FileText, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useAppState } from '../context/AppContext';
+import { useChatState, useStatusState } from '../context/AppContext';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { PageHeader } from '../components/PageHeader';
 import { StatusPill } from '../components/StatusPill';
@@ -12,36 +12,31 @@ import {
 } from '../components/chat/ChatInterface';
 
 export function ChatPage() {
-  const { apiStatus, chatStatus, chatTopK, setChatTopK, chatLoading, sendChatMessage } = useAppState();
-
-  const indexedChunks = chatStatus?.vector_store_chunks ?? 1077;
-  const activeModel = chatStatus?.model ?? 'qwen/qwen3.8-27b';
-  const embedModel = chatStatus?.embedding_model ?? '@cf/baai/bge-small-en-v1.5';
-  const vectorStoreName =
-    chatStatus?.vector_store ?? (embedModel.includes('MiniLM') ? 'ChromaDB' : 'Cloudflare Vectorize');
+  const { apiStatus } = useStatusState();
+  const { chatLoading, sendChatMessage } = useChatState();
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <OfflineBanner
-        contextLabel="RAG Chatbot requires live Worker + Groq API connectivity"
-        liveOnlyNote="Knowledge base retrieval and Qwen 3.8 answers require the live backend (/api/chat) and GROQ_API_KEY."
+        contextLabel="Food Safety Assistant is unavailable offline"
+        liveOnlyNote="Answering questions from the food safety guides requires an active online connection."
       />
 
       <PageHeader
-        eyebrow="RAG Knowledge Copilot"
+        eyebrow="Food Safety & Waste Copilot"
         title="Food Safety & Waste"
         accent="Assistant"
-        description={`Query the indexed food waste, FSSAI surplus handling, and WHO food safety PDF knowledge base using semantic ${vectorStoreName} retrieval and Groq-hosted Qwen inference.`}
+        description="Ask questions grounded in FSSAI surplus handling, WHO food safety manuals, and UNEP food waste guides."
         rightSlot={
           <div className="flex flex-wrap items-center gap-2.5">
             <StatusPill status={apiStatus === 'online' ? 'limeOutline' : 'amber'}>
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  apiStatus === 'online' ? 'bg-[#C6FA32]' : 'bg-[#E8B931]'
+                  apiStatus === 'online' ? 'verdant-live-dot bg-[#C6FA32] text-[#C6FA32]' : 'bg-[#E8B931]'
                 }`}
                 aria-hidden="true"
               />
-              {apiStatus === 'online' ? 'RAG Pipeline Live' : 'Backend Offline'}
+              {apiStatus === 'online' ? 'Assistant Online' : 'Offline'}
             </StatusPill>
             <Link
               to="/predict"
@@ -65,23 +60,7 @@ export function ChatPage() {
                   Interactive Knowledge Thread
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                <label htmlFor="top-k-select" className="font-tech text-[11px] text-[#9CA590]">
-                  Top-K chunks
-                </label>
-                <select
-                  id="top-k-select"
-                  value={chatTopK}
-                  onChange={(e) => setChatTopK(Number(e.target.value))}
-                  className="rounded-lg border border-white/12 bg-[#0C0F08] px-2.5 py-1 font-tech text-[11px] text-[#C6FA32] focus:border-[#C6FA32]/50 focus:outline-none"
-                >
-                  {[3, 5, 8].map((k) => (
-                    <option key={k} value={k}>
-                      {k}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <span className="font-tech text-[11px] text-[#9CA590]">Source-cited answers</span>
             </div>
 
             <div className="flex flex-1 flex-col">
@@ -90,69 +69,40 @@ export function ChatPage() {
           </SurfaceCard>
         </div>
 
-        {/* Right telemetry & indexed sources */}
-        <div className="space-y-5 lg:col-span-4">
-          <SurfaceCard variant="accent" className="p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-tech text-[11px] uppercase tracking-[0.12em] text-[#C6FA32]">
-                <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
-                RAG Configuration
-              </span>
-              <StatusPill status={chatStatus?.embedding_loaded ? 'lime' : 'neutral'}>
-                {chatStatus?.embedding_loaded ? 'Model Warm' : chatStatus?.warming_up ? 'Warming' : 'Lazy Ready'}
-              </StatusPill>
-            </div>
-
-            <div className="verdant-sub-surface mt-4 space-y-2.5 p-3.5 font-tech text-[12px]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#9CA590]">Groq LLM</span>
-                <span className="text-[#F4F6EF]">{activeModel}</span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#9CA590]">Embeddings</span>
-                <span className="text-[#F4F6EF]">{embedModel}</span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#9CA590]">Vector Store</span>
-                <span className="tabular-nums text-[#C6FA32]">
-                  {vectorStoreName} · {indexedChunks.toLocaleString('en-US')} chunks
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#9CA590]">Chunking</span>
-                <span className="tabular-nums text-[#D7DDD0]">1000 chars / 200 overlap</span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#9CA590]">Temperature</span>
-                <span className="tabular-nums text-[#D7DDD0]">0.7 · Top-{chatTopK}</span>
-              </div>
-            </div>
-          </SurfaceCard>
-
+        {/* Right indexed sources & quick questions */}
+        <div className="space-y-5 lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
           <SurfaceCard variant="primary" className="p-5">
             <div className="flex items-center gap-2 font-tech text-[11px] uppercase tracking-[0.12em] text-[#9CA590]">
               <Database className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
-              <span>Indexed Knowledge Base ({KNOWLEDGE_BASE_DOCS.length} PDFs)</span>
+              <span>Reference Documents ({KNOWLEDGE_BASE_DOCS.length} Guides)</span>
             </div>
 
             <ul className="mt-3.5 space-y-2.5">
-              {KNOWLEDGE_BASE_DOCS.map((doc) => (
-                <li
-                  key={doc.filename}
-                  className="rounded-xl border border-white/[0.07] bg-[#0C0F08] p-3 transition hover:border-white/15"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C6FA32]" aria-hidden="true" />
-                    <div className="min-w-0">
-                      <div className="text-[12.5px] font-medium text-[#F4F6EF]">{doc.title}</div>
-                      <div className="mt-0.5 text-[11.5px] text-[#9CA590]">{doc.topic}</div>
-                      <div className="mt-1 truncate font-tech text-[10px] text-[#69725F]" title={doc.filename}>
-                        {doc.filename}
+              {KNOWLEDGE_BASE_DOCS.map((doc) => {
+                const orgBadge = doc.title.split(' ')[0];
+                return (
+                  <li
+                    key={doc.filename}
+                    className="verdant-sub-surface p-3 transition hover:border-white/15"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C6FA32]" aria-hidden="true" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="text-[12.5px] font-medium text-[#F4F6EF]">{doc.title}</div>
+                          <span className="shrink-0 rounded-full border border-[#C6FA32]/25 bg-[#C6FA32]/[0.08] px-2 py-0.5 font-tech text-[9.5px] uppercase text-[#C6FA32]">
+                            {orgBadge}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-[11.5px] text-[#9CA590]">{doc.topic}</div>
+                        <div className="mt-1 truncate font-tech text-[10px] text-[#848D78]" title={doc.filename}>
+                          {doc.filename}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           </SurfaceCard>
 
@@ -168,7 +118,7 @@ export function ChatPage() {
                   type="button"
                   disabled={chatLoading}
                   onClick={() => sendChatMessage(q)}
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#0C0F08] px-3 py-2 text-left text-[12px] leading-snug text-[#D7DDD0] transition hover:border-[#C6FA32]/40 hover:text-[#C6FA32] disabled:opacity-50"
+                  className="w-full rounded-xl border border-white/[0.08] bg-[#090D06]/45 px-3 py-2 text-left text-[12px] leading-snug text-[#D7DDD0] transition hover:border-[#C6FA32]/40 hover:bg-[#141A0E] hover:text-[#C6FA32] disabled:opacity-50"
                 >
                   {q}
                 </button>

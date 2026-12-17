@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check, Loader2 } from 'lucide-react';
-import { useAppState } from '../context/AppContext';
+import { useAuthState, useDataState, useStatusState } from '../context/AppContext';
+import { buildGoogleAuthStartUrl } from '../lib/api';
 import { EASE_EDITORIAL } from '../lib/motion';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { AuthInput } from '../components/auth/AuthInput';
 import { PasswordField } from '../components/auth/PasswordField';
 import { AuthStatusBanner } from '../components/auth/AuthStatusBanner';
+import { GoogleAuthButton, AuthMethodDivider } from '../components/auth/GoogleAuthButton';
 import { SignupStepper } from '../components/auth/SignupStepper';
 import { BusinessAssociation } from '../components/auth/BusinessAssociation';
 import {
@@ -29,7 +31,7 @@ function AuthPrimaryButton({
     <button
       type="submit"
       disabled={disabled}
-      className="group inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#C6FA32] px-6 text-[14px] font-bold text-[#080A07] transition-all duration-150 hover:scale-[1.01] hover:bg-[#D4FC65] active:scale-[0.985] disabled:pointer-events-none disabled:opacity-55"
+      className="group inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#C6FA32] px-6 text-[14px] font-bold text-[#080A07] transition-[transform,background-color,opacity] duration-150 hover:scale-[1.01] hover:bg-[#D4FC65] active:scale-[0.985] disabled:pointer-events-none disabled:opacity-55"
     >
       {success ? (
         <>
@@ -76,7 +78,9 @@ export function AuthPage({ defaultMode = 'login' }) {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const prefersReduced = useReducedMotion();
-  const { authStatus, apiStatus, loadingDashboard, refreshAll, login, signup } = useAppState();
+  const { authStatus, googleAuthEnabled, login, loginWithGoogleTicket, signup } = useAuthState();
+  const { refreshAll } = useDataState();
+  const { apiStatus, loadingDashboard } = useStatusState();
 
   const initialMode = location.pathname === '/signup' ? 'signup' : defaultMode;
   const [mode, setMode] = useState(initialMode);
@@ -94,24 +98,66 @@ export function AuthPage({ defaultMode = 'login' }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [googleRedirecting, setGoogleRedirecting] = useState(false);
+  const [googleTicketLoading, setGoogleTicketLoading] = useState(false);
   const [authSuccess, setAuthSuccess] = useState(false);
 
   const redirectTimerRef = useRef(null);
   const completingAuthRef = useRef(false);
 
   const rawRedirect = searchParams.get('redirect');
+  const googleTicket = searchParams.get('google_ticket');
+  const oauthError = searchParams.get('oauth_error');
   const hasExplicitRedirect = isValidInternalRedirect(rawRedirect);
   const safeRedirect = resolveSafeRedirect(rawRedirect);
   const destination = getDestinationMeta(safeRedirect);
 
   useEffect(() => {
     setMode(location.pathname === '/signup' ? 'signup' : defaultMode);
-    setFormError('');
+    if (!oauthError) {
+      setFormError('');
+    }
     setFieldErrors({});
     if (location.pathname === '/login') {
       setSignupStep(1);
     }
-  }, [location.pathname, defaultMode]);
+  }, [location.pathname, defaultMode, oauthError]);
+
+  useEffect(() => {
+    if (!oauthError) return;
+    setFormError(oauthError);
+    const cleaned = new URL(window.location.href);
+    cleaned.searchParams.delete('oauth_error');
+    window.history.replaceState(null, '', `${cleaned.pathname}${cleaned.search}${cleaned.hash}`);
+  }, [oauthError]);
+
+  useEffect(() => {
+    if (!googleTicket) return undefined;
+    let mounted = true;
+    completingAuthRef.current = true;
+    setGoogleTicketLoading(true);
+    setFormError('');
+
+    loginWithGoogleTicket(googleTicket)
+      .then(() => {
+        if (!mounted) return;
+        setGoogleTicketLoading(false);
+        completeAndRedirect();
+      })
+      .catch((err) => {
+        if (!mounted) return;
+        completingAuthRef.current = false;
+        setGoogleTicketLoading(false);
+        setFormError(normalizeApiError(err));
+        const cleaned = new URL(window.location.href);
+        cleaned.searchParams.delete('google_ticket');
+        window.history.replaceState(null, '', `${cleaned.pathname}${cleaned.search}${cleaned.hash}`);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [googleTicket, loginWithGoogleTicket]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (authStatus === 'authenticated' && !completingAuthRef.current) {
@@ -267,7 +313,23 @@ export function AuthPage({ defaultMode = 'login' }) {
     }
   };
 
-  const isDisabled = apiStatus === 'offline' || submitting || authSuccess;
+  const isDisabled = apiStatus === 'offline' || submitting || authSuccess || googleRedirecting || googleTicketLoading;
+
+  const handleGoogleSignIn = () => {
+    if (isDisabled) return;
+    setFormError('');
+    if (googleAuthEnabled === false) {
+      setFormError('Google Sign-In is currently unavailable. Please sign in with your email and password.');
+      return;
+    }
+    setGoogleRedirecting(true);
+    const targetUrl = buildGoogleAuthStartUrl({
+      mode,
+      redirect: safeRedirect,
+      frontendOrigin: window.location.origin,
+    });
+    window.location.assign(targetUrl);
+  };
 
   const loginEyebrow = hasExplicitRedirect ? destination.eyebrow : 'WORKSPACE ACCESS / 01';
   const loginHeading = hasExplicitRedirect ? destination.loginTitle : 'Welcome back to';
@@ -360,6 +422,7 @@ export function AuthPage({ defaultMode = 'login' }) {
           retrying={loadingDashboard}
           onRetry={() => refreshAll()}
           error={formError}
+          infoMessage={googleTicketLoading ? 'Completing Google sign-in...' : ''}
           successMessage={authSuccess ? 'Opening your workspace...' : ''}
         />
 
@@ -367,6 +430,15 @@ export function AuthPage({ defaultMode = 'login' }) {
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           {mode === 'login' ? (
             <div className="space-y-4">
+              <GoogleAuthButton
+                onClick={handleGoogleSignIn}
+                loading={googleRedirecting || googleTicketLoading}
+                loadingLabel={googleTicketLoading ? 'Completing Google sign-in...' : 'Redirecting to Google...'}
+                disabled={isDisabled}
+              />
+
+              <AuthMethodDivider label="Or sign in with email" />
+
               <AuthInput
                 id="auth-email"
                 label="Work Email"
@@ -418,6 +490,16 @@ export function AuthPage({ defaultMode = 'login' }) {
                   transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
                   className="space-y-4"
                 >
+                  <GoogleAuthButton
+                    onClick={handleGoogleSignIn}
+                    loading={googleRedirecting || googleTicketLoading}
+                    loadingLabel={googleTicketLoading ? 'Completing Google sign-in...' : 'Redirecting to Google...'}
+                    disabled={isDisabled}
+                    label="Continue with Google"
+                  />
+
+                  <AuthMethodDivider label="Or create with email" />
+
                   <AuthInput
                     id="auth-name"
                     label="Full Name"
@@ -557,14 +639,14 @@ export function AuthPage({ defaultMode = 'login' }) {
             </Link>
           </div>
 
-          <p className="font-tech text-[10.5px] leading-relaxed text-[#69725F]">
-            14-day encrypted D1 session · Public{' '}
-            <Link to="/analysis" className="text-[#8C9580] underline decoration-white/15 underline-offset-2 hover:text-[#C6FA32]">
+          <p className="font-tech text-[10.5px] leading-relaxed text-[#848D78]">
+            Encrypted session · Public{' '}
+            <Link to="/analysis" className="text-[#9CA590] underline decoration-white/15 underline-offset-2 hover:text-[#C6FA32]">
               2025 Analysis
             </Link>{' '}
             &amp;{' '}
-            <Link to="/chat" className="text-[#8C9580] underline decoration-white/15 underline-offset-2 hover:text-[#C6FA32]">
-              RAG Assistant
+            <Link to="/chat" className="text-[#9CA590] underline decoration-white/15 underline-offset-2 hover:text-[#C6FA32]">
+              Food Safety Assistant
             </Link>{' '}
             require no sign-in.
           </p>

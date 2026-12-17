@@ -61,7 +61,7 @@ export function BusinessAssociation({
                 className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                   isSelected
                     ? 'border-[#C6FA32]/45 bg-[#C6FA32]/15 text-[#C6FA32]'
-                    : 'border-white/10 bg-[#0C0F08] text-[#9CA590] group-hover:text-[#F4F6EF]'
+                    : 'border-white/10 bg-[#090D06]/50 text-[#9CA590] group-hover:text-[#F4F6EF]'
                 }`}
               >
                 <Icon className="h-4.5 w-4.5" aria-hidden="true" />

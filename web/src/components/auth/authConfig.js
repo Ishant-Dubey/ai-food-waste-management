@@ -10,10 +10,10 @@ export const PROTECTED_DESTINATIONS = {
     loginTitle: 'Access your business',
     loginAccent: 'dashboard.',
     loginDescription:
-      'Inspect live D1 batch logs, category waste trends, and operational priorities across your authorized workspaces.',
+      'Inspect live batch logs, category waste trends, and operational priorities across your authorized workspaces.',
     loginCta: 'Sign in and view dashboard',
     previewTitle: 'Inventory & Analytics',
-    previewSubtitle: 'Live D1 batch tracking paired with 2025 benchmark baselines',
+    previewSubtitle: 'Live batch tracking paired with 2025 benchmark baselines',
     icon: LayoutDashboard,
   },
   '/predict': {
@@ -49,7 +49,7 @@ export const PROTECTED_DESTINATIONS = {
     loginTitle: 'Manage your business',
     loginAccent: 'workspace.',
     loginDescription:
-      'Switch between authorized locations, rotate team invitation codes, and manage member roles in Cloudflare D1.',
+      'Switch between authorized locations, rotate team invitation codes, and manage member roles.',
     loginCta: 'Sign in to manage workspace',
     previewTitle: 'Team & Workspace Management',
     previewSubtitle: 'Multi-tenant business profiles, roles, and VRD invite codes',

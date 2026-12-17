@@ -15,7 +15,7 @@
   --color-ink: #f4f6ef;
   --color-ink-muted: #9ca590;
   --color-ink-subtle: #8c9580;
-  --color-ink-dim: #69725f;
+  --color-ink-dim: #848d78;
 }
 
 @theme inline {
@@ -45,6 +45,9 @@
 
 :root {
   color-scheme: dark;
+  accent-color: #c6fa32;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(198, 250, 50, 0.28) #0b0e08;
   --bg-canvas: #080a07;
   --bg-footer: #060805;
   --bg-panel: #11150c;
@@ -127,6 +130,7 @@ body {
    3. Highlight: Lime-tinted border and wash reserved for priority items
    ========================================================================== */
 .verdant-surface {
+  contain: layout style;
   border-radius: 1rem;
   border: 1px solid rgba(255, 255, 255, 0.085);
   background-color: #11150c;
@@ -135,6 +139,7 @@ body {
 }
 
 .verdant-surface-elevated {
+  contain: layout style;
   border-radius: 1rem;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: linear-gradient(180deg, #161c0f 0%, #10140b 100%);
@@ -145,27 +150,37 @@ body {
 }
 
 .verdant-surface-accent {
+  contain: layout style;
   border-radius: 1rem;
-  border: 1px solid rgba(198, 250, 50, 0.28);
-  background: linear-gradient(180deg, rgba(24, 31, 13, 0.96) 0%, rgba(14, 18, 9, 0.98) 100%);
+  border: 1px solid rgba(198, 250, 50, 0.26);
+  background: linear-gradient(180deg, rgba(20, 26, 11, 0.95) 0%, rgba(13, 17, 9, 0.98) 100%);
   box-shadow:
     0 16px 40px rgba(0, 0, 0, 0.46),
     inset 0 1px 0 rgba(212, 252, 101, 0.14);
   transition: border-color 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.verdant-surface-hover {
+  transition:
+    border-color 220ms ease,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .verdant-surface-hover:hover {
-  border-color: rgba(198, 250, 50, 0.34);
+  border-color: rgba(198, 250, 50, 0.38);
+  transform: translate3d(0, -2px, 0);
 }
 
 .verdant-sub-surface {
   border-radius: 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.075);
-  background: #0c0f08;
+  border: 1px solid rgba(255, 255, 255, 0.068);
+  background: linear-gradient(180deg, rgba(7, 10, 5, 0.42) 0%, rgba(7, 10, 5, 0.56) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
 }
 
 /* Legacy panel aliases kept clean and restrained for Landing featured cards */
 .verdant-panel {
+  contain: layout style;
   border-radius: 1rem;
   border: 1px solid rgba(255, 255, 255, 0.09);
   background: linear-gradient(180deg, #151a0f 0%, #0f130a 100%);
@@ -174,21 +189,17 @@ body {
     inset 0 1px 0 rgba(255, 255, 255, 0.07);
   transition:
     border-color 220ms ease,
-    box-shadow 260ms ease,
     transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .verdant-panel-hover:hover {
-  border-color: rgba(198, 250, 50, 0.32);
-  box-shadow:
-    0 20px 46px rgba(0, 0, 0, 0.54),
-    inset 0 1px 0 rgba(212, 252, 101, 0.12);
+  border-color: rgba(198, 250, 50, 0.34);
 }
 
 .verdant-panel-accent {
   border-radius: 1rem;
-  border: 1px solid rgba(198, 250, 50, 0.26);
-  background: linear-gradient(180deg, rgba(25, 33, 14, 0.94) 0%, rgba(13, 17, 9, 0.98) 100%);
+  border: 1px solid rgba(198, 250, 50, 0.25);
+  background: linear-gradient(180deg, rgba(21, 27, 12, 0.94) 0%, rgba(13, 17, 9, 0.98) 100%);
   box-shadow:
     0 18px 46px rgba(0, 0, 0, 0.52),
     inset 0 1px 0 rgba(212, 252, 101, 0.14);
@@ -249,9 +260,10 @@ body {
 }
 
 .reference-glass-panel {
-  background: linear-gradient(180deg, rgba(24, 30, 14, 0.9) 0%, rgba(14, 18, 9, 0.95) 100%);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  contain: layout style;
+  background: linear-gradient(180deg, rgba(20, 26, 12, 0.92) 0%, rgba(13, 17, 9, 0.96) 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   transform: translateZ(0);
   box-shadow:
     0 20px 50px rgba(0, 0, 0, 0.58),
@@ -259,9 +271,10 @@ body {
 }
 
 .reference-center-panel {
-  background: linear-gradient(180deg, rgba(28, 36, 15, 0.93) 0%, rgba(14, 19, 9, 0.97) 100%);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  contain: layout style;
+  background: linear-gradient(180deg, rgba(23, 30, 13, 0.94) 0%, rgba(13, 18, 9, 0.97) 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   transform: translateZ(0);
   box-shadow:
     0 24px 60px rgba(0, 0, 0, 0.62),
@@ -275,8 +288,7 @@ body {
   backface-visibility: hidden;
   transition:
     transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 240ms ease,
-    box-shadow 300ms ease;
+    border-color 240ms ease;
 }
 
 @media (min-width: 1024px) {
@@ -381,6 +393,45 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
 }
 
+.verdant-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #0c0f08;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239ca590' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 14px 14px;
+  padding-inline-end: 2.25rem;
+}
+
+.verdant-select option {
+  background-color: #11150c;
+  color: #f4f6ef;
+}
+
+/* Legacy scrollbar fallback for older WebKit/Blink engines */
+@supports not (scrollbar-color: auto) {
+  :root,
+  * {
+    scrollbar-width: auto;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #0b0e08;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(198, 250, 50, 0.28);
+    border-radius: 9999px;
+    border: 2px solid #0b0e08;
+  }
+}
+
 /* Custom sleek dark-mode range slider */
 .verdant-range {
   -webkit-appearance: none;
@@ -473,7 +524,290 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .pipeline-beam {
-  animation: pipelinePulseTravel 5.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: pipelinePulseTravel 4.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Living bioluminescent beacon ring, gentle floating buoyancy & atmospheric breath */
+@keyframes liveBeaconPulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes verdantAuraBreathe {
+  0% {
+    opacity: 0.62;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes verdantHairlineGlide {
+  0% {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(220%);
+    opacity: 0;
+  }
+}
+
+@keyframes heroCanopyStillDrift {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.035) translate3d(-0.4%, -0.5%, 0);
+  }
+  100% {
+    transform: scale(1.015) translate3d(0.4%, 0.3%, 0);
+  }
+}
+
+@keyframes heroCardBuoyancyA {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes heroCardBuoyancyB {
+  0%,
+  100% {
+    transform: translate3d(0, -3px, 0);
+  }
+  50% {
+    transform: translate3d(0, 5px, 0);
+  }
+}
+
+@keyframes verdantWaveDot {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0) scale(0.85);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-4px) scale(1.15);
+    opacity: 1;
+  }
+}
+
+@keyframes chartBeaconRing {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.75;
+  }
+  75% {
+    transform: scale(2.45);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.45);
+    opacity: 0;
+  }
+}
+
+.verdant-live-dot {
+  position: relative;
+  display: inline-block;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.verdant-live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: currentColor;
+  animation: liveBeaconPulse 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+.verdant-aura-breathe {
+  animation: verdantAuraBreathe 6.5s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.verdant-hairline-glide {
+  animation: verdantHairlineGlide 5.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.hero-still-breath {
+  animation: heroCanopyStillDrift 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@media (min-width: 1024px) {
+  .hero-float-left {
+    animation: heroCardBuoyancyA 6.4s ease-in-out infinite;
+    will-change: transform;
+  }
+  .hero-float-center {
+    animation: heroCardBuoyancyB 5.8s ease-in-out infinite;
+    will-change: transform;
+  }
+  .hero-float-right {
+    animation: heroCardBuoyancyA 7.1s ease-in-out 0.9s infinite;
+    will-change: transform;
+  }
+  .hero-float-left:hover,
+  .hero-float-center:hover,
+  .hero-float-right:hover {
+    animation-play-state: paused;
+  }
+}
+
+.verdant-chart-beacon {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chartBeaconRing 2.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.verdant-typing-dot {
+  animation: verdantWaveDot 1.2s ease-in-out infinite;
+}
+
+/* CSS compositor replacements for offscreen-pausable Landing card micro-animations */
+@keyframes verdantBarPulse {
+  0%,
+  100% {
+    opacity: var(--bar-min, 0.18);
+  }
+  50% {
+    opacity: var(--bar-max, 0.34);
+  }
+}
+
+@keyframes verdantTimelinePulse {
+  0%,
+  100% {
+    opacity: 0.84;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes verdantTimelineShimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  63.6% {
+    transform: translate3d(220%, 0, 0);
+  }
+  100% {
+    transform: translate3d(220%, 0, 0);
+  }
+}
+
+.verdant-chart-bar-anim {
+  animation: verdantBarPulse 2.6s ease-in-out infinite;
+}
+
+.verdant-timeline-pulse {
+  animation: verdantTimelinePulse 3.2s ease-in-out infinite;
+}
+
+.verdant-timeline-shimmer {
+  animation: verdantTimelineShimmer 4.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+[data-timeline-hit="true"] {
+  background-color: rgba(255, 255, 255, 0.32) !important;
+}
+
+/* Pause decorative CSS loops automatically when scrolled out of view */
+[data-anim-paused="true"] .orbital-spin-slow,
+[data-anim-paused="true"] .orbital-spin-reverse,
+[data-anim-paused="true"] .pipeline-beam,
+[data-anim-paused="true"] .verdant-live-dot::after,
+[data-anim-paused="true"] .verdant-aura-breathe,
+[data-anim-paused="true"] .verdant-hairline-glide,
+[data-anim-paused="true"] .hero-still-breath,
+[data-anim-paused="true"] .hero-float-left,
+[data-anim-paused="true"] .hero-float-center,
+[data-anim-paused="true"] .hero-float-right,
+[data-anim-paused="true"] .verdant-chart-beacon,
+[data-anim-paused="true"] .verdant-chart-bar-anim,
+[data-anim-paused="true"] .verdant-timeline-pulse,
+[data-anim-paused="true"] .verdant-timeline-shimmer {
+  animation-play-state: paused !important;
+}
+
+/* Offscreen layout/paint deferral for strictly below-the-fold sections */
+.verdant-deferred-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 520px;
+}
+
+.verdant-deferred-table {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 640px;
+}
+
+.verdant-deferred-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 420px;
+}
+
+.verdant-cta-glow {
+  position: relative;
+  transform: translateZ(0);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.verdant-cta-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 8px 26px -4px rgba(198, 250, 50, 0.4);
+  transition: opacity 220ms ease;
+}
+
+.verdant-cta-glow:hover {
+  transform: translate3d(0, -1px, 0);
+}
+
+.verdant-cta-glow:hover::after {
+  opacity: 1;
+}
+
+.verdant-cta-glow:active {
+  transform: translate3d(0, 0, 0) scale(0.985);
 }
 
 .verdant-dot-matrix {
@@ -490,7 +824,19 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
   .orbital-spin-slow,
   .orbital-spin-reverse,
-  .pipeline-beam {
+  .pipeline-beam,
+  .verdant-live-dot::after,
+  .verdant-aura-breathe,
+  .verdant-hairline-glide,
+  .hero-still-breath,
+  .hero-float-left,
+  .hero-float-center,
+  .hero-float-right,
+  .verdant-chart-beacon,
+  .verdant-typing-dot,
+  .verdant-chart-bar-anim,
+  .verdant-timeline-pulse,
+  .verdant-timeline-shimmer {
     animation: none;
   }
   .flashcard-left,
@@ -505,7 +851,32 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   .verdant-spotlight::after,
   .verdant-surface,
   .verdant-surface-elevated,
-  .verdant-surface-accent {
+  .verdant-surface-accent,
+  .verdant-surface-hover,
+  .verdant-cta-glow {
     transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .verdant-surface,
+  .verdant-surface-elevated,
+  .verdant-surface-accent,
+  .verdant-panel,
+  .verdant-panel-accent,
+  .verdant-sub-surface {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .verdant-cta-glow {
+    border: 1px solid ButtonText;
+    forced-color-adjust: auto;
+  }
+
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
   }
 }

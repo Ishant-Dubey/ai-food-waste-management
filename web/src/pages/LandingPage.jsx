@@ -1,10 +1,20 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'motion/react';
 import {
   ArrowRight,
   BarChart3,
   CheckCircle2,
+  ChevronRight,
   Cpu,
   HeartHandshake,
   LayoutDashboard,
@@ -18,7 +28,7 @@ import { AmbientCanopyField } from '../components/AmbientCanopyField';
 import { ChipGroup } from '../components/shared/ChipGroup';
 import { CompositionBar } from '../components/shared/CompositionBar';
 import { SurfaceCard } from '../components/shared/SurfaceCard';
-import { useAppState } from '../context/AppContext';
+import { useAuthState, useDataState, useStatusState } from '../context/AppContext';
 import { api } from '../lib/api';
 import { computeOfflineAnalytics } from '../lib/offlineAnalytics';
 import { buildSearchString, CATEGORY_STORAGE_GUIDELINES } from '../lib/workflow';
@@ -71,8 +81,11 @@ const TIMELINE_LANES = [
   },
 ];
 
-function CenterForecastChart({ weekdayData }) {
+const CenterForecastChart = memo(function CenterForecastChart({ weekdayData }) {
   const prefersReduced = useReducedMotion();
+  const chartRef = useRef(null);
+  const inView = useInView(chartRef, { amount: 0.05 });
+  const [hoveredDayIdx, setHoveredDayIdx] = useState(null);
   const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
   const source =
     weekdayData && weekdayData.length >= 6
@@ -115,45 +128,70 @@ function CenterForecastChart({ weekdayData }) {
 
   const linePath = modulated.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y.toFixed(1)}`).join(' ');
   const areaPath = `${linePath} L${modulated[modulated.length - 1][0]},${height} L${modulated[0][0]},${height} Z`;
-  const [latestX, latestY] = modulated[modulated.length - 1];
-  const latestSource = source[source.length - 1];
+
+  const activeDayIdx = hoveredDayIdx ?? source.length - 1;
+  const activePointIdx = Math.min(modulated.length - 1, activeDayIdx * 2 + 1);
+  const [activeX, activeY] = modulated[activePointIdx];
+  const activeSource = source[activeDayIdx];
 
   return (
-    <div className="mt-3">
+    <div
+      ref={chartRef}
+      data-anim-paused={!inView ? 'true' : undefined}
+      className="mt-3"
+      onMouseLeave={() => setHoveredDayIdx(null)}
+    >
       <div className="relative">
         <div
-          style={{ top: `${Math.max(0, ((latestY - 18) / height) * 100)}%` }}
-          className="pointer-events-none absolute right-0 z-10 -translate-y-1/2 rounded-full border border-[#C6FA32]/50 bg-[#0B0E08] px-2 py-0.5 font-tech text-[10px] font-medium text-[#C6FA32] tabular-nums"
+          style={{
+            top: `${Math.max(4, Math.min(48, ((activeY - 18) / height) * 100))}%`,
+            left: activeDayIdx >= 4 ? undefined : `${Math.min(72, (activeX / width) * 100)}%`,
+            right: activeDayIdx >= 4 ? `${Math.max(0, 100 - (activeX / width) * 100)}%` : undefined,
+          }}
+          className="pointer-events-none absolute z-10 -translate-y-1/2 rounded-full border border-[#C6FA32]/55 bg-[#0B0E08]/95 px-2 py-0.5 font-tech text-[10px] font-medium text-[#C6FA32] tabular-nums shadow-[0_4px_14px_rgba(0,0,0,0.6)] transition-[top,left,right] duration-200"
         >
-          {latestSource.val} kg
+          {activeSource.day} · {activeSource.val} kg
         </div>
-        <svg viewBox={`0 0 ${width} ${height}`} className="h-[100px] w-full overflow-visible" aria-hidden="true">
+        <svg viewBox={`0 0 ${width} ${height}`} className="h-[88px] w-full overflow-visible md:h-[100px]" aria-hidden="true">
           <defs>
             <linearGradient id="refCenterFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#C6FA32" stopOpacity="0.4" />
+              <stop offset="0%" stopColor="#C6FA32" stopOpacity="0.42" />
               <stop offset="100%" stopColor="#C6FA32" stopOpacity="0.02" />
             </linearGradient>
           </defs>
 
-          <g className="opacity-35">
+          <g className="opacity-40">
             {modulated
               .filter((_, i) => i % 2 === 1)
-              .map(([x, y], idx) => (
-                <rect
-                  key={idx}
-                  x={x - 3}
-                  y={y + 8}
-                  width="6"
-                  height={Math.max(8, height - y - 8)}
-                  rx="2"
-                  fill="#C6FA32"
-                  className="chart-bar-pulse opacity-25"
-                />
-              ))}
+              .map(([x, y], idx) => {
+                const isBarActive = idx === activeDayIdx;
+                return (
+                  <rect
+                    key={idx}
+                    x={x - 3}
+                    y={y + 8}
+                    width="6"
+                    height={Math.max(8, height - y - 8)}
+                    rx="2"
+                    fill="#C6FA32"
+                    style={
+                      prefersReduced
+                        ? { opacity: isBarActive ? 0.72 : 0.26 }
+                        : {
+                            '--bar-min': isBarActive ? 0.55 : 0.18,
+                            '--bar-max': isBarActive ? 0.85 : 0.34,
+                            animationDelay: `${idx * 0.25}s`,
+                          }
+                    }
+                    className={`chart-bar-pulse ${prefersReduced ? '' : 'verdant-chart-bar-anim'}`}
+                  />
+                );
+              })}
           </g>
 
           <g className="chart-rise-group">
             <path d={areaPath} fill="url(#refCenterFill)" />
+            <path d={linePath} fill="none" stroke="rgba(198, 250, 50, 0.18)" strokeWidth="6" strokeLinecap="round" />
             <motion.path
               d={linePath}
               fill="none"
@@ -166,26 +204,419 @@ function CenterForecastChart({ weekdayData }) {
               transition={{ duration: 0.9, delay: 0.35, ease: EASE_EDITORIAL }}
             />
             <line
-              x1={latestX}
-              y1={latestY + 4}
-              x2={latestX}
+              x1={activeX}
+              y1={activeY + 4}
+              x2={activeX}
               y2={height - 2}
-              stroke="rgba(198, 250, 50, 0.45)"
+              stroke="rgba(198, 250, 50, 0.5)"
               strokeWidth="1"
               strokeDasharray="2 2"
             />
-            <circle cx={latestX} cy={latestY} r="4" fill="#C6FA32" stroke="#080A07" strokeWidth="1.5" />
+            {!prefersReduced && (
+              <circle
+                cx={activeX}
+                cy={activeY}
+                r="6"
+                fill="rgba(198, 250, 50, 0.35)"
+                className="verdant-chart-beacon"
+              />
+            )}
+            <circle cx={activeX} cy={activeY} r="4" fill="#C6FA32" stroke="#080A07" strokeWidth="1.5" />
           </g>
         </svg>
       </div>
-      <div className="mt-2 flex justify-between px-1 font-tech text-[10px] tracking-[0.06em] text-[#9CA590]">
-        {source.map((item) => (
-          <span key={item.day}>{item.day}</span>
+      <div className="mt-2 flex justify-between gap-1 px-0.5 font-tech text-[10px] tracking-[0.06em] text-[#9CA590]">
+        {source.map((item, idx) => (
+          <button
+            key={item.day}
+            type="button"
+            aria-label={`${item.day}: ${item.val} kg average waste`}
+            aria-pressed={idx === activeDayIdx}
+            onMouseEnter={() => setHoveredDayIdx(idx)}
+            onFocus={() => setHoveredDayIdx(idx)}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setHoveredDayIdx(idx);
+            }}
+            className={`cursor-pointer rounded px-1.5 py-0.5 transition-colors ${
+              idx === activeDayIdx ? 'bg-[#C6FA32]/16 font-semibold text-[#C6FA32]' : 'hover:text-[#F4F6EF]'
+            }`}
+          >
+            {item.day}
+          </button>
         ))}
       </div>
     </div>
   );
-}
+});
+
+const PILL_STYLES = [
+  'bg-[#C6FA32] text-[#080A07] border-transparent font-semibold',
+  'bg-[#C6FA32]/12 text-[#C6FA32] border-[#C6FA32]/55',
+  'bg-white/[0.14] text-[#F4F6EF] border-transparent',
+  'bg-transparent text-[#B4BCA9] border-white/20',
+];
+
+const WasteLogsPreviewCard = memo(function WasteLogsPreviewCard({ activityItems, isUnauthenticated }) {
+  const prefersReduced = useReducedMotion();
+  const cardRef = useRef(null);
+  const inView = useInView(cardRef, { amount: 0.1 });
+  const [activeLogIdx, setActiveLogIdx] = useState(0);
+
+  useEffect(() => {
+    if (prefersReduced || !inView) return;
+    const timer = window.setInterval(() => {
+      setActiveLogIdx((prev) => (prev + 1) % 4);
+    }, 2800);
+    return () => window.clearInterval(timer);
+  }, [prefersReduced, inView]);
+
+  return (
+    <div ref={cardRef} data-anim-paused={!inView ? 'true' : undefined} className="hero-float-left w-full lg:w-[31.5%]">
+      <Link
+        to={isUnauthenticated ? '/login?redirect=%2Fdashboard' : '/dashboard'}
+        className="flashcard-left reference-glass-panel group block w-full rounded-2xl border border-white/[0.12] p-5 hover:z-30 hover:border-[#C6FA32]/45 lg:min-h-[340px]"
+      >
+        <div className="mb-3.5 flex items-center justify-between font-tech text-xs text-[#E4E9DC]">
+          <span className="inline-flex items-center gap-2">
+            <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
+            <span>Waste logs</span>
+          </span>
+          <span className="inline-flex items-center gap-1 text-[11px] text-[#9CA590] transition-colors group-hover:text-[#C6FA32]">
+            {isUnauthenticated && <Lock className="h-3 w-3" aria-hidden="true" />}
+            <span>Dashboard →</span>
+          </span>
+        </div>
+
+        <div className="space-y-2">
+          {activityItems.map((item, idx) => {
+            const isHeartbeatActive = !prefersReduced && idx === activeLogIdx % activityItems.length;
+            return (
+              <div
+                key={item.id}
+                className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 transition-[border-color,background-color] duration-500 group-hover:border-[#C6FA32]/25 ${
+                  isHeartbeatActive
+                    ? 'border-[#C6FA32]/38 bg-[#C6FA32]/[0.08]'
+                    : 'border-white/[0.08] bg-[#090D06]/45'
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-tech text-[10px] font-medium transition-colors duration-500 ${
+                      isHeartbeatActive ? 'bg-[#C6FA32]/25 text-[#C6FA32]' : 'bg-white/[0.14] text-[#F4F6EF]'
+                    }`}
+                  >
+                    {item.code}
+                  </span>
+                  <span className="truncate font-tech text-[11px] text-[#E4E9DC]">{item.label}</span>
+                </div>
+                <span
+                  className={`shrink-0 rounded-full border px-2 py-0.5 font-tech text-[10px] leading-tight ${
+                    PILL_STYLES[item.styleIdx]
+                  }`}
+                >
+                  {item.pill}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </Link>
+    </div>
+  );
+});
+
+const SurplusTimelinePreviewCard = memo(function SurplusTimelinePreviewCard() {
+  const prefersReduced = useReducedMotion();
+  const cardRef = useRef(null);
+  const inView = useInView(cardRef, { amount: 0.05 });
+  const rectRef = useRef(null);
+  const inactiveBlockRefs = useRef([]);
+  const rawPct = useMotionValue(41);
+  const smoothPct = useSpring(rawPct, { stiffness: 300, damping: 28, mass: 0.6 });
+  const scrubberX = useTransform(smoothPct, (v) => `${v}%`);
+  const [activeBucket, setActiveBucket] = useState(2); // 41% sits closest to 12:00 (index 2)
+
+  const syncBlockHits = useCallback((pct) => {
+    const entries = inactiveBlockRefs.current;
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      if (!entry?.el) continue;
+      const hit = pct >= entry.start && pct <= entry.end;
+      if (hit) {
+        entry.el.setAttribute('data-timeline-hit', 'true');
+      } else {
+        entry.el.removeAttribute('data-timeline-hit');
+      }
+    }
+  }, []);
+
+  const handleMouseEnter = useCallback((e) => {
+    rectRef.current = e.currentTarget.getBoundingClientRect();
+  }, []);
+
+  const handleMouseMove = useCallback(
+    (e) => {
+      if (prefersReduced) return;
+      const rect = rectRef.current || e.currentTarget.getBoundingClientRect();
+      rectRef.current = rect;
+      if (rect.width <= 0) return;
+      const pct = Math.max(8, Math.min(92, ((e.clientX - rect.left) / rect.width) * 100));
+      rawPct.set(pct);
+
+      const nextBucket = Math.min(
+        TIMELINE_LANES.length - 1,
+        Math.max(0, Math.round((pct / 100) * (TIMELINE_LANES.length - 1)))
+      );
+      setActiveBucket((prev) => (prev === nextBucket ? prev : nextBucket));
+      syncBlockHits(pct);
+    },
+    [prefersReduced, rawPct, syncBlockHits]
+  );
+
+  const handleMouseLeave = useCallback(() => {
+    rectRef.current = null;
+    rawPct.set(41);
+    setActiveBucket(2);
+    syncBlockHits(41);
+  }, [rawPct, syncBlockHits]);
+
+  let inactiveRefCursor = 0;
+
+  return (
+    <div ref={cardRef} data-anim-paused={!inView ? 'true' : undefined} className="hero-float-right w-full lg:w-[31.5%]">
+      <Link
+        to="/analysis"
+        onMouseEnter={handleMouseEnter}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        className="flashcard-right reference-glass-panel group block w-full rounded-2xl border border-white/[0.12] p-5 hover:z-30 hover:border-[#C6FA32]/45 lg:min-h-[340px]"
+      >
+        <div className="mb-3 flex items-center justify-between font-tech text-xs text-[#E4E9DC]">
+          <span className="inline-flex items-center gap-2">
+            <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
+            <span>Surplus timeline</span>
+          </span>
+          <span className="text-[11px] text-[#9CA590] transition-colors group-hover:text-[#C6FA32]">
+            Analysis →
+          </span>
+        </div>
+
+        <div className="mb-2.5 flex justify-between font-tech text-[10.5px] text-[#A3AC97]">
+          {TIMELINE_LANES.map((t, idx) => (
+            <span
+              key={t.label}
+              className={`transition-colors duration-200 ${idx === activeBucket ? 'font-medium text-[#C6FA32]' : ''}`}
+            >
+              {t.label}
+            </span>
+          ))}
+        </div>
+
+        <div className="relative space-y-2.5 border-t border-white/[0.08] pt-3">
+          <div className="pointer-events-none absolute inset-0 grid grid-cols-4">
+            <div className="border-r border-white/[0.05]" />
+            <div className="border-r border-white/[0.05]" />
+            <div className="border-r border-white/[0.05]" />
+            <div />
+          </div>
+
+          <motion.div
+            aria-hidden="true"
+            style={prefersReduced ? { x: '41%' } : { x: scrubberX }}
+            className="pointer-events-none absolute top-[-4px] right-0 bottom-0 left-0 z-10 will-change-transform"
+          >
+            <div className="relative h-full w-px bg-[#C6FA32]/85 shadow-[0_0_8px_rgba(198,250,50,0.55)]">
+              <span className="verdant-live-dot absolute -top-0.5 -left-[3px] h-[6px] w-[6px] bg-[#C6FA32] text-[#C6FA32]" />
+            </div>
+          </motion.div>
+
+          {TIMELINE_LANES.map((lane, laneIdx) => (
+            <div key={lane.label} className="relative h-[20px]">
+              {lane.blocks.map((blk, i) => {
+                const startPct = parseFloat(blk.left);
+                const endPct = startPct + parseFloat(blk.width);
+                const isInitiallyHit = !blk.active && 41 >= startPct && 41 <= endPct;
+                const refIdx = !blk.active ? inactiveRefCursor++ : -1;
+                return (
+                  <span
+                    key={i}
+                    ref={
+                      !blk.active
+                        ? (el) => {
+                            inactiveBlockRefs.current[refIdx] = el ? { el, start: startPct, end: endPct } : null;
+                          }
+                        : undefined
+                    }
+                    data-timeline-hit={isInitiallyHit ? 'true' : undefined}
+                    style={{
+                      left: blk.left,
+                      width: blk.width,
+                      animationDelay: blk.active && !prefersReduced ? `${(laneIdx + i) * 0.45}s` : undefined,
+                    }}
+                    className={`absolute top-0 bottom-0 overflow-hidden rounded-[4px] transition-colors duration-200 ${
+                      blk.dir === 'right' ? 'timeline-block-right' : 'timeline-block-left'
+                    } ${
+                      blk.active
+                        ? `bg-[#C6FA32] shadow-[0_0_12px_rgba(198,250,50,0.28)] ${
+                            prefersReduced ? '' : 'verdant-timeline-pulse'
+                          }`
+                        : 'bg-white/[0.16]'
+                    }`}
+                  >
+                    {blk.active && !prefersReduced && (
+                      <span
+                        aria-hidden="true"
+                        style={{ animationDelay: `${laneIdx * 0.65}s` }}
+                        className="verdant-timeline-shimmer pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"
+                      />
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </Link>
+    </div>
+  );
+});
+
+const DecisionPipelineSection = memo(function DecisionPipelineSection() {
+  const prefersReduced = useReducedMotion();
+  const pipelineRef = useRef(null);
+  const pipelineInView = useInView(pipelineRef, { amount: 0.25 });
+  const [activePipelineIdx, setActivePipelineIdx] = useState(0);
+  const [pipelinePaused, setPipelinePaused] = useState(false);
+
+  useEffect(() => {
+    if (prefersReduced || !pipelineInView || pipelinePaused) return;
+    const timer = window.setInterval(() => {
+      setActivePipelineIdx((prev) => (prev + 1) % PIPELINE_STEPS.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [prefersReduced, pipelineInView, pipelinePaused]);
+
+  return (
+    <RevealSection className="mt-14" delay={0.04}>
+      <div ref={pipelineRef} data-anim-paused={!pipelineInView ? 'true' : undefined}>
+        <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="inline-flex items-center gap-2 font-tech text-[11px] uppercase tracking-[0.14em] text-[#C6FA32]">
+              <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
+              <span>Decision Pipeline</span>
+            </div>
+            <h3 className="mt-1.5 font-editorial text-3xl text-[#F5F7F1] sm:text-4xl">
+              From inventory signal to <em className="italic text-[#C6FA32]">verified surplus action.</em>
+            </h3>
+          </div>
+          <Link to="/about" className="group inline-flex items-center gap-1 font-tech text-xs text-[#9CA590] hover:text-[#C6FA32]">
+            <span>Inspect full architecture</span>
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <SurfaceCard
+          className="overflow-hidden"
+          onMouseEnter={() => setPipelinePaused(true)}
+          onMouseLeave={() => setPipelinePaused(false)}
+          onFocus={() => setPipelinePaused(true)}
+          onBlur={() => setPipelinePaused(false)}
+        >
+          <div className="grid grid-cols-1 divide-y divide-white/[0.08] md:grid-cols-4 md:divide-x md:divide-y-0">
+            {PIPELINE_STEPS.map((item, idx) => {
+              const isActive = idx === activePipelineIdx;
+              return (
+                <button
+                  key={item.step}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => {
+                    setActivePipelineIdx(idx);
+                    setPipelinePaused(true);
+                  }}
+                  className={`relative p-5 text-left transition-colors ${
+                    isActive ? 'bg-[#C6FA32]/[0.07]' : 'hover:bg-white/[0.025]'
+                  }`}
+                >
+                  {isActive && (
+                    <>
+                      <motion.span
+                        layoutId={prefersReduced ? undefined : 'pipeline-active-bar'}
+                        transition={SPRING_PILL}
+                        className="pointer-events-none absolute top-0 right-4 left-4 h-[2px] rounded-full bg-[#C6FA32]"
+                        aria-hidden="true"
+                      />
+                      {!prefersReduced && pipelineInView && !pipelinePaused && (
+                        <motion.span
+                          key={`progress-${activePipelineIdx}`}
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: 1 }}
+                          transition={{ duration: 4.5, ease: 'linear' }}
+                          className="pointer-events-none absolute right-4 bottom-0 left-4 h-[1.5px] origin-left rounded-full bg-[#C6FA32]/45"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`inline-flex h-7 w-7 items-center justify-center rounded-full border font-tech text-xs font-medium transition-colors ${
+                        isActive
+                          ? 'border-[#C6FA32] bg-[#C6FA32] font-semibold text-[#080A07] shadow-[0_0_14px_rgba(198,250,50,0.4)]'
+                          : 'border-[#C6FA32]/40 bg-[#C6FA32]/[0.08] text-[#C6FA32]'
+                      }`}
+                    >
+                      {item.step}
+                    </span>
+                    {idx < PIPELINE_STEPS.length - 1 && (
+                      <ArrowRight
+                        className={`hidden h-3.5 w-3.5 transition-transform md:block ${
+                          isActive ? 'translate-x-0.5 text-[#C6FA32]' : 'text-[#8C9580]'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                  <h4 className={`mt-4 text-sm font-semibold ${isActive ? 'text-[#C6FA32]' : 'text-[#F4F6EF]'}`}>
+                    {item.title}
+                  </h4>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#9CA590]">{item.detail}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative overflow-hidden border-t border-white/[0.08] bg-[#090D06]/50 px-5 py-3">
+            {!prefersReduced && (
+              <div
+                className="pipeline-beam pointer-events-none absolute top-0 left-0 h-px w-24 bg-gradient-to-r from-transparent via-[#C6FA32] to-transparent"
+                aria-hidden="true"
+              />
+            )}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activePipelineIdx}
+                initial={prefersReduced ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? undefined : { opacity: 0, y: -4 }}
+                transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
+                className="flex flex-wrap items-center justify-between gap-2 font-tech text-xs"
+              >
+                <span className="inline-flex items-center gap-2 text-[#C6FA32]">
+                  <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
+                  Stage {PIPELINE_STEPS[activePipelineIdx].step} · {PIPELINE_STEPS[activePipelineIdx].telemetryTag}
+                </span>
+                <span className="text-[#D7DDD0]">{PIPELINE_STEPS[activePipelineIdx].telemetrySample}</span>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </SurfaceCard>
+      </div>
+    </RevealSection>
+  );
+});
 
 const PIPELINE_STEPS = [
   {
@@ -218,27 +649,21 @@ const PIPELINE_STEPS = [
   },
 ];
 
-export function LandingPage() {
-  const { dashboardData, recentPredictions, health, metadata, apiStatus, authStatus } = useAppState();
-  const isUnauthenticated = authStatus === 'unauthenticated';
+const CategoryBenchmarksSection = memo(function CategoryBenchmarksSection({
+  dashboardData,
+  kpis,
+  metadata,
+  apiStatus,
+  isUnauthenticated,
+}) {
   const prefersReduced = useReducedMotion();
-  const heroStageRef = useRef(null);
-  const [heroVisualState, setHeroVisualState] = useState({ mode: 'still', count: 0 });
+  const spotlightRef = useRef(null);
+  const spotlightInView = useInView(spotlightRef, { amount: 0.05 });
   const [selectedBusiness, setSelectedBusiness] = useState('All');
   const [selectedCategoryName, setSelectedCategoryName] = useState('Prepared Food');
   const [businessCategories, setBusinessCategories] = useState(null);
   const [loadingBenchmarks, setLoadingBenchmarks] = useState(false);
-  const [activePipelineIdx, setActivePipelineIdx] = useState(0);
   const benchmarkCacheRef = useRef({});
-
-  const { scrollYProgress: heroScrollProgress } = useScroll({
-    target: heroStageRef,
-    offset: ['start start', 'end start'],
-  });
-  const heroBackdropY = useTransform(heroScrollProgress, [0, 1], [0, 110]);
-  const heroBackdropOpacity = useTransform(heroScrollProgress, [0, 0.85], [1, 0.2]);
-  const heroCopyY = useTransform(heroScrollProgress, [0, 1], [0, 52]);
-  const heroCardsY = useTransform(heroScrollProgress, [0, 1], [0, -28]);
 
   useEffect(() => {
     if (selectedBusiness === 'All') {
@@ -291,8 +716,6 @@ export function LandingPage() {
     };
   }, [selectedBusiness, apiStatus]);
 
-  const kpis = dashboardData.kpis;
-  const recentRows = dashboardData.recent_inventory || [];
   const categories =
     selectedBusiness !== 'All' && businessCategories ? businessCategories : dashboardData.by_category || [];
   const activeCategory = categories.find((c) => c.category === selectedCategoryName) || categories[0] || null;
@@ -303,6 +726,426 @@ export function LandingPage() {
     selectedBusiness === 'All'
       ? kpis.total_records
       : categories.reduce((sum, c) => sum + (Number(c.records) || 0), 0);
+
+  const spotlightQuery = activeCategory
+    ? buildSearchString({
+        source: 'overview',
+        food_category: activeCategory.category,
+        business_type: selectedBusiness !== 'All' ? selectedBusiness : undefined,
+      })
+    : '';
+
+  return (
+    <RevealSection className="verdant-deferred-section mt-12 grid grid-cols-1 gap-8 lg:grid-cols-12" delay={0.04}>
+      <div className="lg:col-span-7">
+        <SurfaceCard className="min-w-0 p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="font-tech text-xs uppercase tracking-[0.12em] text-[#E4E9DC]">
+                Historical Category Benchmarks
+              </div>
+              <p className="mt-1 text-[13px] text-[#9CA590]">
+                {selectedBusiness === 'All'
+                  ? `Select any category row to inspect storage thresholds · ${kpis.total_records.toLocaleString('en-US')} records (2025)`
+                  : `${selectedBusiness} · Select any row to inspect · ${benchmarkRecordCount.toLocaleString('en-US')} records`}
+              </p>
+            </div>
+            <Link
+              to={`/analysis${selectedBusiness !== 'All' ? `?business_type=${encodeURIComponent(selectedBusiness)}` : ''}`}
+              className="group inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 font-tech text-xs text-[#C6FA32] transition hover:border-[#C6FA32]/45"
+            >
+              <span>Explore filters</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <ChipGroup
+            options={BENCHMARK_BUSINESS_OPTIONS}
+            value={selectedBusiness}
+            onChange={setSelectedBusiness}
+            ariaLabel="Filter category benchmarks by business type"
+            className="mb-4"
+          />
+
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Historical category benchmarks table"
+            className={`w-full overflow-x-auto transition-opacity ${loadingBenchmarks ? 'opacity-60' : 'opacity-100'}`}
+          >
+            <table className="w-full min-w-[460px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-white/[0.08] font-tech text-[11px] uppercase tracking-wider text-[#9CA590]">
+                  <th scope="col" className="py-2.5 pr-3 font-medium">Category</th>
+                  <th scope="col" className="whitespace-nowrap py-2.5 pr-3 text-right font-medium">Total Waste</th>
+                  <th scope="col" className="whitespace-nowrap py-2.5 pr-3 text-right font-medium">Mean / Log</th>
+                  <th scope="col" className="whitespace-nowrap py-2.5 pr-3 text-right font-medium">Avg Shelf</th>
+                  <th scope="col" className="whitespace-nowrap py-2.5 text-right font-medium">Donations</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06]">
+                {categories.map((cat, idx) => {
+                  const isSelected = activeCategory?.category === cat.category;
+                  return (
+                    <tr
+                      key={cat.category}
+                      onClick={() => setSelectedCategoryName(cat.category)}
+                      className={`cursor-pointer transition-colors ${
+                        isSelected ? 'bg-[#C6FA32]/[0.09]' : 'hover:bg-white/[0.03]'
+                      }`}
+                    >
+                      <td className="py-2.5 pr-3 font-medium text-[#E8EDE2]">
+                        <button
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedCategoryName(cat.category);
+                          }}
+                          className="inline-flex w-full items-center justify-between gap-2 text-left"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full transition-colors ${
+                                isSelected ? 'bg-[#C6FA32]' : 'bg-white/25'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span className={isSelected ? 'text-[#C6FA32]' : undefined}>{cat.category}</span>
+                          </span>
+                          {isSelected && (
+                            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#C6FA32]" aria-hidden="true" />
+                          )}
+                        </button>
+                      </td>
+                      <td className="py-2.5 pr-3 text-right font-tech tabular-nums text-[#F4F6EF]">
+                        <div>{cat.total_waste.toLocaleString('en-US')} kg</div>
+                        <div className="mt-1.5 ml-auto h-[3px] w-full max-w-[100px] overflow-hidden rounded-full bg-white/[0.07]">
+                          <motion.div
+                            className={`h-full origin-left rounded-full ${isSelected || idx === 0 ? 'bg-[#C6FA32]' : 'bg-white/[0.24]'}`}
+                            style={{ width: `${Math.max(4, (cat.total_waste / maxCategoryWaste) * 100)}%` }}
+                            initial={prefersReduced ? { scaleX: 1 } : { scaleX: 0 }}
+                            whileInView={{ scaleX: 1 }}
+                            viewport={VIEWPORT_ONCE}
+                            transition={{ duration: 0.55, delay: idx * 0.05, ease: EASE_EDITORIAL }}
+                          />
+                        </div>
+                      </td>
+                      <td className="py-2.5 pr-3 text-right font-tech tabular-nums text-[#C6FA32]">
+                        {cat.avg_waste} kg
+                      </td>
+                      <td className="py-2.5 pr-3 text-right font-tech tabular-nums text-[#D7DDD0]">
+                        {cat.avg_shelf_life} d
+                      </td>
+                      <td className="py-2.5 text-right font-tech tabular-nums text-[#D7DDD0]">
+                        {cat.donations}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </SurfaceCard>
+      </div>
+
+      <div ref={spotlightRef} data-anim-paused={!spotlightInView ? 'true' : undefined} className="lg:col-span-5">
+        <SurfaceCard variant="accent" className="relative flex h-full min-w-0 flex-col justify-between overflow-hidden p-6">
+          <div
+            className="verdant-hairline-glide pointer-events-none absolute top-0 left-0 h-px w-1/2 bg-gradient-to-r from-transparent via-[#C6FA32]/60 to-transparent"
+            aria-hidden="true"
+          />
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 font-tech text-xs uppercase tracking-[0.12em] text-[#C6FA32]">
+                <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
+                <span>Category Spotlight</span>
+              </span>
+              <span className="rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/10 px-2.5 py-0.5 font-tech text-[11px] text-[#C6FA32]">
+                {selectedBusiness === 'All' ? 'All Profiles' : selectedBusiness}
+              </span>
+            </div>
+
+            {activeCategory && (
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`${selectedBusiness}-${activeCategory.category}`}
+                  initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
+                  transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
+                >
+                  <div className="mt-4 flex items-baseline justify-between gap-3">
+                    <h3 className="font-editorial text-3xl text-[#F5F7F1]">{activeCategory.category}</h3>
+                    <span className="font-tech text-xs tabular-nums text-[#9CA590]">
+                      {activeCategory.records.toLocaleString('en-US')} logs
+                    </span>
+                  </div>
+
+                  <div className="mt-4 flex items-baseline gap-2">
+                    <span className="font-sans text-4xl font-semibold tracking-tight text-[#F6F8F2] tabular-nums">
+                      <CountUpMetric value={activeCategory.avg_waste} decimals={2} duration={480} />
+                    </span>
+                    <span className="font-tech text-xs text-[#C6FA32]">kg mean waste / record</span>
+                  </div>
+
+                  <div className="verdant-sub-surface mt-5 grid grid-cols-2 divide-x divide-white/[0.08]">
+                    <div className="p-3.5">
+                      <div className="font-tech text-[11px] uppercase tracking-wider text-[#9CA590]">
+                        Waste-to-Order
+                      </div>
+                      <div className="mt-1 font-tech text-base font-semibold tabular-nums text-[#F4F6EF]">
+                        {activeCategory.waste_rate_pct}%
+                      </div>
+                    </div>
+                    <div className="p-3.5">
+                      <div className="font-tech text-[11px] uppercase tracking-wider text-[#9CA590]">
+                        Avg Shelf Life
+                      </div>
+                      <div className="mt-1 font-tech text-base font-semibold tabular-nums text-[#F4F6EF]">
+                        {activeCategory.avg_shelf_life} days
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="verdant-sub-surface mt-3 p-3.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <ThermometerSnowflake className="h-4 w-4 shrink-0 text-[#C6FA32]" aria-hidden="true" />
+                        <div>
+                          <div className="font-tech text-[11px] uppercase tracking-wider text-[#9CA590]">
+                            Reference Storage Target
+                          </div>
+                          <div className="font-tech text-xs text-[#F4F6EF]">
+                            {activeCategoryGuide?.idealTempRange ||
+                              activeCategoryPreset?.ideal_temp_range ||
+                              `${activeCategory.avg_temp ?? '--'}°C avg`}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="font-tech text-xs tabular-nums text-[#C6FA32]">
+                        {activeCategory.donations} donated
+                      </span>
+                    </div>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            )}
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/[0.08] pt-5">
+            <Link
+              to={
+                isUnauthenticated
+                  ? `/login?redirect=${encodeURIComponent(`/predict${spotlightQuery}`)}`
+                  : `/predict${spotlightQuery}`
+              }
+              className="verdant-cta-glow inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#C6FA32] px-5 py-2 text-xs font-semibold text-[#080A07] hover:bg-[#D4FC65]"
+            >
+              {isUnauthenticated && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+              <span>
+                {isUnauthenticated
+                  ? `Sign in to estimate ${activeCategory?.category || 'surplus'}`
+                  : `Estimate ${activeCategory?.category || 'surplus'}`}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+            <Link
+              to={
+                isUnauthenticated
+                  ? `/login?redirect=${encodeURIComponent(`/donations${spotlightQuery}`)}`
+                  : `/donations${spotlightQuery}`
+              }
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 font-tech text-xs text-[#E4E9DC] transition-colors hover:border-[#C6FA32]/45 hover:text-[#C6FA32]"
+            >
+              {isUnauthenticated && <Lock className="h-3 w-3" aria-hidden="true" />}
+              <span>Check advisory</span>
+            </Link>
+          </div>
+        </SurfaceCard>
+      </div>
+    </RevealSection>
+  );
+});
+
+const SdgArchitectureSection = memo(function SdgArchitectureSection({
+  health,
+  kpis,
+  reasonSegments,
+  isUnauthenticated,
+}) {
+  const orbitalRef = useRef(null);
+  const orbitalInView = useInView(orbitalRef, { amount: 0.05 });
+
+  return (
+    <RevealSection className="verdant-deferred-section mt-12" delay={0.06}>
+      <SpotlightCard accent className="relative overflow-hidden p-6 sm:p-8 lg:p-10">
+        <div className="verdant-dot-matrix pointer-events-none absolute inset-0 opacity-45" aria-hidden="true" />
+        <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <div className="font-tech text-[11px] uppercase tracking-[0.14em] text-[#C6FA32]">
+              UN SDG 12 · Target 12.3 Impact Architecture
+            </div>
+            <h3 className="mt-3 font-editorial text-3xl leading-tight text-[#F5F7F1] sm:text-4xl">
+              Prevent waste at procurement, <em className="italic text-[#C6FA32]">redirect safe surplus.</em>
+            </h3>
+            <p className="mt-3 max-w-xl text-[14px] leading-relaxed text-[#D7DDD0]">
+              Overproduction drives <strong className="font-semibold text-[#F4F6EF]">65.4%</strong> of recorded
+              waste and expired stock drives <strong className="font-semibold text-[#F4F6EF]">20.9%</strong>.
+              Pairing an RBF Support Vector Regressor (
+              <span className="font-tech text-[#C6FA32]">
+                Test R² = {health.test_r2?.toFixed(4) ?? '0.9531'}
+              </span>
+              ) with storage checks and human verification helps teams reduce excess ordering before spoilage.
+            </p>
+
+            <div className="verdant-sub-surface mt-6 p-4">
+              <div className="mb-2.5 font-tech text-[11px] uppercase tracking-[0.12em] text-[#9CA590]">
+                Recorded waste composition ({kpis.total_records.toLocaleString('en-US')} entries)
+              </div>
+              <CompositionBar segments={reasonSegments} ariaLabel="Recorded waste reasons composition" />
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link
+                to={isUnauthenticated ? '/login?redirect=%2Fpredict' : '/predict'}
+                className="verdant-cta-glow inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#C6FA32] px-5 py-2.5 text-xs font-semibold text-[#080A07] hover:bg-[#D4FC65]"
+              >
+                {isUnauthenticated && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                <span>{isUnauthenticated ? 'Sign in to run prediction' : 'Run live prediction'}</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+              <Link
+                to="/about"
+                className="inline-flex min-h-[42px] items-center rounded-full border border-white/15 bg-white/[0.04] px-5 py-2.5 font-tech text-xs text-[#E4E9DC] transition-colors hover:border-[#C6FA32]/45 hover:text-[#C6FA32]"
+              >
+                Read methodology
+              </Link>
+            </div>
+          </div>
+
+          <div
+            ref={orbitalRef}
+            data-anim-paused={!orbitalInView ? 'true' : undefined}
+            className="flex flex-col items-center justify-center lg:col-span-5"
+          >
+            <ScrollParallax offsetY={16} className="flex flex-col items-center justify-center">
+              <div className="relative flex h-60 w-60 items-center justify-center sm:h-64 sm:w-64">
+                <div
+                  className="verdant-aura-breathe pointer-events-none absolute inset-4 rounded-full bg-[radial-gradient(circle,rgba(198,250,50,0.16)_0%,rgba(198,250,50,0.05)_42%,transparent_74%)]"
+                  aria-hidden="true"
+                />
+                <svg viewBox="0 0 280 280" className="h-full w-full" aria-hidden="true">
+                  <defs>
+                    <radialGradient id="orbitalCoreGlow" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor="#C6FA32" stopOpacity="0.24" />
+                      <stop offset="60%" stopColor="#6E941C" stopOpacity="0.08" />
+                      <stop offset="100%" stopColor="#080A07" stopOpacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <circle cx="140" cy="140" r="126" fill="url(#orbitalCoreGlow)" />
+                  <g className="orbital-spin-slow">
+                    <ellipse
+                      cx="140"
+                      cy="140"
+                      rx="116"
+                      ry="46"
+                      transform="rotate(-20 140 140)"
+                      fill="none"
+                      stroke="rgba(198, 250, 50, 0.28)"
+                      strokeWidth="1"
+                    />
+                    <circle cx="31" cy="180" r="6.5" fill="rgba(198, 250, 50, 0.2)" />
+                    <circle cx="31" cy="180" r="3.5" fill="#C6FA32" />
+                  </g>
+                  <g className="orbital-spin-reverse">
+                    <ellipse
+                      cx="140"
+                      cy="140"
+                      rx="98"
+                      ry="38"
+                      transform="rotate(24 140 140)"
+                      fill="none"
+                      stroke="rgba(244, 246, 239, 0.22)"
+                      strokeWidth="1"
+                    />
+                    <circle cx="228" cy="179" r="5.5" fill="rgba(244, 246, 239, 0.18)" />
+                    <circle cx="228" cy="179" r="3" fill="#F4F6EF" />
+                  </g>
+                  <g className="orbital-spin-slow" style={{ animationDuration: '62s' }}>
+                    <circle
+                      cx="140"
+                      cy="140"
+                      r="68"
+                      fill="none"
+                      stroke="rgba(198, 250, 50, 0.24)"
+                      strokeDasharray="3 6"
+                      strokeWidth="1.2"
+                    />
+                  </g>
+                </svg>
+
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-[#C6FA32]/45 bg-[#C6FA32]/[0.12] text-[#C6FA32] shadow-[0_0_24px_rgba(198,250,50,0.2)] backdrop-blur-sm">
+                    <Cpu className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
+                    <span
+                      className="verdant-live-dot absolute -top-1 -right-1 h-2 w-2 bg-[#C6FA32] text-[#C6FA32]"
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <div className="mt-3">
+                    <div className="font-sans text-2xl leading-tight font-semibold text-[#F5F7F1] tabular-nums">
+                      <CountUpMetric value={kpis.donations_recorded} decimals={0} duration={850} />
+                    </div>
+                    <div className="font-tech text-[11px] uppercase tracking-[0.12em] text-[#B4BCA9]">
+                      Donations Logged
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-2 flex flex-wrap justify-center gap-2 font-tech text-[11px] text-[#D7DDD0]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#090D06]/45 px-3 py-1">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
+                  Predict surplus early
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#090D06]/45 px-3 py-1">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
+                  Verify cold-chain safety
+                </span>
+              </div>
+            </ScrollParallax>
+          </div>
+        </div>
+      </SpotlightCard>
+    </RevealSection>
+  );
+});
+
+export function LandingPage() {
+  const { dashboardData, recentPredictions, health, metadata } = useDataState();
+  const { apiStatus } = useStatusState();
+  const { authStatus } = useAuthState();
+  const isUnauthenticated = authStatus === 'unauthenticated';
+  const prefersReduced = useReducedMotion();
+  const heroStageRef = useRef(null);
+  const heroInView = useInView(heroStageRef, { amount: 0.01 });
+  const [heroParticlesReady, setHeroParticlesReady] = useState(false);
+  const handleHeroModeChange = useCallback((info) => {
+    setHeroParticlesReady(info?.mode === 'particles');
+  }, []);
+
+  const { scrollYProgress: heroScrollProgress } = useScroll({
+    target: heroStageRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroBackdropY = useTransform(heroScrollProgress, [0, 1], [0, 110]);
+  const heroBackdropOpacity = useTransform(heroScrollProgress, [0, 0.85], [1, 0.2]);
+  const heroCopyY = useTransform(heroScrollProgress, [0, 1], [0, 52]);
+  const heroCardsY = useTransform(heroScrollProgress, [0, 1], [0, -28]);
+
+  const kpis = dashboardData.kpis;
+  const recentRows = dashboardData.recent_inventory || [];
   const reasonSegments = useMemo(
     () =>
       (dashboardData.by_reason || [])
@@ -311,13 +1154,6 @@ export function LandingPage() {
     [dashboardData.by_reason]
   );
   const activeForecast = recentPredictions[0];
-
-  const pillStyles = [
-    'bg-[#C6FA32] text-[#080A07] border-transparent font-semibold',
-    'bg-[#C6FA32]/12 text-[#C6FA32] border-[#C6FA32]/55',
-    'bg-white/[0.14] text-[#F4F6EF] border-transparent',
-    'bg-transparent text-[#B4BCA9] border-white/20',
-  ];
 
   const activityItems = useMemo(() => {
     const seenCategories = new Set();
@@ -364,25 +1200,26 @@ export function LandingPage() {
       : baseActivity;
   }, [recentRows, activeForecast]);
 
-  const spotlightQuery = activeCategory
-    ? buildSearchString({
-        source: 'overview',
-        food_category: activeCategory.category,
-        business_type: selectedBusiness !== 'All' ? selectedBusiness : undefined,
-      })
-    : '';
-
   return (
     <div className="w-full overflow-x-clip">
       {/* HERO STAGE */}
-      <section ref={heroStageRef} className="reference-hero-stage relative flex flex-col pt-16 lg:min-h-[860px] lg:pb-12">
+      <section
+        ref={heroStageRef}
+        data-anim-paused={!heroInView ? 'true' : undefined}
+        className="reference-hero-stage relative flex flex-col pt-16 lg:min-h-[860px] lg:pb-16"
+      >
         <motion.div
           style={prefersReduced ? undefined : { y: heroBackdropY, opacity: heroBackdropOpacity }}
-          className="pointer-events-none absolute inset-0 overflow-hidden will-change-transform"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
           aria-hidden="true"
         >
-          <Suspense fallback={<HeroStillBackdrop />}>
-            <ParticleScatterHero stageRef={heroStageRef} onModeChange={setHeroVisualState} />
+          <HeroStillBackdrop hideImage={heroParticlesReady} />
+          <Suspense fallback={null}>
+            <ParticleScatterHero
+              stageRef={heroStageRef}
+              onModeChange={handleHeroModeChange}
+              showBackdrop={false}
+            />
           </Suspense>
         </motion.div>
 
@@ -390,19 +1227,30 @@ export function LandingPage() {
           {/* Upper Hero + Flanking Metrics */}
           <motion.div
             style={prefersReduced ? undefined : { y: heroCopyY }}
-            className="relative mx-auto w-full max-w-[1260px] pt-2 will-change-transform sm:pt-4"
+            className="relative mx-auto w-full max-w-[1260px] pt-2 sm:pt-4"
           >
-            {/* Desktop Flanking Stats (Clean, readable, restrained) */}
-            <div className="pointer-events-none hidden lg:block">
-              <div className="absolute top-[74px] left-0 text-left">
+            {/* Desktop Flanking Stats (shown at xl+ where side margins comfortably clear center headline) */}
+            <div className="pointer-events-none hidden xl:block">
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.55, delay: 0.1, ease: EASE_EDITORIAL }}
+                className="absolute top-[74px] left-0 text-left"
+              >
                 <div className="font-sans text-3xl leading-none font-semibold tracking-tight text-[#F4F6EF] tabular-nums">
                   <CountUpMetric value={health.test_r2 ?? 0.9531} decimals={4} locale={false} duration={850} />
                 </div>
-                <div className="mt-1.5 font-tech text-[11px] uppercase tracking-[0.1em] text-[#A3AC97]">
-                  SVR Test R²
+                <div className="mt-1.5 flex items-center gap-1.5 font-tech text-[11px] uppercase tracking-[0.1em] text-[#A3AC97]">
+                  <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
+                  <span>SVR Test R²</span>
                 </div>
-              </div>
-              <div className="absolute top-[168px] left-0 text-left">
+              </motion.div>
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.55, delay: 0.2, ease: EASE_EDITORIAL }}
+                className="absolute top-[168px] left-0 text-left"
+              >
                 <div className="font-sans text-3xl leading-none font-semibold tracking-tight text-[#F4F6EF] tabular-nums">
                   <CountUpMetric value={health.test_mae_kg ?? 1.61} decimals={2} duration={850} />{' '}
                   <span className="text-lg font-normal text-[#C6FA32]">kg</span>
@@ -410,28 +1258,43 @@ export function LandingPage() {
                 <div className="mt-1.5 font-tech text-[11px] uppercase tracking-[0.1em] text-[#A3AC97]">
                   Test Mean Abs. Error
                 </div>
-              </div>
+              </motion.div>
 
-              <div className="absolute top-[74px] right-0 text-right">
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, x: 12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.55, delay: 0.1, ease: EASE_EDITORIAL }}
+                className="absolute top-[74px] right-0 text-right"
+              >
                 <div className="font-sans text-3xl leading-none font-semibold tracking-tight text-[#F4F6EF] tabular-nums">
                   <CountUpMetric value={kpis.total_records} decimals={0} duration={950} />
                 </div>
-                <div className="mt-1.5 font-tech text-[11px] uppercase tracking-[0.1em] text-[#A3AC97]">
-                  Dataset Records
+                <div className="mt-1.5 flex items-center justify-end gap-1.5 font-tech text-[11px] uppercase tracking-[0.1em] text-[#A3AC97]">
+                  <span>Dataset Records</span>
+                  <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
                 </div>
-              </div>
-              <div className="absolute top-[168px] right-0 text-right">
+              </motion.div>
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, x: 12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.55, delay: 0.2, ease: EASE_EDITORIAL }}
+                className="absolute top-[168px] right-0 text-right"
+              >
                 <div className="font-sans text-3xl leading-none font-semibold tracking-tight text-[#F4F6EF] tabular-nums">
                   <CountUpMetric value={kpis.donations_recorded} decimals={0} duration={950} />
                 </div>
                 <div className="mt-1.5 font-tech text-[11px] uppercase tracking-[0.1em] text-[#A3AC97]">
                   Donations Logged
                 </div>
-              </div>
+              </motion.div>
             </div>
 
             {/* Dominant Center Headline + Supporting Copy + Dual CTAs */}
-            <div className="mx-auto max-w-[740px] rounded-3xl px-2 py-2 text-center">
+            <div className="relative mx-auto max-w-[740px] rounded-3xl px-2 py-2 text-center">
+              <div
+                className="verdant-aura-breathe pointer-events-none absolute top-1/2 left-1/2 -z-10 h-52 w-[480px] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(198,250,50,0.11)_0%,rgba(198,250,50,0.04)_40%,transparent_74%)]"
+                aria-hidden="true"
+              />
               <motion.h1
                 initial={prefersReduced ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -443,15 +1306,25 @@ export function LandingPage() {
                 <em className="italic text-[#F5F7F1]">predict smarter.</em>
               </motion.h1>
 
-              <p className="mx-auto mt-4 max-w-[490px] text-[14px] leading-relaxed text-[#D7DDD0] sm:text-[15px]">
+              <motion.p
+                initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.08, ease: EASE_EDITORIAL }}
+                className="mx-auto mt-4 max-w-[490px] text-[14px] leading-relaxed text-[#D7DDD0] sm:text-[15px]"
+              >
                 Anticipate daily food waste with machine learning before surplus turns into preventable loss — aligned
                 with UN SDG 12.3.
-              </p>
+              </motion.p>
 
-              <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.14, ease: EASE_EDITORIAL }}
+                className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center"
+              >
                 <Link
                   to={isUnauthenticated ? '/login?redirect=%2Fpredict' : '/predict'}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#C6FA32] px-6 py-2.5 text-[13px] font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65]"
+                  className="verdant-cta-glow inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#C6FA32] px-6 py-2.5 text-[13px] font-semibold text-[#080A07] hover:bg-[#D4FC65]"
                 >
                   {isUnauthenticated && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
                   <span>{isUnauthenticated ? 'Sign in to predict waste' : 'Predict Waste'}</span>
@@ -459,52 +1332,46 @@ export function LandingPage() {
                 </Link>
                 <Link
                   to={isUnauthenticated ? '/login?redirect=%2Fdashboard' : '/dashboard'}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/22 bg-[#0B0E08]/80 px-6 py-2.5 text-[13px] font-medium text-[#F4F6EF] transition-colors hover:border-[#C6FA32]/55 hover:text-[#C6FA32]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/22 bg-[#0B0E08]/80 px-6 py-2.5 text-[13px] font-medium text-[#F4F6EF] transition-[transform,border-color,color] duration-200 hover:-translate-y-0.5 hover:border-[#C6FA32]/55 hover:text-[#C6FA32]"
                 >
                   {isUnauthenticated && <Lock className="h-3.5 w-3.5 text-[#9CA590]" aria-hidden="true" />}
                   <span>{isUnauthenticated ? 'Sign in to explore dashboard' : 'Explore Dashboard'}</span>
                 </Link>
-              </div>
-
-              {heroVisualState.mode === 'particles' && (
-                <div className="pointer-events-none mt-4 hidden items-center justify-center gap-2 font-tech text-[11px] uppercase tracking-[0.12em] text-[#A3AC97] md:inline-flex">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#C6FA32]" aria-hidden="true" />
-                  <span>{heroVisualState.count.toLocaleString('en-US')}-particle canopy · move cursor to scatter</span>
-                </div>
-              )}
+              </motion.div>
             </div>
 
-            {/* Dedicated Mobile Compact Metrics Grid */}
-            <div className="mt-7 grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-[#0B0E08]/85 p-4 text-center sm:grid-cols-4 lg:hidden">
-              <div>
+            {/* Compact Metrics Strip for Mobile, Tablet, and Compact Laptops */}
+            <div className="mx-auto mt-7 grid max-w-2xl grid-cols-2 gap-y-4 bg-transparent px-2 py-2 text-center [text-shadow:0_1px_10px_rgba(8,10,7,0.85)] sm:grid-cols-4 xl:hidden">
+              <div className="px-2">
                 <div className="font-sans text-xl font-semibold text-[#F4F6EF] tabular-nums">
                   {health.test_r2?.toFixed(4) ?? '0.9531'}
                 </div>
-                <div className="mt-0.5 font-tech text-[10.5px] uppercase tracking-wider text-[#9CA590]">
-                  SVR Test R²
+                <div className="mt-0.5 inline-flex items-center justify-center gap-1.5 font-tech text-[10.5px] uppercase tracking-wider text-[#B4BCA9]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#C6FA32]" aria-hidden="true" />
+                  <span>SVR Test R²</span>
                 </div>
               </div>
-              <div>
+              <div className="px-2">
                 <div className="font-sans text-xl font-semibold text-[#F4F6EF] tabular-nums">
-                  {health.test_mae_kg ?? 1.61} kg
+                  {health.test_mae_kg ?? 1.61} <span className="text-sm font-normal text-[#C6FA32]">kg</span>
                 </div>
-                <div className="mt-0.5 font-tech text-[10.5px] uppercase tracking-wider text-[#9CA590]">
+                <div className="mt-0.5 font-tech text-[10.5px] uppercase tracking-wider text-[#B4BCA9]">
                   Test MAE
                 </div>
               </div>
-              <div>
+              <div className="px-2">
                 <div className="font-sans text-xl font-semibold text-[#F4F6EF] tabular-nums">
                   {kpis.total_records.toLocaleString('en-US')}
                 </div>
-                <div className="mt-0.5 font-tech text-[10.5px] uppercase tracking-wider text-[#9CA590]">
+                <div className="mt-0.5 font-tech text-[10.5px] uppercase tracking-wider text-[#B4BCA9]">
                   Records
                 </div>
               </div>
-              <div>
+              <div className="px-2">
                 <div className="font-sans text-xl font-semibold text-[#F4F6EF] tabular-nums">
                   {kpis.donations_recorded.toLocaleString('en-US')}
                 </div>
-                <div className="mt-0.5 font-tech text-[10.5px] uppercase tracking-wider text-[#9CA590]">
+                <div className="mt-0.5 font-tech text-[10.5px] uppercase tracking-wider text-[#B4BCA9]">
                   Donations
                 </div>
               </div>
@@ -517,59 +1384,24 @@ export function LandingPage() {
             initial={prefersReduced ? false : { opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, delay: 0.14, ease: EASE_EDITORIAL }}
-            className="mx-auto mt-8 grid w-full max-w-[1260px] grid-cols-1 gap-4 pb-8 will-change-transform md:grid-cols-3 lg:mt-16 lg:flex lg:items-end lg:justify-center lg:gap-6 lg:pb-0"
+            className="mx-auto mt-8 grid w-full max-w-[1260px] grid-cols-1 gap-4 pb-10 md:grid-cols-3 lg:mt-16 lg:flex lg:items-end lg:justify-center lg:gap-5 lg:pb-0"
           >
             {/* 1. Waste Logs Preview */}
-            <div className="w-full lg:w-[32%]">
-              <Link
-                to={isUnauthenticated ? '/login?redirect=%2Fdashboard' : '/dashboard'}
-                className="flashcard-left reference-glass-panel group block w-full rounded-2xl border border-white/[0.12] p-5 hover:z-30 hover:border-[#C6FA32]/45 lg:min-h-[340px]"
-              >
-                <div className="mb-3.5 flex items-center justify-between font-tech text-xs text-[#E4E9DC]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#C6FA32]" aria-hidden="true" />
-                    <span>Waste logs</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] text-[#9CA590] transition-colors group-hover:text-[#C6FA32]">
-                    {isUnauthenticated && <Lock className="h-3 w-3" aria-hidden="true" />}
-                    <span>Dashboard →</span>
-                  </span>
-                </div>
-
-                <div className="space-y-2">
-                  {activityItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-black/35 px-3 py-2 transition-colors group-hover:border-[#C6FA32]/20"
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/[0.14] font-tech text-[10px] font-medium text-[#F4F6EF]">
-                          {item.code}
-                        </span>
-                        <span className="truncate font-tech text-[11px] text-[#E4E9DC]">{item.label}</span>
-                      </div>
-                      <span
-                        className={`shrink-0 rounded-full border px-2 py-0.5 font-tech text-[10px] leading-tight ${
-                          pillStyles[item.styleIdx]
-                        }`}
-                      >
-                        {item.pill}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </Link>
-            </div>
+            <WasteLogsPreviewCard activityItems={activityItems} isUnauthenticated={isUnauthenticated} />
 
             {/* 2. Waste Forecast Center Preview */}
-            <div className="w-full lg:w-[34%]">
+            <div className="hero-float-center w-full lg:w-[35%]">
               <Link
                 to={isUnauthenticated ? '/login?redirect=%2Fpredict' : '/predict'}
-                className="flashcard-center reference-center-panel group block w-full rounded-2xl border border-[#C6FA32]/25 p-5 hover:z-30 hover:border-[#C6FA32]/60 lg:min-h-[364px] lg:p-6"
+                className="flashcard-center reference-center-panel group relative block w-full overflow-hidden rounded-2xl border border-[#C6FA32]/25 p-5 hover:z-30 hover:border-[#C6FA32]/60 lg:min-h-[364px] lg:p-6"
               >
+                <div
+                  className="verdant-hairline-glide pointer-events-none absolute top-0 left-0 h-px w-1/2 bg-gradient-to-r from-transparent via-[#C6FA32]/65 to-transparent"
+                  aria-hidden="true"
+                />
                 <div className="flex items-center justify-between font-tech text-xs text-[#E4EAE0]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#C6FA32]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-2">
+                    <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
                     <span>{activeForecast ? 'Latest prediction' : 'Dataset baseline'}</span>
                   </span>
                   <span className="inline-flex items-center gap-1 text-[11px] text-[#9CA590] transition-colors group-hover:text-[#C6FA32]">
@@ -593,78 +1425,30 @@ export function LandingPage() {
                   </span>
                 </div>
 
-                <div className="mt-4 hidden md:block">
+                <div className="mt-4">
                   <CenterForecastChart weekdayData={dashboardData.by_weekday} />
                 </div>
               </Link>
             </div>
 
             {/* 3. Surplus Timeline Preview */}
-            <div className="w-full lg:w-[32%]">
-              <Link
-                to="/analysis"
-                className="flashcard-right reference-glass-panel group block w-full rounded-2xl border border-white/[0.12] p-5 hover:z-30 hover:border-[#C6FA32]/45 lg:min-h-[340px]"
-              >
-                <div className="mb-3 flex items-center justify-between font-tech text-xs text-[#E4E9DC]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#C6FA32]" aria-hidden="true" />
-                    <span>Surplus timeline</span>
-                  </span>
-                  <span className="text-[11px] text-[#9CA590] transition-colors group-hover:text-[#C6FA32]">
-                    Analysis →
-                  </span>
-                </div>
-
-                <div className="mb-2.5 flex justify-between font-tech text-[10.5px] text-[#A3AC97]">
-                  {TIMELINE_LANES.map((t) => (
-                    <span key={t.label}>{t.label}</span>
-                  ))}
-                </div>
-
-                <div className="relative space-y-2.5 border-t border-white/[0.08] pt-3">
-                  <div className="pointer-events-none absolute inset-0 grid grid-cols-4">
-                    <div className="border-r border-white/[0.05]" />
-                    <div className="border-r border-white/[0.05]" />
-                    <div className="border-r border-white/[0.05]" />
-                    <div />
-                  </div>
-
-                  <div
-                    className="timeline-scrubber pointer-events-none absolute top-[-4px] bottom-0 left-[41%] z-10 w-px bg-[#C6FA32]/80"
-                    aria-hidden="true"
-                  >
-                    <span className="absolute -top-0.5 -left-[3px] h-[6px] w-[6px] rounded-[1px] bg-[#C6FA32]" />
-                  </div>
-
-                  {TIMELINE_LANES.map((lane) => (
-                    <div key={lane.label} className="relative h-[20px]">
-                      {lane.blocks.map((blk, i) => (
-                        <span
-                          key={i}
-                          style={{ left: blk.left, width: blk.width }}
-                          className={`absolute top-0 bottom-0 rounded-[4px] ${
-                            blk.dir === 'right' ? 'timeline-block-right' : 'timeline-block-left'
-                          } ${blk.active ? 'bg-[#C6FA32]' : 'bg-white/[0.16]'}`}
-                        />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </Link>
-            </div>
+            <SurplusTimelinePreviewCard />
           </motion.div>
         </div>
       </section>
 
       {/* BELOW THE FOLD */}
-      <section id="capabilities" className="relative z-20 overflow-hidden border-t border-white/[0.06] bg-[#080A07] px-5 pt-20 pb-20 sm:px-8 lg:px-10 lg:pt-24">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          <AmbientCanopyField density={38} className="opacity-45" />
+      <section id="capabilities" className="relative z-20 overflow-x-clip border-t border-white/[0.06] bg-[#080A07] px-5 pt-20 pb-20 sm:px-8 lg:px-10 lg:pt-24">
+        <div className="pointer-events-none absolute inset-0 overflow-x-clip" aria-hidden="true">
+          <div className="sticky top-0 h-[100lvh] max-h-full w-full overflow-hidden">
+            <AmbientCanopyField density={54} interactive className="opacity-55" />
+          </div>
         </div>
         <div className="relative z-10 mx-auto max-w-[1260px]">
           <RevealSection className="mb-10 flex flex-col gap-3 border-b border-white/[0.08] pb-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full border border-[#C6FA32]/25 bg-[#C6FA32]/[0.08] px-3 py-1 font-tech text-[11px] uppercase tracking-[0.12em] text-[#C6FA32]">
+                <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
                 System Modules
               </span>
               <h2 className="mt-3 font-editorial text-3xl font-normal text-[#F5F7F1] sm:text-5xl">
@@ -755,7 +1539,7 @@ export function LandingPage() {
                 <div className="verdant-sub-surface relative z-10 mt-5 space-y-1.5 p-3">
                   {(dashboardData.by_category || []).slice(0, 3).map((cat, idx) => (
                     <div key={cat.category} className="flex items-center gap-2 font-tech text-[11px]">
-                      <span className="w-20 truncate text-[#9CA590]">{cat.category}</span>
+                      <span className="w-[100px] shrink-0 text-[#9CA590]">{cat.category}</span>
                       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
                         <motion.div
                           style={{ width: `${Math.min(100, (cat.avg_waste / 10) * 100)}%` }}
@@ -800,7 +1584,10 @@ export function LandingPage() {
 
                 <div className="verdant-sub-surface relative z-10 mt-5 p-3">
                   <div className="flex items-center justify-between font-tech text-[11px] text-[#9CA590]">
-                    <span>RBF Kernel</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
+                      <span>RBF Kernel</span>
+                    </span>
                     <span className="font-medium text-[#C6FA32] tabular-nums">
                       R² {health.test_r2?.toFixed(4) ?? '0.9531'}
                     </span>
@@ -809,7 +1596,7 @@ export function LandingPage() {
                     {['Order', 'Demand', 'Temp', 'Date'].map((tag) => (
                       <span
                         key={tag}
-                        className="rounded-full border border-white/12 bg-white/[0.04] px-2 py-0.5 font-tech text-[10.5px] text-[#D7DDD0]"
+                        className="rounded-full border border-white/12 bg-white/[0.04] px-2 py-0.5 font-tech text-[10.5px] text-[#D7DDD0] transition-colors group-hover:border-[#C6FA32]/35 group-hover:text-[#F4F6EF]"
                       >
                         {tag}
                       </span>
@@ -863,406 +1650,24 @@ export function LandingPage() {
           </StaggerGrid>
 
           {/* Interactive Decision Pipeline */}
-          <RevealSection className="mt-14" delay={0.04}>
-            <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <div className="font-tech text-[11px] uppercase tracking-[0.14em] text-[#C6FA32]">Decision Pipeline</div>
-                <h3 className="mt-1.5 font-editorial text-3xl text-[#F5F7F1] sm:text-4xl">
-                  From inventory signal to <em className="italic text-[#C6FA32]">verified surplus action.</em>
-                </h3>
-              </div>
-              <Link to="/about" className="group inline-flex items-center gap-1 font-tech text-xs text-[#9CA590] hover:text-[#C6FA32]">
-                <span>Inspect full architecture</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <SurfaceCard className="overflow-hidden">
-              <div className="grid grid-cols-1 divide-y divide-white/[0.08] md:grid-cols-4 md:divide-x md:divide-y-0">
-                {PIPELINE_STEPS.map((item, idx) => {
-                  const isActive = idx === activePipelineIdx;
-                  return (
-                    <button
-                      key={item.step}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => setActivePipelineIdx(idx)}
-                      className={`relative p-5 text-left transition-colors ${
-                        isActive ? 'bg-[#C6FA32]/[0.07]' : 'hover:bg-white/[0.025]'
-                      }`}
-                    >
-                      {isActive && (
-                        <motion.span
-                          layoutId={prefersReduced ? undefined : 'pipeline-active-bar'}
-                          transition={SPRING_PILL}
-                          className="pointer-events-none absolute top-0 right-4 left-4 h-[2px] rounded-full bg-[#C6FA32]"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={`inline-flex h-7 w-7 items-center justify-center rounded-full border font-tech text-xs font-medium ${
-                            isActive
-                              ? 'border-[#C6FA32] bg-[#C6FA32] font-semibold text-[#080A07]'
-                              : 'border-[#C6FA32]/40 bg-[#C6FA32]/[0.08] text-[#C6FA32]'
-                          }`}
-                        >
-                          {item.step}
-                        </span>
-                        {idx < PIPELINE_STEPS.length - 1 && (
-                          <ArrowRight className="hidden h-3.5 w-3.5 text-[#8C9580] md:block" aria-hidden="true" />
-                        )}
-                      </div>
-                      <h4 className={`mt-4 text-sm font-semibold ${isActive ? 'text-[#C6FA32]' : 'text-[#F4F6EF]'}`}>
-                        {item.title}
-                      </h4>
-                      <p className="mt-1.5 text-[13px] leading-relaxed text-[#9CA590]">{item.detail}</p>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="border-t border-white/[0.08] bg-[#0C0F08] px-5 py-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 font-tech text-xs">
-                  <span className="inline-flex items-center gap-2 text-[#C6FA32]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#C6FA32]" aria-hidden="true" />
-                    Stage {PIPELINE_STEPS[activePipelineIdx].step} · {PIPELINE_STEPS[activePipelineIdx].telemetryTag}
-                  </span>
-                  <span className="text-[#D7DDD0]">{PIPELINE_STEPS[activePipelineIdx].telemetrySample}</span>
-                </div>
-              </div>
-            </SurfaceCard>
-          </RevealSection>
+          <DecisionPipelineSection />
 
           {/* Historical Category Benchmarks + Category Spotlight */}
-          <RevealSection className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-12" delay={0.04}>
-            <div className="lg:col-span-7">
-              <SurfaceCard className="min-w-0 p-6">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="font-tech text-xs uppercase tracking-[0.12em] text-[#E4E9DC]">
-                      Historical Category Benchmarks
-                    </div>
-                    <p className="mt-1 text-[13px] text-[#9CA590]">
-                      {selectedBusiness === 'All'
-                        ? `Select any category row to inspect storage thresholds · ${kpis.total_records.toLocaleString('en-US')} records (2025)`
-                        : `${selectedBusiness} · Select any row to inspect · ${benchmarkRecordCount.toLocaleString('en-US')} records`}
-                    </p>
-                  </div>
-                  <Link
-                    to={`/analysis${selectedBusiness !== 'All' ? `?business_type=${encodeURIComponent(selectedBusiness)}` : ''}`}
-                    className="group inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 font-tech text-xs text-[#C6FA32] transition hover:border-[#C6FA32]/45"
-                  >
-                    <span>Explore filters</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-
-                <ChipGroup
-                  options={BENCHMARK_BUSINESS_OPTIONS}
-                  value={selectedBusiness}
-                  onChange={setSelectedBusiness}
-                  ariaLabel="Filter category benchmarks by business type"
-                  className="mb-4"
-                />
-
-                <div className={`w-full overflow-x-auto transition-opacity ${loadingBenchmarks ? 'opacity-60' : 'opacity-100'}`}>
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-white/[0.08] font-tech text-[11px] uppercase tracking-wider text-[#9CA590]">
-                        <th className="py-2.5 pr-3 font-medium">Category</th>
-                        <th className="py-2.5 pr-3 text-right font-medium">Total Waste</th>
-                        <th className="py-2.5 pr-3 text-right font-medium">Mean / Log</th>
-                        <th className="py-2.5 pr-3 text-right font-medium">Avg Shelf</th>
-                        <th className="py-2.5 text-right font-medium">Donations</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/[0.06]">
-                      {categories.map((cat, idx) => {
-                        const isSelected = activeCategory?.category === cat.category;
-                        return (
-                          <tr
-                            key={cat.category}
-                            onClick={() => setSelectedCategoryName(cat.category)}
-                            className={`cursor-pointer transition-colors ${
-                              isSelected ? 'bg-[#C6FA32]/[0.09]' : 'hover:bg-white/[0.03]'
-                            }`}
-                          >
-                            <td className="py-2.5 pr-3 font-medium text-[#E8EDE2]">
-                              <button
-                                type="button"
-                                aria-pressed={isSelected}
-                                onClick={() => setSelectedCategoryName(cat.category)}
-                                className="inline-flex w-full items-center gap-2 text-left"
-                              >
-                                <span
-                                  className={`h-1.5 w-1.5 rounded-full ${
-                                    isSelected ? 'bg-[#C6FA32]' : 'bg-white/25'
-                                  }`}
-                                  aria-hidden="true"
-                                />
-                                <span className={isSelected ? 'text-[#C6FA32]' : undefined}>{cat.category}</span>
-                              </button>
-                            </td>
-                            <td className="py-2.5 pr-3 text-right font-tech tabular-nums text-[#F4F6EF]">
-                              <div>{cat.total_waste.toLocaleString('en-US')} kg</div>
-                              <div className="mt-1.5 ml-auto h-[3px] w-full max-w-[100px] overflow-hidden rounded-full bg-white/[0.07]">
-                                <motion.div
-                                  className={`h-full origin-left rounded-full ${isSelected || idx === 0 ? 'bg-[#C6FA32]' : 'bg-white/[0.24]'}`}
-                                  style={{ width: `${Math.max(4, (cat.total_waste / maxCategoryWaste) * 100)}%` }}
-                                  initial={prefersReduced ? { scaleX: 1 } : { scaleX: 0 }}
-                                  whileInView={{ scaleX: 1 }}
-                                  viewport={VIEWPORT_ONCE}
-                                  transition={{ duration: 0.55, delay: idx * 0.05, ease: EASE_EDITORIAL }}
-                                />
-                              </div>
-                            </td>
-                            <td className="py-2.5 pr-3 text-right font-tech tabular-nums text-[#C6FA32]">
-                              {cat.avg_waste} kg
-                            </td>
-                            <td className="py-2.5 pr-3 text-right font-tech tabular-nums text-[#D7DDD0]">
-                              {cat.avg_shelf_life} d
-                            </td>
-                            <td className="py-2.5 text-right font-tech tabular-nums text-[#D7DDD0]">
-                              {cat.donations}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </SurfaceCard>
-            </div>
-
-            <div className="lg:col-span-5">
-              <SurfaceCard variant="accent" className="flex h-full min-w-0 flex-col justify-between p-6">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-tech text-xs uppercase tracking-[0.12em] text-[#C6FA32]">
-                      Category Spotlight
-                    </span>
-                    <span className="rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/10 px-2.5 py-0.5 font-tech text-[11px] text-[#C6FA32]">
-                      {selectedBusiness === 'All' ? 'All Profiles' : selectedBusiness}
-                    </span>
-                  </div>
-
-                  {activeCategory && (
-                    <div>
-                      <div className="mt-4 flex items-baseline justify-between gap-3">
-                        <h3 className="font-editorial text-3xl text-[#F5F7F1]">{activeCategory.category}</h3>
-                        <span className="font-tech text-xs tabular-nums text-[#9CA590]">
-                          {activeCategory.records.toLocaleString('en-US')} logs
-                        </span>
-                      </div>
-
-                      <div className="mt-4 flex items-baseline gap-2">
-                        <span className="font-sans text-4xl font-semibold tracking-tight text-[#F6F8F2] tabular-nums">
-                          {activeCategory.avg_waste}
-                        </span>
-                        <span className="font-tech text-xs text-[#C6FA32]">kg mean waste / record</span>
-                      </div>
-
-                      <div className="verdant-sub-surface mt-5 grid grid-cols-2 divide-x divide-white/[0.08]">
-                        <div className="p-3.5">
-                          <div className="font-tech text-[11px] uppercase tracking-wider text-[#9CA590]">
-                            Waste-to-Order
-                          </div>
-                          <div className="mt-1 font-tech text-base font-semibold tabular-nums text-[#F4F6EF]">
-                            {activeCategory.waste_rate_pct}%
-                          </div>
-                        </div>
-                        <div className="p-3.5">
-                          <div className="font-tech text-[11px] uppercase tracking-wider text-[#9CA590]">
-                            Avg Shelf Life
-                          </div>
-                          <div className="mt-1 font-tech text-base font-semibold tabular-nums text-[#F4F6EF]">
-                            {activeCategory.avg_shelf_life} days
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="verdant-sub-surface mt-3 p-3.5">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2">
-                            <ThermometerSnowflake className="h-4 w-4 shrink-0 text-[#C6FA32]" aria-hidden="true" />
-                            <div>
-                              <div className="font-tech text-[11px] uppercase tracking-wider text-[#9CA590]">
-                                Reference Storage Target
-                              </div>
-                              <div className="font-tech text-xs text-[#F4F6EF]">
-                                {activeCategoryGuide?.idealTempRange ||
-                                  activeCategoryPreset?.ideal_temp_range ||
-                                  `${activeCategory.avg_temp ?? '--'}°C avg`}
-                              </div>
-                            </div>
-                          </div>
-                          <span className="font-tech text-xs tabular-nums text-[#C6FA32]">
-                            {activeCategory.donations} donated
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/[0.08] pt-5">
-                  <Link
-                    to={
-                      isUnauthenticated
-                        ? `/login?redirect=${encodeURIComponent(`/predict${spotlightQuery}`)}`
-                        : `/predict${spotlightQuery}`
-                    }
-                    className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#C6FA32] px-5 py-2 text-xs font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65]"
-                  >
-                    {isUnauthenticated && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
-                    <span>
-                      {isUnauthenticated
-                        ? `Sign in to estimate ${activeCategory?.category || 'surplus'}`
-                        : `Estimate ${activeCategory?.category || 'surplus'}`}
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                  <Link
-                    to={
-                      isUnauthenticated
-                        ? `/login?redirect=${encodeURIComponent(`/donations${spotlightQuery}`)}`
-                        : `/donations${spotlightQuery}`
-                    }
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 font-tech text-xs text-[#E4E9DC] transition-colors hover:border-[#C6FA32]/45 hover:text-[#C6FA32]"
-                  >
-                    {isUnauthenticated && <Lock className="h-3 w-3" aria-hidden="true" />}
-                    <span>Check advisory</span>
-                  </Link>
-                </div>
-              </SurfaceCard>
-            </div>
-          </RevealSection>
+          <CategoryBenchmarksSection
+            dashboardData={dashboardData}
+            kpis={kpis}
+            metadata={metadata}
+            apiStatus={apiStatus}
+            isUnauthenticated={isUnauthenticated}
+          />
 
           {/* UN SDG 12.3 Impact Architecture */}
-          <RevealSection className="mt-12" delay={0.06}>
-            <SpotlightCard accent className="relative overflow-hidden p-6 sm:p-8 lg:p-10">
-              <div className="verdant-dot-matrix pointer-events-none absolute inset-0 opacity-45" aria-hidden="true" />
-              <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-                <div className="lg:col-span-7">
-                  <div className="font-tech text-[11px] uppercase tracking-[0.14em] text-[#C6FA32]">
-                    UN SDG 12 · Target 12.3 Impact Architecture
-                  </div>
-                  <h3 className="mt-3 font-editorial text-3xl leading-tight text-[#F5F7F1] sm:text-4xl">
-                    Prevent waste at procurement, <em className="italic text-[#C6FA32]">redirect safe surplus.</em>
-                  </h3>
-                  <p className="mt-3 max-w-xl text-[14px] leading-relaxed text-[#D7DDD0]">
-                    Overproduction drives <strong className="font-semibold text-[#F4F6EF]">65.4%</strong> of recorded
-                    waste and expired stock drives <strong className="font-semibold text-[#F4F6EF]">20.9%</strong>.
-                    Pairing an RBF Support Vector Regressor (
-                    <span className="font-tech text-[#C6FA32]">
-                      Test R² = {health.test_r2?.toFixed(4) ?? '0.9531'}
-                    </span>
-                    ) with storage checks and human verification helps teams reduce excess ordering before spoilage.
-                  </p>
-
-                  <div className="verdant-sub-surface mt-6 p-4">
-                    <div className="mb-2.5 font-tech text-[11px] uppercase tracking-[0.12em] text-[#9CA590]">
-                      Recorded waste composition ({kpis.total_records.toLocaleString('en-US')} entries)
-                    </div>
-                    <CompositionBar segments={reasonSegments} ariaLabel="Recorded waste reasons composition" />
-                  </div>
-
-                  <div className="mt-6 flex flex-wrap items-center gap-3">
-                    <Link
-                      to={isUnauthenticated ? '/login?redirect=%2Fpredict' : '/predict'}
-                      className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#C6FA32] px-5 py-2.5 text-xs font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65]"
-                    >
-                      {isUnauthenticated && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
-                      <span>{isUnauthenticated ? 'Sign in to run prediction' : 'Run live prediction'}</span>
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                    <Link
-                      to="/about"
-                      className="inline-flex min-h-[42px] items-center rounded-full border border-white/15 bg-white/[0.04] px-5 py-2.5 font-tech text-xs text-[#E4E9DC] transition-colors hover:border-[#C6FA32]/45 hover:text-[#C6FA32]"
-                    >
-                      Read methodology
-                    </Link>
-                  </div>
-                </div>
-
-                <div className="flex flex-col items-center justify-center lg:col-span-5">
-                  <ScrollParallax offsetY={16} className="flex flex-col items-center justify-center">
-                    <div className="relative flex h-60 w-60 items-center justify-center sm:h-64 sm:w-64">
-                    <svg viewBox="0 0 280 280" className="h-full w-full" aria-hidden="true">
-                      <defs>
-                        <radialGradient id="orbitalCoreGlow" cx="50%" cy="50%" r="50%">
-                          <stop offset="0%" stopColor="#C6FA32" stopOpacity="0.22" />
-                          <stop offset="60%" stopColor="#6E941C" stopOpacity="0.06" />
-                          <stop offset="100%" stopColor="#080A07" stopOpacity="0" />
-                        </radialGradient>
-                      </defs>
-                      <circle cx="140" cy="140" r="126" fill="url(#orbitalCoreGlow)" />
-                      <g className="orbital-spin-slow">
-                        <ellipse
-                          cx="140"
-                          cy="140"
-                          rx="116"
-                          ry="46"
-                          transform="rotate(-20 140 140)"
-                          fill="none"
-                          stroke="rgba(198, 250, 50, 0.25)"
-                          strokeWidth="1"
-                        />
-                        <circle cx="31" cy="180" r="3.5" fill="#C6FA32" />
-                      </g>
-                      <g className="orbital-spin-reverse">
-                        <ellipse
-                          cx="140"
-                          cy="140"
-                          rx="98"
-                          ry="38"
-                          transform="rotate(24 140 140)"
-                          fill="none"
-                          stroke="rgba(244, 246, 239, 0.2)"
-                          strokeWidth="1"
-                        />
-                        <circle cx="228" cy="179" r="3" fill="#F4F6EF" />
-                      </g>
-                      <circle
-                        cx="140"
-                        cy="140"
-                        r="68"
-                        fill="none"
-                        stroke="rgba(198, 250, 50, 0.2)"
-                        strokeDasharray="3 5"
-                        strokeWidth="1"
-                      />
-                    </svg>
-
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#C6FA32]/40 bg-[#0E130A] text-[#C6FA32]">
-                        <Cpu className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
-                      </span>
-                      <div className="mt-3 font-sans text-2xl font-semibold text-[#F5F7F1] tabular-nums">
-                        <CountUpMetric value={kpis.donations_recorded} decimals={0} duration={850} />
-                      </div>
-                      <div className="font-tech text-[11px] uppercase tracking-[0.12em] text-[#A3AC97]">
-                        Donations Logged
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-2 flex flex-wrap justify-center gap-2 font-tech text-[11px] text-[#D7DDD0]">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-black/40 px-3 py-1">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
-                      Predict surplus early
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-black/40 px-3 py-1">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
-                      Verify cold-chain safety
-                    </span>
-                  </div>
-                  </ScrollParallax>
-                </div>
-              </div>
-            </SpotlightCard>
-          </RevealSection>
+          <SdgArchitectureSection
+            health={health}
+            kpis={kpis}
+            reasonSegments={reasonSegments}
+            isUnauthenticated={isUnauthenticated}
+          />
         </div>
       </section>
     </div>

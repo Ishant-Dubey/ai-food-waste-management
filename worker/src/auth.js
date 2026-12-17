@@ -4,16 +4,16 @@ import { ensureSchema } from './schema.js';
 export const SESSION_COOKIE_NAME = 'verdant_session';
 const SESSION_TTL_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
 const PBKDF2_ITERATIONS = 100000;
-const BUSINESS_ROLES = ['owner', 'manager', 'member'];
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const BUSINESS_ROLES = ['owner', 'manager', 'member'];
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const encoder = new TextEncoder();
 
-function nowIsoSeconds() {
+export function nowIsoSeconds() {
   return new Date().toISOString().slice(0, 19);
 }
 
-function futureIsoSeconds(offsetMs) {
+export function futureIsoSeconds(offsetMs) {
   return new Date(Date.now() + offsetMs).toISOString().slice(0, 19);
 }
 
@@ -29,7 +29,7 @@ function hexToBytes(hex) {
   return out;
 }
 
-function bytesToBase64Url(bytes) {
+export function bytesToBase64Url(bytes) {
   let binary = '';
   for (let i = 0; i < bytes.length; i++) {
     binary += String.fromCharCode(bytes[i]);
@@ -75,11 +75,11 @@ async function verifyPassword(password, storedHash) {
   return timingSafeEqualBytes(new Uint8Array(derived), expected);
 }
 
-function generateSessionToken() {
+export function generateSessionToken() {
   return bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
 }
 
-async function hashSessionToken(token) {
+export async function hashSessionToken(token) {
   const digest = await crypto.subtle.digest('SHA-256', encoder.encode(token));
   return bytesToHex(new Uint8Array(digest));
 }
@@ -146,6 +146,8 @@ function sanitizeUser(row) {
     user_id: row.user_id,
     email: row.email,
     full_name: row.full_name,
+    avatar_url: row.avatar_url || '',
+    auth_provider: row.auth_provider || 'password',
     created_at: row.created_at,
   };
 }
@@ -219,9 +221,13 @@ export async function signupUser(db, payload) {
     return { status: 422, error: 'Password must be between 8 and 128 characters.' };
   }
 
-  const existingUser = await db.prepare('SELECT user_id FROM users WHERE email = ?1').bind(email).first();
+  const existingUser = await db.prepare('SELECT user_id, auth_provider FROM users WHERE email = ?1').bind(email).first();
   if (existingUser) {
-    return { status: 409, error: 'An account with this email already exists.' };
+    const errorMsg =
+      existingUser.auth_provider === 'google'
+        ? 'An account with this email already exists via Google Sign-In. Click "Continue with Google" to sign in.'
+        : 'An account with this email already exists.';
+    return { status: 409, error: errorMsg };
   }
 
   let targetBusinessId = null;
@@ -258,8 +264,8 @@ export async function signupUser(db, payload) {
   const stmts = [
     db
       .prepare(
-        `INSERT INTO users (user_id, email, full_name, password_hash, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)`
+        `INSERT INTO users (user_id, email, full_name, password_hash, auth_provider, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, 'password', ?5, ?6)`
       )
       .bind(userId, email, fullName, passwordHash, now, now),
   ];
@@ -288,7 +294,10 @@ export async function signupUser(db, payload) {
 
   const session = await createSessionRow(db, userId, targetBusinessId);
   const businesses = await listUserBusinesses(db, userId);
-  const userRow = await db.prepare('SELECT user_id, email, full_name, created_at FROM users WHERE user_id = ?1').bind(userId).first();
+  const userRow = await db
+    .prepare('SELECT user_id, email, full_name, avatar_url, auth_provider, created_at FROM users WHERE user_id = ?1')
+    .bind(userId)
+    .first();
 
   return {
     status: 201,
@@ -316,6 +325,10 @@ export async function loginUser(db, payload) {
     return { status: 401, error: 'Invalid email or password.' };
   }
 
+  if (!userRow.password_hash || userRow.password_hash === 'oauth:google') {
+    return { status: 401, error: 'This account uses Google Sign-In. Please click "Continue with Google" to sign in.' };
+  }
+
   const valid = await verifyPassword(password, userRow.password_hash);
   if (!valid) {
     return { status: 401, error: 'Invalid email or password.' };
@@ -324,6 +337,155 @@ export async function loginUser(db, payload) {
   const businesses = await listUserBusinesses(db, userRow.user_id);
   const activeBusiness = businesses[0] || null;
   const session = await createSessionRow(db, userRow.user_id, activeBusiness?.business_id || null);
+
+  return {
+    status: 200,
+    data: {
+      user: sanitizeUser(userRow),
+      businesses,
+      active_business: activeBusiness,
+      session_token: session.rawToken,
+      expires_at: session.expiresAt,
+    },
+  };
+}
+
+function sanitizeGoogleFullName(rawName, email) {
+  const clean = String(rawName || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  if (clean.length >= 2) return clean;
+  const local = String(email || '').split('@')[0].replace(/[._-]+/g, ' ').trim().slice(0, 100);
+  if (local.length >= 2) return local;
+  return 'Verdant User';
+}
+
+function buildDefaultWorkspaceName(fullName) {
+  const base = String(fullName || '').trim().slice(0, 104) || 'Personal';
+  return `${base}'s Workspace`.slice(0, 120);
+}
+
+/**
+ * Find or create a user from a verified Google OAuth identity and ensure they own at least one workspace.
+ */
+export async function authenticateWithGoogleProfile(db, profile) {
+  await ensureSchema(db);
+
+  const googleSub = String(profile?.sub || '').trim();
+  const email = String(profile?.email || '').trim().toLowerCase();
+  const emailVerified = profile?.email_verified === true || profile?.email_verified === 'true';
+  const avatarUrl = String(profile?.picture || '').trim().slice(0, 500);
+
+  if (!googleSub || !EMAIL_RE.test(email) || email.length > 160) {
+    return { status: 422, error: 'Google account did not return a valid email identity.' };
+  }
+  if (!emailVerified) {
+    return { status: 403, error: 'Your Google account email must be verified before signing in.' };
+  }
+
+  const fullName = sanitizeGoogleFullName(profile?.name, email);
+  const now = nowIsoSeconds();
+
+  let userRow = await db.prepare('SELECT * FROM users WHERE google_sub = ?1').bind(googleSub).first();
+  let isNewUser = false;
+
+  if (!userRow) {
+    userRow = await db.prepare('SELECT * FROM users WHERE email = ?1').bind(email).first();
+    if (userRow) {
+      if (userRow.google_sub && userRow.google_sub !== googleSub) {
+        return { status: 409, error: 'This email is already linked to a different Google account.' };
+      }
+      const nextProvider = String(userRow.password_hash || '').startsWith('pbkdf2_sha256$')
+        ? 'password+google'
+        : 'google';
+      await db
+        .prepare(
+          `UPDATE users
+           SET google_sub = ?1,
+               avatar_url = CASE WHEN ?2 != '' THEN ?2 ELSE avatar_url END,
+               auth_provider = ?3,
+               updated_at = ?4
+           WHERE user_id = ?5`
+        )
+        .bind(googleSub, avatarUrl, nextProvider, now, userRow.user_id)
+        .run();
+    } else {
+      isNewUser = true;
+      const userId = `USR-${crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+      const businessId = `BIZ-${crypto.randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase()}`;
+      const membershipId = `MEM-${crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+      const inviteCode = generateInviteCode();
+      const workspaceName = buildDefaultWorkspaceName(fullName);
+
+      await db.batch([
+        db
+          .prepare(
+            `INSERT INTO users (user_id, email, full_name, password_hash, google_sub, avatar_url, auth_provider, created_at, updated_at)
+             VALUES (?1, ?2, ?3, 'oauth:google', ?4, ?5, 'google', ?6, ?7)`
+          )
+          .bind(userId, email, fullName, googleSub, avatarUrl, now, now),
+        db
+          .prepare(
+            `INSERT INTO businesses (business_id, name, business_type, location, invite_code, created_by_user_id, created_at, updated_at)
+             VALUES (?1, ?2, 'Supermarket', '', ?3, ?4, ?5, ?6)`
+          )
+          .bind(businessId, workspaceName, inviteCode, userId, now, now),
+        db
+          .prepare(
+            `INSERT INTO business_users (id, business_id, user_id, role, created_at)
+             VALUES (?1, ?2, ?3, 'owner', ?4)`
+          )
+          .bind(membershipId, businessId, userId, now),
+      ]);
+
+      userRow = await db.prepare('SELECT * FROM users WHERE user_id = ?1').bind(userId).first();
+    }
+  } else if (avatarUrl && avatarUrl !== userRow.avatar_url) {
+    await db
+      .prepare('UPDATE users SET avatar_url = ?1, updated_at = ?2 WHERE user_id = ?3')
+      .bind(avatarUrl, now, userRow.user_id)
+      .run();
+  }
+
+  const businesses = await listUserBusinesses(db, userRow.user_id);
+  if (businesses.length === 0) {
+    await createBusinessProfile(db, userRow.user_id, null, {
+      name: buildDefaultWorkspaceName(userRow.full_name || fullName),
+      business_type: 'Supermarket',
+      location: '',
+    });
+  }
+
+  return {
+    status: 200,
+    data: {
+      user_id: userRow.user_id,
+      is_new_user: isNewUser,
+    },
+  };
+}
+
+export async function createSessionForUser(db, userId, preferredBusinessId = null) {
+  await ensureSchema(db);
+  const userRow = await db
+    .prepare('SELECT user_id, email, full_name, avatar_url, auth_provider, created_at FROM users WHERE user_id = ?1')
+    .bind(userId)
+    .first();
+  if (!userRow) {
+    return { status: 404, error: 'User account not found.' };
+  }
+
+  let businesses = await listUserBusinesses(db, userId);
+  if (businesses.length === 0) {
+    await createBusinessProfile(db, userId, null, {
+      name: buildDefaultWorkspaceName(userRow.full_name),
+      business_type: 'Supermarket',
+      location: '',
+    });
+    businesses = await listUserBusinesses(db, userId);
+  }
+
+  const activeBusiness =
+    (preferredBusinessId && businesses.find((b) => b.business_id === preferredBusinessId)) || businesses[0] || null;
+  const session = await createSessionRow(db, userId, activeBusiness?.business_id || null);
 
   return {
     status: 200,
@@ -348,7 +510,7 @@ export async function resolveSession(request, db) {
   const row = await db
     .prepare(
       `SELECT s.session_id, s.active_business_id, s.expires_at, s.last_seen_at,
-              u.user_id, u.email, u.full_name, u.created_at
+              u.user_id, u.email, u.full_name, u.avatar_url, u.auth_provider, u.created_at
        FROM sessions s
        INNER JOIN users u ON u.user_id = s.user_id
        WHERE s.token_hash = ?1`

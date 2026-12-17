@@ -1,11 +1,12 @@
 import { AlertTriangle, CheckCircle2, CloudOff, Loader2, RefreshCw } from 'lucide-react';
-import { useAppState } from '../context/AppContext';
+import { useDataState, useStatusState } from '../context/AppContext';
 
 export function OfflineBanner({
-  contextLabel = 'Live Edge API & D1 database are unavailable',
-  liveOnlyNote = 'Live SVR predictions, D1 inventory/checklist writes, and custom advisory re-evaluation require backend connectivity.',
+  contextLabel = 'Live workspace sync is currently unavailable',
+  liveOnlyNote = 'Live forecasts, saving inventory batches, and donation checklists require an online connection.',
 }) {
-  const { apiStatus, loadingDashboard, dashboardData, refreshAll } = useAppState();
+  const { apiStatus, loadingDashboard } = useStatusState();
+  const { dashboardData, refreshAll } = useDataState();
 
   if (apiStatus !== 'offline') return null;
 
@@ -47,7 +48,7 @@ export function OfflineBanner({
 
             <p className="text-[13px] leading-relaxed text-[#D8D3C0]">
               Displaying static historical records ({(meta?.total_records ?? 8000).toLocaleString('en-US')}{' '}
-              entries), not live server telemetry.
+              entries), not live business updates.
             </p>
 
             <div className="flex flex-wrap gap-x-5 gap-y-1.5 pt-1 text-[12px]">
@@ -61,7 +62,7 @@ export function OfflineBanner({
               <span className="inline-flex items-center gap-1.5 text-[#E6C77A]">
                 <CloudOff className="h-3.5 w-3.5 shrink-0 text-[#E8B931]" aria-hidden="true" />
                 <span>
-                  <strong className="font-medium text-[#F4F6EF]">Requires live API:</strong> {liveOnlyNote}
+                  <strong className="font-medium text-[#F4F6EF]">Requires connection:</strong> {liveOnlyNote}
                 </span>
               </span>
             </div>

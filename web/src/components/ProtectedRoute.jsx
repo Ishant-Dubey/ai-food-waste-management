@@ -1,12 +1,12 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAppState } from '../context/AppContext';
+import { useAuthState } from '../context/AppContext';
 
 /**
  * Guards authenticated operational routes (Dashboard, Predictor, Advisory, Business Settings).
  * Redirects unauthenticated visitors to /login with the originating path preserved.
  */
 export function ProtectedRoute({ children }) {
-  const { authStatus } = useAppState();
+  const { authStatus } = useAuthState();
   const location = useLocation();
 
   if (authStatus === 'checking') {
@@ -29,7 +29,7 @@ export function ProtectedRoute({ children }) {
 
         <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#11150C] px-3 py-1 font-tech text-[10.5px] uppercase tracking-[0.12em] text-[#8C9580]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#C6FA32]" aria-hidden="true" />
-          <span>D1 Session Check</span>
+          <span>Verifying Session</span>
         </div>
       </div>
     );

@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Loader2, Sparkles, X } from 'lucide-react';
 import { api } from '../../lib/api';
+import { EASE_EDITORIAL } from '../../lib/motion';
 import { StatusPill } from '../StatusPill';
 import {
   CATEGORY_STORAGE_GUIDELINES,
@@ -34,8 +37,8 @@ function buildInitialForm(initialRecord, seedPrediction, metadata, activeBusines
           : String(preset?.median_shelf_life ?? 2),
       storage_temperature:
         initialRecord.storage_temperature !== null && initialRecord.storage_temperature !== undefined
-          ? String(initialRecord.storage_temperature)
-          : String(preset?.median_temp ?? 4.0),
+          ? String(Number(Number(initialRecord.storage_temperature).toFixed(1)))
+          : String(Number(Number(preset?.median_temp ?? 4.0).toFixed(1))),
       weather: initialRecord.weather || 'Sunny',
       promotion: initialRecord.promotion || 'No',
       waste_reason: initialRecord.waste_reason || 'Overproduction',
@@ -55,7 +58,7 @@ function buildInitialForm(initialRecord, seedPrediction, metadata, activeBusines
       daily_demand: String(seedPrediction.daily_demand ?? 95),
       waste_quantity: String(seedPrediction.predicted_waste_kg ?? 0),
       shelf_life_days: String(seedPrediction.shelf_life_days ?? 2),
-      storage_temperature: String(seedPrediction.storage_temperature ?? 4.0),
+      storage_temperature: String(Number(Number(seedPrediction.storage_temperature ?? 4.0).toFixed(1))),
       weather: seedPrediction.weather || 'Sunny',
       promotion: seedPrediction.promotion || 'No',
       waste_reason: Number(seedPrediction.predicted_waste_kg) > 0 ? 'Overproduction' : 'No Waste',
@@ -76,7 +79,7 @@ function buildInitialForm(initialRecord, seedPrediction, metadata, activeBusines
     daily_demand: String(preset?.median_demand ?? 92),
     waste_quantity: '6',
     shelf_life_days: String(preset?.median_shelf_life ?? 2),
-    storage_temperature: String(preset?.median_temp ?? 4.0),
+    storage_temperature: String(Number(Number(preset?.median_temp ?? 4.0).toFixed(1))),
     weather: 'Sunny',
     promotion: 'No',
     waste_reason: 'Overproduction',
@@ -98,6 +101,9 @@ export function InventoryLogModal({
   onClose,
   onSave,
 }) {
+  const prefersReduced = useReducedMotion();
+  const closeBtnRef = useRef(null);
+  const previousFocusRef = useRef(null);
   const [form, setForm] = useState(() => buildInitialForm(initialRecord, seedPrediction, metadata, activeBusiness));
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -112,15 +118,23 @@ export function InventoryLogModal({
   }, [open, initialRecord, seedPrediction, metadata, activeBusiness]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
+    previousFocusRef.current = document.activeElement;
+    window.requestAnimationFrame(() => closeBtnRef.current?.focus());
+
     const onKeyDown = (e) => {
       if (e.key === 'Escape' && !submitting) onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
+        previousFocusRef.current.focus();
+      }
+    };
   }, [open, submitting, onClose]);
 
-  if (!open) return null;
+  if (typeof document === 'undefined') return null;
 
   const isEdit = mode === 'edit' && Boolean(initialRecord);
   const previewLevel = classifyWasteLevel(form.waste_quantity, form.purchase_quantity);
@@ -137,7 +151,7 @@ export function InventoryLogModal({
         const preset = metadata.category_presets?.[value];
         if (preset) {
           next.shelf_life_days = String(preset.median_shelf_life);
-          next.storage_temperature = String(preset.median_temp);
+          next.storage_temperature = String(Number(Number(preset.median_temp).toFixed(1)));
         }
       }
       if (field === 'waste_quantity') {
@@ -239,7 +253,7 @@ export function InventoryLogModal({
     e.preventDefault();
     if (!validate()) return;
     if (apiStatus !== 'online') {
-      setApiError('Saving to Cloudflare D1 requires live API connectivity.');
+      setApiError('Saving batch logs requires an online connection.');
       return;
     }
 
@@ -266,33 +280,43 @@ export function InventoryLogModal({
       await onSave(payload);
       onClose();
     } catch (err) {
-      setApiError(err.message || 'Failed to save inventory log to Cloudflare D1.');
+      setApiError(err.message || 'Failed to save inventory log. Please try again.');
     } finally {
       setSubmitting(false);
     }
   };
 
   const fieldClass =
-    'min-h-[38px] w-full rounded-lg border border-white/14 bg-[#0C0F08] px-3 py-1.5 text-xs text-[#F4F6EF] transition-colors hover:border-white/28 focus:border-[#C6FA32]';
+    'min-h-[38px] w-full rounded-lg border border-white/14 bg-[#0C0F08] px-3 py-1.5 text-xs text-[#F4F6EF] placeholder:text-[#848D78] transition-colors hover:border-white/28 focus:border-[#C6FA32] focus:outline-none focus:ring-2 focus:ring-[#C6FA32]/20';
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !submitting) onClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="inv-modal-title"
-        className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#C6FA32]/28 bg-[#11150C] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
-      >
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={prefersReduced ? undefined : { opacity: 0 }}
+          transition={{ duration: 0.16, ease: EASE_EDITORIAL }}
+          className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/75 p-4 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !submitting) onClose();
+          }}
+        >
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="inv-modal-title"
+            initial={prefersReduced ? false : { opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={prefersReduced ? undefined : { opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
+            className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-[#C6FA32]/28 bg-[#11150C] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
+          >
         <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-tech text-[11px] uppercase tracking-wider text-[#C6FA32]">
-                {isEdit ? `Edit D1 Log · ${initialRecord.id}` : 'New Cloudflare D1 Entry'}
+                {isEdit ? `Edit Log · ${initialRecord.id}` : 'New Batch Entry'}
               </span>
               <StatusPill status={levelTone}>{previewLevel} Tier Preview</StatusPill>
             </div>
@@ -300,10 +324,11 @@ export function InventoryLogModal({
               {isEdit ? 'Update Operational Inventory Batch' : 'Log Inventory & Waste Batch'}
             </h2>
             <p className="mt-0.5 text-[12.5px] text-[#9CA590]">
-              Persists directly to Cloudflare D1 and recalculates live Dashboard &amp; Analysis metrics alongside the 2025 baseline.
+              Saves directly to your workspace and recalculates live Dashboard &amp; Analysis metrics alongside the 2025 baseline.
             </p>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             disabled={submitting}
@@ -331,7 +356,7 @@ export function InventoryLogModal({
                     business_type: chosen?.business_type || prev.business_type,
                   }));
                 }}
-                className={`${fieldClass} font-tech`}
+                className={`verdant-select ${fieldClass} font-tech`}
               >
                 {businesses.map((b) => (
                   <option key={b.business_id} value={b.business_id}>
@@ -364,7 +389,7 @@ export function InventoryLogModal({
                 id="log-biz"
                 value={form.business_type}
                 onChange={(e) => handleChange('business_type', e.target.value)}
-                className={`${fieldClass} font-tech`}
+                className={`verdant-select ${fieldClass} font-tech`}
               >
                 {metadata.business_types.map((bt) => (
                   <option key={bt} value={bt}>
@@ -382,7 +407,7 @@ export function InventoryLogModal({
                 id="log-cat"
                 value={form.food_category}
                 onChange={(e) => handleChange('food_category', e.target.value)}
-                className={`${fieldClass} font-tech`}
+                className={`verdant-select ${fieldClass} font-tech`}
               >
                 {metadata.food_categories.map((fc) => (
                   <option key={fc} value={fc}>
@@ -491,7 +516,7 @@ export function InventoryLogModal({
               <input
                 id="log-temp"
                 type="number"
-                step="0.5"
+                step="0.1"
                 min="-25"
                 max="50"
                 value={form.storage_temperature}
@@ -511,7 +536,7 @@ export function InventoryLogModal({
                 id="log-weather"
                 value={form.weather}
                 onChange={(e) => handleChange('weather', e.target.value)}
-                className={`${fieldClass} font-tech`}
+                className={`verdant-select ${fieldClass} font-tech`}
               >
                 {weatherChoices.map((w) => (
                   <option key={w} value={w}>
@@ -529,7 +554,7 @@ export function InventoryLogModal({
                 id="log-promo"
                 value={form.promotion}
                 onChange={(e) => handleChange('promotion', e.target.value)}
-                className={`${fieldClass} font-tech`}
+                className={`verdant-select ${fieldClass} font-tech`}
               >
                 {(metadata.promotion_options || ['No', 'Yes']).map((p) => (
                   <option key={p} value={p}>
@@ -549,7 +574,7 @@ export function InventoryLogModal({
                 id="log-reason"
                 value={form.waste_reason}
                 onChange={(e) => handleChange('waste_reason', e.target.value)}
-                className={`${fieldClass} font-tech`}
+                className={`verdant-select ${fieldClass} font-tech`}
               >
                 {reasonChoices.map((r) => (
                   <option key={r} value={r}>
@@ -567,7 +592,7 @@ export function InventoryLogModal({
                 id="log-donation"
                 value={form.donation_made}
                 onChange={(e) => handleChange('donation_made', e.target.value)}
-                className={`${fieldClass} font-tech`}
+                className={`verdant-select ${fieldClass} font-tech`}
               >
                 {donationChoices.map((d) => (
                   <option key={d} value={d}>
@@ -621,12 +646,15 @@ export function InventoryLogModal({
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#C6FA32] px-5 py-1.5 text-xs font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                <span>{isEdit ? 'Save Changes' : 'Save to Cloudflare D1'}</span>
+                <span>{isEdit ? 'Save Changes' : 'Save Batch'}</span>
               </button>
             </div>
           </div>
         </form>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body
   );
 }

@@ -21,6 +21,7 @@ from backend.chatbot.embedding import EmbeddingManager
 from backend.chatbot.llm import CHAT_MODEL_NAME, ask_llm_with_sources
 from backend.chatbot.retriever import RagRetriever
 from backend.chatbot.vectorstore import VectorStore
+from backend.ngo_directory import discover_ngos, get_ngo_provider_capabilities
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 MODELS_DIR = ROOT_DIR / "models"
@@ -991,6 +992,33 @@ def evaluate_advisory(payload: AdvisoryRequest) -> dict:
         shelf_life_days=payload.shelf_life_days,
         storage_temperature=payload.storage_temperature,
     )
+
+
+@app.get("/api/ngos/providers")
+def get_ngo_providers() -> dict:
+    return get_ngo_provider_capabilities()
+
+
+@app.get("/api/ngos/discover")
+def discover_nearby_ngos(
+    location: str = "",
+    lat: float | None = None,
+    lon: float | None = None,
+    radius_km: float = 25.0,
+    query: str = "",
+    food_category: str = "All",
+) -> dict:
+    res = discover_ngos(
+        location=location,
+        lat=lat,
+        lon=lon,
+        radius_km=radius_km,
+        query=query,
+        food_category=food_category,
+    )
+    if "error" in res:
+        raise HTTPException(status_code=int(res.get("status", 422)), detail=res["error"])
+    return res["data"]
 
 
 @app.get("/api/chat/status")

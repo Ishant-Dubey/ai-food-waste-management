@@ -60,7 +60,7 @@ export function ChartCard({
               <div
                 role="group"
                 aria-label={`${title} display mode`}
-                className="inline-flex rounded-full border border-white/12 bg-[#0A0C08] p-0.5 font-tech text-[11px]"
+                className="inline-flex rounded-full border border-white/12 bg-[#090D06]/55 p-0.5 font-tech text-[11px]"
               >
                 <button
                   type="button"
@@ -100,10 +100,15 @@ export function ChartCard({
         ) : isEmpty ? (
           <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />
         ) : viewMode === 'table' && hasTable ? (
-          <div className="max-h-72 overflow-auto rounded-xl border border-white/[0.07] bg-[#0C0F08]">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label={tableCaption || `${title} data table`}
+            className="verdant-sub-surface max-h-72 overflow-auto overscroll-contain"
+          >
             <table className="w-full text-left text-xs">
               {tableCaption && <caption className="sr-only">{tableCaption}</caption>}
-              <thead className="sticky top-0 bg-[#11150C]">
+              <thead className="sticky top-0 bg-[#10140C]">
                 <tr className="border-b border-white/[0.08] font-tech text-[11px] uppercase tracking-wider text-[#9CA590]">
                   {tableColumns.map((col) => (
                     <th

@@ -1,11 +1,11 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { useAppState } from '../../context/AppContext';
+import { useStatusState } from '../../context/AppContext';
 import { buildAuthPath } from './authConfig';
 
 export function AuthHeader({ mode }) {
   const [searchParams] = useSearchParams();
-  const { apiStatus } = useAppState();
+  const { apiStatus } = useStatusState();
 
   const altTarget = mode === 'signup' ? buildAuthPath('/login', searchParams) : buildAuthPath('/signup', searchParams);
   const altLabel = mode === 'signup' ? 'Sign in' : 'Create account';
@@ -42,19 +42,23 @@ export function AuthHeader({ mode }) {
           className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-[#11150C]/90 px-2.5 py-1 font-tech text-[11px] text-[#9CA590] sm:inline-flex"
           title={
             apiStatus === 'online'
-              ? 'Connected to Verdant Edge API & Cloudflare D1'
+              ? 'Service online'
               : apiStatus === 'offline'
-                ? 'Authentication API unreachable'
-                : 'Checking Edge API status'
+                ? 'Service offline'
+                : 'Checking connection'
           }
         >
           <span
             className={`h-1.5 w-1.5 rounded-full ${
-              apiStatus === 'online' ? 'bg-[#C6FA32]' : apiStatus === 'offline' ? 'bg-[#E8B931]' : 'bg-[#8C9580]'
+              apiStatus === 'online'
+                ? 'verdant-live-dot bg-[#C6FA32] text-[#C6FA32]'
+                : apiStatus === 'offline'
+                  ? 'bg-[#E8B931]'
+                  : 'animate-pulse bg-[#8C9580]'
             }`}
             aria-hidden="true"
           />
-          <span>{apiStatus === 'online' ? 'Edge Live' : apiStatus === 'offline' ? 'Service Offline' : 'Checking'}</span>
+          <span>{apiStatus === 'online' ? 'Online' : apiStatus === 'offline' ? 'Offline' : 'Checking'}</span>
         </span>
 
         <Link

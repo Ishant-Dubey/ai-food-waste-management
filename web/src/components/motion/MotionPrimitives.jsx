@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { EASE_EDITORIAL, STAGGER_CONTAINER, STAGGER_ITEM, VIEWPORT_ONCE } from '../../lib/motion';
 
@@ -129,7 +129,7 @@ export function ScrollParallax({ children, className = '', offsetY = 24 }) {
 
   return (
     <div ref={ref}>
-      <motion.div style={{ y }} className={`will-change-transform ${className}`}>
+      <motion.div style={{ y }} className={className}>
         {children}
       </motion.div>
     </div>
@@ -181,16 +181,38 @@ export function CountUpMetric({
   className = '',
 }) {
   const ref = useRef(null);
+  const numRef = useRef(null);
   const inView = useInView(ref, { once: true });
   const prefersReduced = useReducedMotion();
   const numericTarget = Number(value) || 0;
-  const [display, setDisplay] = useState(numericTarget);
   const previousTargetRef = useRef(numericTarget);
   const hasPlayedInitialRef = useRef(false);
 
+  const formatter = useMemo(
+    () =>
+      locale
+        ? new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals,
+          })
+        : null,
+    [locale, decimals]
+  );
+
+  const formatNum = useCallback(
+    (num) => {
+      const fixed = Number(num.toFixed(decimals));
+      return formatter ? formatter.format(fixed) : fixed.toFixed(decimals);
+    },
+    [decimals, formatter]
+  );
+
   useEffect(() => {
+    const el = numRef.current;
+    if (!el) return;
+
     if (prefersReduced) {
-      setDisplay(numericTarget);
+      el.textContent = formatNum(numericTarget);
       previousTargetRef.current = numericTarget;
       return;
     }
@@ -203,46 +225,37 @@ export function CountUpMetric({
     hasPlayedInitialRef.current = true;
     previousTargetRef.current = numericTarget;
 
-    const startTime = Date.now();
+    const startTime = performance.now();
     let rafId = 0;
 
-    const tick = () => {
-      const elapsed = Date.now() - startTime;
+    const tick = (now) => {
+      const elapsed = now - startTime;
       const t = Math.min(1, elapsed / duration);
       const eased = 1 - Math.pow(1 - t, 4);
       const current = startValue + (numericTarget - startValue) * eased;
-      setDisplay(current);
+      el.textContent = formatNum(current);
       if (t < 1) {
         rafId = requestAnimationFrame(tick);
       } else {
-        setDisplay(numericTarget);
+        el.textContent = formatNum(numericTarget);
       }
     };
 
     rafId = requestAnimationFrame(tick);
-    const safetyTimer = window.setTimeout(() => setDisplay(numericTarget), duration + 150);
+    const safetyTimer = window.setTimeout(() => {
+      if (numRef.current) numRef.current.textContent = formatNum(numericTarget);
+    }, duration + 150);
 
     return () => {
       cancelAnimationFrame(rafId);
       window.clearTimeout(safetyTimer);
     };
-  }, [inView, numericTarget, duration, prefersReduced]);
-
-  const formatted = (() => {
-    const fixed = Number(display.toFixed(decimals));
-    if (locale) {
-      return fixed.toLocaleString('en-US', {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
-      });
-    }
-    return fixed.toFixed(decimals);
-  })();
+  }, [inView, numericTarget, duration, prefersReduced, formatNum]);
 
   return (
     <span ref={ref} className={`inline-block tabular-nums ${className}`}>
       {prefix}
-      {formatted}
+      <span ref={numRef}>{formatNum(numericTarget)}</span>
       {suffix}
     </span>
   );

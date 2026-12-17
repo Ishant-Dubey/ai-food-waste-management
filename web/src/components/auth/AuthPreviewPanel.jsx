@@ -47,16 +47,16 @@ export function AuthPreviewPanel({ destination, selectedFacilityType, workspaceM
       >
         {/* Ambient lime radial glow + sparse canopy particles strictly inside preview stage */}
         <div
-          className="pointer-events-none absolute inset-0"
+          className="verdant-aura-breathe pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse 68% 58% at 56% 42%, rgba(198, 250, 50, 0.11) 0%, rgba(110, 148, 28, 0.04) 48%, rgba(8, 10, 7, 0) 78%)',
+              'radial-gradient(ellipse 68% 58% at 56% 42%, rgba(198, 250, 50, 0.12) 0%, rgba(110, 148, 28, 0.05) 48%, rgba(8, 10, 7, 0) 78%)',
           }}
           aria-hidden="true"
         />
 
-        <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-50" aria-hidden="true">
-          <AmbientCanopyField density={18} />
+        <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-60" aria-hidden="true">
+          <AmbientCanopyField density={26} interactive />
         </div>
 
         {/* Delicate decorative orbital SVG lines */}
@@ -110,23 +110,24 @@ export function AuthPreviewPanel({ destination, selectedFacilityType, workspaceM
             initial={prefersReduced ? false : { opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.1, ease: EASE_EDITORIAL }}
-            className="reference-glass-panel relative z-20 ml-auto mb-[-24px] w-[264px] rounded-2xl border border-[#C6FA32]/28 p-4 shadow-2xl"
+            className="reference-glass-panel relative z-20 ml-auto mb-[-16px] w-[296px] rounded-2xl border border-[#C6FA32]/28 p-4 shadow-2xl"
           >
             <div className="flex items-center justify-between font-tech text-[10px] uppercase tracking-[0.12em]">
               <span className="inline-flex items-center gap-1.5 text-[#C6FA32]">
+                <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
                 <Cpu className="h-3 w-3" aria-hidden="true" />
                 <span>SVR Benchmark</span>
               </span>
               <span className="text-[#8C9580]">RBF Kernel</span>
             </div>
 
-            <div className="mt-2.5 flex items-baseline justify-between gap-2">
+            <div className="mt-2.5 flex items-baseline justify-between gap-3">
               <div>
                 <div className="font-sans text-2xl leading-none font-semibold text-[#F5F7F1] tabular-nums">0.9531</div>
-                <div className="mt-1 font-tech text-[10px] text-[#9CA590]">Test R² (2025 · 8,000 rows)</div>
+                <div className="mt-1 font-tech text-[10px] whitespace-nowrap text-[#9CA590]">Test R² (2025 · 8,000 rows)</div>
               </div>
               <div className="text-right">
-                <div className="font-sans text-base leading-none font-semibold text-[#C6FA32] tabular-nums">~1.61 kg</div>
+                <div className="font-sans text-base leading-none font-semibold whitespace-nowrap text-[#C6FA32] tabular-nums">~1.61 kg</div>
                 <div className="mt-1 font-tech text-[10px] text-[#9CA590]">Test MAE</div>
               </div>
             </div>
@@ -139,7 +140,19 @@ export function AuthPreviewPanel({ destination, selectedFacilityType, workspaceM
                 </linearGradient>
               </defs>
               <path d={MINI_SVR_AREA} fill="url(#authMiniSvrFill)" />
-              <path d={MINI_SVR_PATH} fill="none" stroke="#C6FA32" strokeWidth="1.8" strokeLinecap="round" />
+              <motion.path
+                d={MINI_SVR_PATH}
+                fill="none"
+                stroke="#C6FA32"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                initial={prefersReduced ? { pathLength: 1 } : { pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 0.9, delay: 0.25, ease: EASE_EDITORIAL }}
+              />
+              {!prefersReduced && (
+                <circle cx="178" cy="8" r="5" fill="rgba(198, 250, 50, 0.35)" className="verdant-chart-beacon" />
+              )}
               <circle cx="178" cy="8" r="3" fill="#C6FA32" stroke="#080A07" strokeWidth="1.5" />
             </svg>
           </motion.div>
@@ -168,7 +181,7 @@ export function AuthPreviewPanel({ destination, selectedFacilityType, workspaceM
             initial={prefersReduced ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.16, ease: EASE_EDITORIAL }}
-            className="reference-glass-panel relative z-20 mt-[-18px] mr-auto w-[286px] rounded-2xl border border-white/[0.12] px-4 py-3.5"
+            className="reference-glass-panel relative z-20 mt-3 mr-auto w-[296px] rounded-2xl border border-white/[0.12] px-4 py-3.5"
           >
             <div className="flex items-center justify-between font-tech text-[10px] uppercase tracking-[0.12em]">
               <span className="inline-flex items-center gap-1.5 text-[#E4E9DC]">

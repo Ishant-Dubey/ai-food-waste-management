@@ -898,3 +898,123 @@ export async function queryLiveDashboardMetrics(db, businessIds) {
     sql_monthly_trend: monthRes?.results || [],
   };
 }
+
+const NGO_CONTACT_CHANNELS = ['call', 'email', 'website', 'pickup_request', 'message_copy', 'selected'];
+
+function mapNgoContactRow(row) {
+  return {
+    contact_id: row.contact_id,
+    created_at: row.created_at,
+    business_id: row.business_id,
+    business_name: row.business_name || null,
+    created_by_user_id: row.created_by_user_id,
+    handover_id: row.handover_id || null,
+    ngo_id: row.ngo_id,
+    ngo_name: row.ngo_name,
+    ngo_source: row.ngo_source || '',
+    contact_channel: row.contact_channel,
+    food_category: row.food_category || '',
+    quantity_kg: row.quantity_kg === null || row.quantity_kg === undefined ? null : Number(row.quantity_kg),
+    pickup_location: row.pickup_location || '',
+    message_text: row.message_text || '',
+    consent_confirmed: Boolean(row.consent_confirmed),
+  };
+}
+
+export async function listNgoContactLogsForBusinesses(db, businessIds, limit = 30) {
+  if (!db) return [];
+  await ensureSchema(db);
+  const clause = buildInClause(businessIds, 1);
+  if (!clause) return [];
+
+  const { results } = await db
+    .prepare(
+      `SELECT n.*, b.name AS business_name
+       FROM ngo_contact_logs n
+       INNER JOIN businesses b ON b.business_id = n.business_id
+       WHERE n.business_id IN (${clause.placeholders})
+       ORDER BY n.created_at DESC
+       LIMIT ?${clause.nextIndex}`
+    )
+    .bind(...clause.bindings, limit)
+    .all();
+
+  return (results || []).map(mapNgoContactRow);
+}
+
+export async function createNgoContactLogForBusiness(db, auth, businessId, rawPayload) {
+  await ensureSchema(db);
+  const role = await getUserBusinessRole(db, auth.user.user_id, businessId);
+  if (!role) return { status: 403, error: 'You are not authorized to record NGO contacts for this business.' };
+
+  const ngoId = String(rawPayload?.ngo_id || '').trim().slice(0, 120);
+  const ngoName = String(rawPayload?.ngo_name || '').trim().slice(0, 180);
+  const ngoSource = String(rawPayload?.ngo_source || '').trim().slice(0, 80);
+  const contactChannel = String(rawPayload?.contact_channel || '').trim();
+  const foodCategory = String(rawPayload?.food_category || '').trim().slice(0, 60);
+  const quantityKg = toNullableNumber(rawPayload?.quantity_kg);
+  const pickupLocation = String(rawPayload?.pickup_location || '').trim().slice(0, 200);
+  const messageText = String(rawPayload?.message_text || '').trim().slice(0, 1500);
+  const handoverId = rawPayload?.handover_id ? String(rawPayload.handover_id).trim().slice(0, 32) : null;
+  const consentConfirmed = Boolean(rawPayload?.consent_confirmed);
+
+  if (!ngoId || !ngoName) return { status: 422, error: 'ngo_id and ngo_name are required.' };
+  if (!NGO_CONTACT_CHANNELS.includes(contactChannel)) {
+    return { status: 422, error: 'Invalid contact_channel.' };
+  }
+  if (quantityKg !== null && (!Number.isFinite(quantityKg) || quantityKg < 0 || quantityKg > 5000)) {
+    return { status: 422, error: 'quantity_kg must be between 0 and 5000.' };
+  }
+
+  if (handoverId) {
+    const handover = await db
+      .prepare('SELECT handover_id, business_id FROM donation_handovers WHERE handover_id = ?1')
+      .bind(handoverId)
+      .first();
+    if (!handover) return { status: 404, error: `Referenced handover ${handoverId} was not found.` };
+    if (handover.business_id !== businessId) {
+      return { status: 403, error: 'Referenced handover belongs to another business.' };
+    }
+  }
+
+  const contactId = `NGC-${crypto.randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase()}`;
+  const now = nowIsoSeconds();
+
+  await db
+    .prepare(
+      `INSERT INTO ngo_contact_logs (
+        contact_id, created_at, business_id, created_by_user_id, handover_id,
+        ngo_id, ngo_name, ngo_source, contact_channel, food_category,
+        quantity_kg, pickup_location, message_text, consent_confirmed
+      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)`
+    )
+    .bind(
+      contactId,
+      now,
+      businessId,
+      auth.user.user_id,
+      handoverId,
+      ngoId,
+      ngoName,
+      ngoSource,
+      contactChannel,
+      foodCategory,
+      quantityKg,
+      pickupLocation,
+      messageText,
+      consentConfirmed ? 1 : 0
+    )
+    .run();
+
+  const created = await db
+    .prepare(
+      `SELECT n.*, b.name AS business_name
+       FROM ngo_contact_logs n
+       LEFT JOIN businesses b ON b.business_id = n.business_id
+       WHERE n.contact_id = ?1`
+    )
+    .bind(contactId)
+    .first();
+
+  return { status: 201, data: mapNgoContactRow(created) };
+}

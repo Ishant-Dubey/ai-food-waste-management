@@ -82,7 +82,7 @@ export function PasswordField({
                 {!withinMaxLength ? 'Maximum 128 characters' : 'At least 8 characters'}
               </span>
             </span>
-            <span className="tabular-nums text-[#69725F]">{length}/128</span>
+            <span className="tabular-nums text-[#848D78]">{length}/128</span>
           </div>
         </div>
       )}

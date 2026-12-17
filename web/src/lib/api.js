@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_URL || '';
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 const DEFAULT_TIMEOUT_MS = 10000;
 const CHAT_TIMEOUT_MS = 25000;
 const SESSION_TOKEN_STORAGE_KEY = 'verdant_session_token';
@@ -101,8 +101,26 @@ async function request(path, options = {}) {
   return response.json();
 }
 
+export function buildGoogleAuthStartUrl({
+  mode = 'login',
+  redirect = '/dashboard',
+  frontendOrigin = typeof window !== 'undefined' ? window.location.origin : '',
+} = {}) {
+  const params = new URLSearchParams();
+  if (mode === 'signup') params.set('mode', 'signup');
+  if (redirect) params.set('redirect', redirect);
+  if (frontendOrigin) params.set('frontend_origin', frontendOrigin);
+  return `${API_BASE}/api/auth/google/start?${params.toString()}`;
+}
+
 export const api = {
   // Authentication & sessions
+  getAuthProviders: () => request('/api/auth/providers'),
+  exchangeGoogleTicket: (ticket) =>
+    request('/api/auth/google/exchange', {
+      method: 'POST',
+      body: JSON.stringify({ ticket }),
+    }),
   signup: (payload) =>
     request('/api/auth/signup', {
       method: 'POST',
@@ -229,6 +247,30 @@ export const api = {
   deleteHandover: (handoverId) =>
     request(`/api/advisory/handovers/${encodeURIComponent(handoverId)}`, {
       method: 'DELETE',
+    }),
+  getNgoProviders: () => request('/api/ngos/providers'),
+  discoverNgos: ({ location, lat, lon, radius_km = 25, query = '', food_category = 'All' } = {}, signal) => {
+    const params = new URLSearchParams();
+    if (location) params.set('location', location);
+    if (lat !== undefined && lat !== null && lat !== '') params.set('lat', String(lat));
+    if (lon !== undefined && lon !== null && lon !== '') params.set('lon', String(lon));
+    if (radius_km) params.set('radius_km', String(radius_km));
+    if (query) params.set('query', query);
+    if (food_category && food_category !== 'All') params.set('food_category', food_category);
+    return request(`/api/ngos/discover?${params.toString()}`, {
+      timeoutMs: 22000,
+      signal,
+    });
+  },
+  getNgoContactLogs: (limit = 25, businessId) => {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (businessId) params.set('business_id', businessId);
+    return request(`/api/ngos/contact-logs?${params.toString()}`);
+  },
+  logNgoContact: (payload) =>
+    request('/api/ngos/contact-logs', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
   getChatStatus: () => request('/api/chat/status'),
   sendChatMessage: (query, topK = 5) =>

@@ -21,7 +21,7 @@ export function ChipGroup({
     <div
       role="group"
       aria-label={ariaLabel}
-      className={`flex max-w-full items-center gap-1.5 overflow-x-auto pb-0.5 ${className}`}
+      className={`flex max-w-full flex-wrap items-center gap-1.5 ${className}`}
     >
       {options.map((opt) => {
         const optionValue = typeof opt === 'string' ? opt : opt.value;
