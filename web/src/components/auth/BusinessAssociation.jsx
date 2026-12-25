@@ -51,27 +51,27 @@ export function BusinessAssociation({
               aria-checked={isSelected}
               disabled={disabled}
               onClick={() => onSelectMode(option.id)}
-              className={`group flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FA32]/40 disabled:cursor-not-allowed disabled:opacity-55 ${
+              className={`group flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B4EE2B]/40 disabled:cursor-not-allowed disabled:opacity-55 ${
                 isSelected
-                  ? 'border-[#C6FA32]/75 bg-gradient-to-b from-[#1A2210] to-[#11150C] shadow-[0_10px_28px_rgba(0,0,0,0.4)]'
-                  : 'border-white/10 bg-[#11150C] hover:border-white/22 hover:bg-[#151A0F]'
+                  ? 'border-[#B4EE2B]/75 bg-gradient-to-b from-[#1D2716] to-[#12160f] shadow-[0_10px_28px_rgba(0,0,0,0.4)]'
+                  : 'border-white/10 bg-[#12160f] hover:border-white/22 hover:bg-[#161D11]'
               }`}
             >
               <span
                 className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                   isSelected
-                    ? 'border-[#C6FA32]/45 bg-[#C6FA32]/15 text-[#C6FA32]'
-                    : 'border-white/10 bg-[#090D06]/50 text-[#9CA590] group-hover:text-[#F4F6EF]'
+                    ? 'border-[#B4EE2B]/45 bg-[#B4EE2B]/15 text-[#B4EE2B]'
+                    : 'border-white/10 bg-[#0A0D08]/50 text-[#A2AD9B] group-hover:text-[#F5F7F2]'
                 }`}
               >
                 <Icon className="h-4.5 w-4.5" aria-hidden="true" />
               </span>
 
               <span className="min-w-0 flex-1">
-                <span className={`block text-[14px] font-semibold ${isSelected ? 'text-[#C6FA32]' : 'text-[#F4F6EF]'}`}>
+                <span className={`block text-[14px] font-semibold ${isSelected ? 'text-[#B4EE2B]' : 'text-[#F5F7F2]'}`}>
                   {option.title}
                 </span>
-                <span className="mt-0.5 block text-[12.5px] leading-relaxed text-[#9CA590]">
+                <span className="mt-0.5 block text-[12.5px] leading-relaxed text-[#A2AD9B]">
                   {option.description}
                 </span>
               </span>
@@ -79,7 +79,7 @@ export function BusinessAssociation({
               <span
                 className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
                   isSelected
-                    ? 'border-[#C6FA32] bg-[#C6FA32] text-[#080A07]'
+                    ? 'border-[#B4EE2B] bg-[#B4EE2B] text-[#070907]'
                     : 'border-white/15 bg-transparent text-transparent'
                 }`}
                 aria-hidden="true"
@@ -92,7 +92,7 @@ export function BusinessAssociation({
       </div>
 
       {fieldErrors.workspaceMode && (
-        <p role="alert" className="text-[12px] text-[#F4B4A6]">
+        <p role="alert" className="text-[12px] text-[#F6BEB0]">
           {fieldErrors.workspaceMode}
         </p>
       )}
@@ -105,7 +105,7 @@ export function BusinessAssociation({
             animate={{ opacity: 1, y: 0 }}
             exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
             transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
-            className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B0E08]/90 p-4"
+            className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0C0F0A]/90 p-4"
           >
             <AuthInput
               id="auth-biz-name"
@@ -139,8 +139,8 @@ export function BusinessAssociation({
               error={fieldErrors.locationText}
             />
 
-            <div className="flex items-center gap-2 rounded-lg border border-[#C6FA32]/20 bg-[#C6FA32]/[0.06] px-3 py-2 font-tech text-[11px] text-[#D7DDD0]">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#C6FA32]" aria-hidden="true" />
+            <div className="flex items-center gap-2 rounded-lg border border-[#B4EE2B]/20 bg-[#B4EE2B]/[0.06] px-3 py-2 font-tech text-[11px] text-[#D5DCCF]">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#B4EE2B]" aria-hidden="true" />
               <span>You will become the workspace owner.</span>
             </div>
           </motion.div>

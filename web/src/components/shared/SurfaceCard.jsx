@@ -8,7 +8,7 @@ const VARIANT_CLASSES = {
 
 /**
  * Standardized three-tier surface container:
- * - primary: solid dark olive card (#11150C) with subtle border
+ * - primary: solid dark olive card (#12160f) with subtle border
  * - elevated: slightly lighter surface for secondary/control zones
  * - accent: lime-tinted border reserved for priority metrics & active verdicts
  */

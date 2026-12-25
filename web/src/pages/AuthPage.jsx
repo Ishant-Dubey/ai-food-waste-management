@@ -31,7 +31,7 @@ function AuthPrimaryButton({
     <button
       type="submit"
       disabled={disabled}
-      className="group inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#C6FA32] px-6 text-[14px] font-bold text-[#080A07] transition-[transform,background-color,opacity] duration-150 hover:scale-[1.01] hover:bg-[#D4FC65] active:scale-[0.985] disabled:pointer-events-none disabled:opacity-55"
+      className="group inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#B4EE2B] px-6 text-[14px] font-bold text-[#070907] transition-[transform,background-color,opacity] duration-150 hover:scale-[1.01] hover:bg-[#C8F75E] active:scale-[0.985] disabled:pointer-events-none disabled:opacity-55"
     >
       {success ? (
         <>
@@ -342,11 +342,11 @@ export function AuthPage({ defaultMode = 'login' }) {
   const signupHeading =
     signupStep === 1 ? (
       <>
-        Create your <em className="italic text-[#C6FA32]">Verdant</em> account.
+        Create your <em className="italic text-[#B4EE2B]">Verdant</em> account.
       </>
     ) : (
       <>
-        Where do you <em className="italic text-[#C6FA32]">work?</em>
+        Where do you <em className="italic text-[#B4EE2B]">work?</em>
       </>
     );
 
@@ -384,12 +384,12 @@ export function AuthPage({ defaultMode = 'login' }) {
         {/* Heading Block */}
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-2 font-tech text-[10.5px] uppercase tracking-[0.16em] text-[#C6FA32]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#C6FA32]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-2 font-tech text-[10.5px] uppercase tracking-[0.16em] text-[#B4EE2B]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#B4EE2B]" aria-hidden="true" />
               <span>{mode === 'login' ? loginEyebrow : 'JOIN THE ECOSYSTEM / 02'}</span>
             </span>
             {hasExplicitRedirect && mode === 'login' && (
-              <span className="rounded-full border border-white/12 bg-[#11150C] px-2.5 py-0.5 font-tech text-[10px] text-[#9CA590]">
+              <span className="rounded-full border border-white/12 bg-[#12160f] px-2.5 py-0.5 font-tech text-[10px] text-[#A2AD9B]">
                 → {destination.tag}
               </span>
             )}
@@ -397,18 +397,18 @@ export function AuthPage({ defaultMode = 'login' }) {
 
           <h1
             id="auth-page-heading"
-            className="font-editorial text-[34px] leading-[1.08] font-normal text-[#F5F7F1] sm:text-[42px]"
+            className="font-editorial text-[34px] leading-[1.08] font-normal text-[#F6F8F3] sm:text-[42px]"
           >
             {mode === 'login' ? (
               <>
-                {loginHeading} <em className="italic text-[#C6FA32]">{loginAccent}</em>
+                {loginHeading} <em className="italic text-[#B4EE2B]">{loginAccent}</em>
               </>
             ) : (
               signupHeading
             )}
           </h1>
 
-          <p className="text-[14px] leading-relaxed text-[#9CA590]">
+          <p className="text-[14px] leading-relaxed text-[#A2AD9B]">
             {mode === 'login' ? loginCopy : signupCopy}
           </p>
         </div>
@@ -609,7 +609,7 @@ export function AuthPage({ defaultMode = 'login' }) {
                         setFieldErrors({});
                         setSignupStep(1);
                       }}
-                      className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg font-tech text-[11.5px] text-[#8C9580] transition-colors hover:text-[#F4F6EF] disabled:opacity-50"
+                      className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg font-tech text-[11.5px] text-[#8E9886] transition-colors hover:text-[#F5F7F2] disabled:opacity-50"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Back to account details</span>
@@ -624,12 +624,12 @@ export function AuthPage({ defaultMode = 'login' }) {
         {/* Footer mode switch + subtle security note */}
         <div className="space-y-3 border-t border-white/[0.08] pt-5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-            <span className="text-[#9CA590]">
+            <span className="text-[#A2AD9B]">
               {mode === 'login' ? 'New to Verdant?' : 'Already have a workspace?'}
             </span>
             <Link
               to={switchLinkPath}
-              className="group inline-flex items-center gap-1 font-medium text-[#C6FA32] transition-colors hover:text-[#D4FC65]"
+              className="group inline-flex items-center gap-1 font-medium text-[#B4EE2B] transition-colors hover:text-[#C8F75E]"
             >
               <span>{mode === 'login' ? 'Create an account' : 'Sign in'}</span>
               <ArrowRight
@@ -639,13 +639,13 @@ export function AuthPage({ defaultMode = 'login' }) {
             </Link>
           </div>
 
-          <p className="font-tech text-[10.5px] leading-relaxed text-[#848D78]">
+          <p className="font-tech text-[10.5px] leading-relaxed text-[#858F7D]">
             Encrypted session · Public{' '}
-            <Link to="/analysis" className="text-[#9CA590] underline decoration-white/15 underline-offset-2 hover:text-[#C6FA32]">
+            <Link to="/analysis" className="text-[#A2AD9B] underline decoration-white/15 underline-offset-2 hover:text-[#B4EE2B]">
               2025 Analysis
             </Link>{' '}
             &amp;{' '}
-            <Link to="/chat" className="text-[#9CA590] underline decoration-white/15 underline-offset-2 hover:text-[#C6FA32]">
+            <Link to="/chat" className="text-[#A2AD9B] underline decoration-white/15 underline-offset-2 hover:text-[#B4EE2B]">
               Food Safety Assistant
             </Link>{' '}
             require no sign-in.

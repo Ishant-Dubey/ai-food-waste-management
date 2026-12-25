@@ -83,14 +83,14 @@ function scenarioMatchesPrediction(scen, pred) {
 
 function sliderBackground(val, min, max) {
   const pct = Math.max(0, Math.min(100, ((Number(val) - min) / (max - min)) * 100));
-  return `linear-gradient(to right, #C6FA32 0%, #C6FA32 ${pct}%, rgba(255,255,255,0.12) ${pct}%, rgba(255,255,255,0.12) 100%)`;
+  return `linear-gradient(to right, #B4EE2B 0%, #B4EE2B ${pct}%, rgba(255,255,255,0.12) ${pct}%, rgba(255,255,255,0.12) 100%)`;
 }
 
 export function DonationPage() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const prefersReduced = useReducedMotion();
-  const { activeBusiness } = useAuthState();
+  const { authStatus, activeBusiness } = useAuthState();
   const { apiStatus } = useStatusState();
   const {
     latestPrediction,
@@ -100,7 +100,9 @@ export function DonationPage() {
     deleteHandover,
     metadata,
     dashboardData,
+    dashboardDataScope,
   } = useDataState();
+  const isLiveOnly = authStatus === 'authenticated' && dashboardDataScope === 'live';
 
   const paramPredictionId = searchParams.get('prediction_id');
   const paramHandoverId = searchParams.get('handover_id');
@@ -596,7 +598,7 @@ export function DonationPage() {
   };
 
   const fieldClass =
-    'min-h-[42px] w-full rounded-lg border border-white/15 bg-[#0C0F08] px-3.5 py-2 text-sm text-[#F4F6EF] placeholder:text-[#848D78] transition-colors hover:border-white/28 focus:border-[#C6FA32] focus:outline-none focus:ring-2 focus:ring-[#C6FA32]/20';
+    'min-h-[42px] w-full rounded-lg border border-white/15 bg-[#0D100B] px-3.5 py-2 text-sm text-[#F5F7F2] placeholder:text-[#858F7D] transition-colors hover:border-white/28 focus:border-[#B4EE2B] focus:outline-none focus:ring-2 focus:ring-[#B4EE2B]/20';
 
   const activeCategoryGuide = CATEGORY_STORAGE_GUIDELINES[scenario.food_category];
   const scenarioTemp = Number(scenario.storage_temperature);
@@ -620,13 +622,14 @@ export function DonationPage() {
       : 0;
 
   const gaugeColor = advisory?.eligible_for_review
-    ? '#C6FA32'
+    ? '#B4EE2B'
     : advisory?.in_safe_temp_band
-      ? '#9CA590'
-      : '#E8B931';
+      ? '#A2AD9B'
+      : '#EAB308';
 
-  const tierStats =
-    dashboardData?.tier_donation_stats && dashboardData.tier_donation_stats.length > 0
+  const tierStats = isLiveOnly
+    ? dashboardData?.tier_donation_stats || []
+    : dashboardData?.tier_donation_stats && dashboardData.tier_donation_stats.length > 0
       ? dashboardData.tier_donation_stats
       : FALLBACK_TIER_STATS;
   const totalKnownDonationRows = tierStats.reduce((sum, item) => sum + (Number(item.known_status_records) || 0), 0);
@@ -689,7 +692,7 @@ export function DonationPage() {
               <Link
                 to={`/predict${returnToPredictQuery}`}
                 state={{ prediction: sourcePrediction }}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/10 px-3.5 py-1.5 font-tech text-xs whitespace-nowrap text-[#C6FA32] transition-colors hover:bg-[#C6FA32]/18"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#B4EE2B]/40 bg-[#B4EE2B]/10 px-3.5 py-1.5 font-tech text-xs whitespace-nowrap text-[#B4EE2B] transition-colors hover:bg-[#B4EE2B]/18"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Return to Prediction ({sourcePrediction.prediction_id})</span>
@@ -697,9 +700,9 @@ export function DonationPage() {
             )}
             <Link
               to={`/predict${returnToPredictQuery}`}
-              className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs whitespace-nowrap text-[#E4E9DC] transition-colors hover:border-[#C6FA32]/50 hover:text-[#C6FA32]"
+              className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs whitespace-nowrap text-[#E4E9DF] transition-colors hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
+              <Sparkles className="h-3.5 w-3.5 text-[#B4EE2B]" aria-hidden="true" />
               <span>{sourcePrediction ? 'Model New Batch' : 'Run ML Predictor'}</span>
             </Link>
           </div>
@@ -720,10 +723,10 @@ export function DonationPage() {
           <SurfaceCard as="form" onSubmit={handleSubmit} noValidate className="p-6 sm:p-8">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-4">
             <div>
-              <h2 className="font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
+              <h2 className="font-tech text-xs uppercase tracking-wider text-[#B4EE2B]">
                 {wizardSteps[currentStep].eyebrow} · {wizardSteps[currentStep].title}
               </h2>
-              <p className="mt-0.5 text-[12px] text-[#9CA590]">
+              <p className="mt-0.5 text-[12px] text-[#A2AD9B]">
                 {currentStep === 0 && 'Select the facility and food category to load its cold-chain reference window.'}
                 {currentStep === 1 && 'Confirm projected surplus volume and remaining shelf life for triage.'}
                 {currentStep === 2 && 'Check observed storage temperature against food-safety limits before evaluating.'}
@@ -742,7 +745,7 @@ export function DonationPage() {
             {currentStep === 0 && (
               <div className="space-y-6">
                 <div>
-                  <span id="adv-biz-label" className="mb-2.5 block text-sm font-medium text-[#F4F6EF]">
+                  <span id="adv-biz-label" className="mb-2.5 block text-sm font-medium text-[#F5F7F2]">
                     1. Which facility is preparing this surplus?
                   </span>
                   <div
@@ -761,8 +764,8 @@ export function DonationPage() {
                           onClick={() => updateScenarioField('business_type', bt)}
                           className={`flex min-h-[56px] items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left font-tech text-xs transition-colors ${
                             active
-                              ? 'border-[#C6FA32] bg-[#C6FA32]/15 font-medium text-[#C6FA32]'
-                              : 'border-white/12 bg-[#090D06]/45 text-[#B4BCA9] hover:border-white/30 hover:bg-[#141A0E] hover:text-[#F4F6EF]'
+                              ? 'border-[#B4EE2B] bg-[#B4EE2B]/15 font-medium text-[#B4EE2B]'
+                              : 'border-white/12 bg-[#0A0D08]/45 text-[#B2BCAA] hover:border-white/30 hover:bg-[#151B10] hover:text-[#F5F7F2]'
                           }`}
                         >
                           <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -774,7 +777,7 @@ export function DonationPage() {
                 </div>
 
                 <div>
-                  <span id="adv-cat-label" className="mb-2.5 block text-sm font-medium text-[#F4F6EF]">
+                  <span id="adv-cat-label" className="mb-2.5 block text-sm font-medium text-[#F5F7F2]">
                     2. What food category is the surplus?
                   </span>
                   <div role="group" aria-labelledby="adv-cat-label" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -789,21 +792,21 @@ export function DonationPage() {
                           onClick={() => updateScenarioField('food_category', fc)}
                           className={`rounded-xl border px-3.5 py-3 text-left transition-colors ${
                             active
-                              ? 'border-[#C6FA32] bg-[#C6FA32]/12 text-[#F4F6EF]'
-                              : 'border-white/12 bg-[#090D06]/45 text-[#C8D0BE] hover:border-white/28 hover:bg-[#141A0E]'
+                              ? 'border-[#B4EE2B] bg-[#B4EE2B]/12 text-[#F5F7F2]'
+                              : 'border-white/12 bg-[#0A0D08]/45 text-[#C7D0C0] hover:border-white/28 hover:bg-[#151B10]'
                           }`}
                         >
-                          <div className={`text-sm font-medium ${active ? 'text-[#C6FA32]' : 'text-[#F4F6EF]'}`}>
+                          <div className={`text-sm font-medium ${active ? 'text-[#B4EE2B]' : 'text-[#F5F7F2]'}`}>
                             {fc}
                           </div>
-                          <div className="mt-0.5 font-tech text-[11px] text-[#9CA590]">
+                          <div className="mt-0.5 font-tech text-[11px] text-[#A2AD9B]">
                             {guide?.idealTempRange || 'Standard window'}
                           </div>
                         </button>
                       );
                     })}
                   </div>
-                  <p className="mt-2.5 text-[12px] text-[#9CA590]">
+                  <p className="mt-2.5 text-[12px] text-[#A2AD9B]">
                     Safety basis ({scenario.food_category}): {activeCategoryGuide?.basis}.
                   </p>
                 </div>
@@ -814,10 +817,10 @@ export function DonationPage() {
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <label htmlFor="adv_waste" className="text-sm font-medium text-[#F4F6EF]">
-                      3. Projected Surplus <span className="font-tech text-xs text-[#9CA590]">(kg)</span>
+                    <label htmlFor="adv_waste" className="text-sm font-medium text-[#F5F7F2]">
+                      3. Projected Surplus <span className="font-tech text-xs text-[#A2AD9B]">(kg)</span>
                     </label>
-                    <span className="font-tech text-[11.5px] text-[#9CA590]">0 – 2,000 kg</span>
+                    <span className="font-tech text-[11.5px] text-[#A2AD9B]">0 – 2,000 kg</span>
                   </div>
                   <div className="relative flex items-center">
                     <input
@@ -831,10 +834,10 @@ export function DonationPage() {
                       aria-invalid={Boolean(stepErrors.predicted_waste_kg)}
                       onChange={(e) => updateScenarioField('predicted_waste_kg', e.target.value)}
                       className={`${fieldClass} pr-12 font-tech tabular-nums ${
-                        stepErrors.predicted_waste_kg ? 'border-[#E86A50]' : ''
+                        stepErrors.predicted_waste_kg ? 'border-[#E86F51]' : ''
                       }`}
                     />
-                    <span className="pointer-events-none absolute right-3.5 font-tech text-xs text-[#9CA590]">kg</span>
+                    <span className="pointer-events-none absolute right-3.5 font-tech text-xs text-[#A2AD9B]">kg</span>
                   </div>
                   <input
                     type="range"
@@ -854,11 +857,11 @@ export function DonationPage() {
                     className="verdant-range mt-3 w-full"
                   />
                   {stepErrors.predicted_waste_kg ? (
-                    <p role="alert" className="mt-1.5 text-xs text-[#F49A87]">
+                    <p role="alert" className="mt-1.5 text-xs text-[#F39F8B]">
                       {stepErrors.predicted_waste_kg}
                     </p>
                   ) : (
-                    <p className="mt-1.5 text-[12px] text-[#9CA590]">
+                    <p className="mt-1.5 text-[12px] text-[#A2AD9B]">
                       {Number(scenario.predicted_waste_kg) < 2.5
                         ? 'Below 2.5 kg threshold — routes to internal Source Reduction Priority.'
                         : 'Eligible volume (≥ 2.5 kg) for external redistribution evaluation.'}
@@ -868,10 +871,10 @@ export function DonationPage() {
 
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <label htmlFor="adv_shelf" className="text-sm font-medium text-[#F4F6EF]">
-                      4. Remaining Shelf Life <span className="font-tech text-xs text-[#9CA590]">(days)</span>
+                    <label htmlFor="adv_shelf" className="text-sm font-medium text-[#F5F7F2]">
+                      4. Remaining Shelf Life <span className="font-tech text-xs text-[#A2AD9B]">(days)</span>
                     </label>
-                    <span className="font-tech text-[11.5px] text-[#9CA590]">1 – 60 days</span>
+                    <span className="font-tech text-[11.5px] text-[#A2AD9B]">1 – 60 days</span>
                   </div>
                   <div className="relative flex items-center">
                     <input
@@ -885,10 +888,10 @@ export function DonationPage() {
                       aria-invalid={Boolean(stepErrors.shelf_life_days)}
                       onChange={(e) => updateScenarioField('shelf_life_days', e.target.value)}
                       className={`${fieldClass} pr-14 font-tech tabular-nums ${
-                        stepErrors.shelf_life_days ? 'border-[#E86A50]' : ''
+                        stepErrors.shelf_life_days ? 'border-[#E86F51]' : ''
                       }`}
                     />
-                    <span className="pointer-events-none absolute right-3.5 font-tech text-xs text-[#9CA590]">days</span>
+                    <span className="pointer-events-none absolute right-3.5 font-tech text-xs text-[#A2AD9B]">days</span>
                   </div>
                   <input
                     type="range"
@@ -908,11 +911,11 @@ export function DonationPage() {
                     className="verdant-range mt-3 w-full"
                   />
                   {stepErrors.shelf_life_days ? (
-                    <p role="alert" className="mt-1.5 text-xs text-[#F49A87]">
+                    <p role="alert" className="mt-1.5 text-xs text-[#F39F8B]">
                       {stepErrors.shelf_life_days}
                     </p>
                   ) : (
-                    <p className="mt-1.5 text-[12px] text-[#9CA590]">
+                    <p className="mt-1.5 text-[12px] text-[#A2AD9B]">
                       {Number(scenario.shelf_life_days) <= 1
                         ? '1-day window applies conservative 55% recoverable factor (same-day urgent).'
                         : '≥ 2 days applies standard 72% recoverable factor when temperature is safe.'}
@@ -926,10 +929,10 @@ export function DonationPage() {
               <div className="space-y-6">
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <label htmlFor="adv_temp" className="text-sm font-medium text-[#F4F6EF]">
-                      5. Observed Storage Temperature <span className="font-tech text-xs text-[#9CA590]">(°C)</span>
+                    <label htmlFor="adv_temp" className="text-sm font-medium text-[#F5F7F2]">
+                      5. Observed Storage Temperature <span className="font-tech text-xs text-[#A2AD9B]">(°C)</span>
                     </label>
-                    <span className={`font-tech text-xs ${scenarioTempInBand ? 'text-[#C6FA32]' : 'text-[#F2CB57]'}`}>
+                    <span className={`font-tech text-xs ${scenarioTempInBand ? 'text-[#B4EE2B]' : 'text-[#F5C842]'}`}>
                       {scenarioTempInBand ? 'Within reference band' : 'Outside reference band'}
                     </span>
                   </div>
@@ -945,10 +948,10 @@ export function DonationPage() {
                       aria-invalid={Boolean(stepErrors.storage_temperature)}
                       onChange={(e) => updateScenarioField('storage_temperature', e.target.value)}
                       className={`${fieldClass} pr-11 font-tech tabular-nums ${
-                        stepErrors.storage_temperature ? 'border-[#E86A50]' : ''
+                        stepErrors.storage_temperature ? 'border-[#E86F51]' : ''
                       }`}
                     />
-                    <span className="pointer-events-none absolute right-3.5 font-tech text-xs text-[#9CA590]">°C</span>
+                    <span className="pointer-events-none absolute right-3.5 font-tech text-xs text-[#A2AD9B]">°C</span>
                   </div>
                   <input
                     type="range"
@@ -968,7 +971,7 @@ export function DonationPage() {
                     className="verdant-range mt-3 w-full"
                   />
                   {stepErrors.storage_temperature && (
-                    <p role="alert" className="mt-1.5 text-xs text-[#F49A87]">
+                    <p role="alert" className="mt-1.5 text-xs text-[#F39F8B]">
                       {stepErrors.storage_temperature}
                     </p>
                   )}
@@ -979,7 +982,7 @@ export function DonationPage() {
                     foodCategory={scenario.food_category}
                     temperature={scenario.storage_temperature}
                   />
-                  <p className="mt-2.5 text-[12px] text-[#9CA590]">
+                  <p className="mt-2.5 text-[12px] text-[#A2AD9B]">
                     Handling rule: {activeCategoryGuide?.handlingNote}
                   </p>
                 </div>
@@ -990,7 +993,7 @@ export function DonationPage() {
           {error && (
             <div
               role="alert"
-              className="mt-5 rounded-xl border border-[#E86A50]/40 bg-[#E86A50]/10 px-3.5 py-2.5 text-xs text-[#F4B4A6]"
+              className="mt-5 rounded-xl border border-[#E86F51]/40 bg-[#E86F51]/10 px-3.5 py-2.5 text-xs text-[#F6BEB0]"
             >
               {error}
             </div>
@@ -1012,7 +1015,7 @@ export function DonationPage() {
             nextIcon={currentStep === 2 ? <ThermometerSnowflake className="h-4 w-4" aria-hidden="true" /> : undefined}
             leftStatus={
               currentStep === 2 && apiStatus === 'offline' ? (
-                <span className="inline-flex items-center gap-1.5 font-tech text-xs text-[#F2CB57]">
+                <span className="inline-flex items-center gap-1.5 font-tech text-xs text-[#F5C842]">
                   <CloudOff className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Offline — Re-evaluation Unavailable</span>
                 </span>
@@ -1025,12 +1028,12 @@ export function DonationPage() {
             <SurfaceCard className="mt-6 p-5">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Database className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
-                  <h2 className="font-tech text-xs uppercase tracking-wider text-[#F4F6EF]">
+                  <Database className="h-3.5 w-3.5 text-[#B4EE2B]" aria-hidden="true" />
+                  <h2 className="font-tech text-xs uppercase tracking-wider text-[#F5F7F2]">
                     Resume Saved Handovers ({recentHandovers.length})
                   </h2>
                 </div>
-                <span className="font-tech text-[11px] text-[#9CA590]">
+                <span className="font-tech text-[11px] text-[#A2AD9B]">
                   Click any handover to inspect or verify its checklist
                 </span>
               </div>
@@ -1040,18 +1043,18 @@ export function DonationPage() {
                     key={h.handover_id}
                     type="button"
                     onClick={() => loadHandoverIntoWorkspace(h)}
-                    className="verdant-sub-surface p-3 text-left transition hover:border-[#C6FA32]/45"
+                    className="verdant-sub-surface p-3 text-left transition hover:border-[#B4EE2B]/45"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-tech text-[11px] text-[#C6FA32]">{h.handover_id}</span>
+                      <span className="font-tech text-[11px] text-[#B4EE2B]">{h.handover_id}</span>
                       <StatusPill status={h.status === 'dispatched' ? 'lime' : h.status === 'verified' ? 'limeOutline' : 'amber'}>
                         {h.status.replace('_', ' ')}
                       </StatusPill>
                     </div>
-                    <div className="mt-1 text-xs font-medium text-[#F4F6EF]">
+                    <div className="mt-1 text-xs font-medium text-[#F5F7F2]">
                       {h.business_type} · {h.food_category}
                     </div>
-                    <div className="mt-0.5 font-tech text-[11px] text-[#9CA590]">
+                    <div className="mt-0.5 font-tech text-[11px] text-[#A2AD9B]">
                       {h.estimated_recoverable_kg} kg recoverable · {h.verified_count}/{h.total_steps} checked
                     </div>
                   </button>
@@ -1076,7 +1079,7 @@ export function DonationPage() {
               {/* Hero Animated Readiness Stage */}
               <SurfaceCard variant="accent" className="p-6 sm:p-8">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
+                  <span className="font-tech text-xs uppercase tracking-wider text-[#B4EE2B]">
                     Rule-Based Storage &amp; Redistribution Verdict
                   </span>
                   <StatusPill
@@ -1089,7 +1092,7 @@ export function DonationPage() {
                 </div>
 
                 {evaluationStale && (
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E8B931]/35 bg-[#E8B931]/10 px-3.5 py-2.5 text-xs text-[#F2CB57]">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#EAB308]/35 bg-[#EAB308]/10 px-3.5 py-2.5 text-xs text-[#F5C842]">
                     <span>
                       Input parameters have changed since this rule evaluation was generated.
                     </span>
@@ -1097,7 +1100,7 @@ export function DonationPage() {
                       type="button"
                       disabled={loading || apiStatus === 'offline'}
                       onClick={() => evaluateScenario(scenario, { moveToResult: true })}
-                      className="rounded-full bg-[#C6FA32] px-3.5 py-1 font-tech text-[11px] font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65] disabled:opacity-50"
+                      className="rounded-full bg-[#B4EE2B] px-3.5 py-1 font-tech text-[11px] font-semibold text-[#070907] transition-colors hover:bg-[#C8F75E] disabled:opacity-50"
                     >
                       Re-evaluate Now
                     </button>
@@ -1114,7 +1117,7 @@ export function DonationPage() {
                       strokeWidth={12}
                       animationKey={`adv-gauge-${evalCount}-${advisory.estimated_recoverable_kg}`}
                     >
-                      <span className="font-tech text-[10.5px] uppercase tracking-wider text-[#9CA590]">
+                      <span className="font-tech text-[10.5px] uppercase tracking-wider text-[#A2AD9B]">
                         Recoverable
                       </span>
                       <div className="mt-0.5 flex items-baseline gap-1">
@@ -1123,25 +1126,25 @@ export function DonationPage() {
                           value={advisory.estimated_recoverable_kg}
                           decimals={2}
                           duration={900}
-                          className="font-sans text-4xl font-semibold tracking-tight text-[#F4F6EF]"
+                          className="font-sans text-4xl font-semibold tracking-tight text-[#F5F7F2]"
                         />
                         <span className="font-tech text-sm font-medium" style={{ color: gaugeColor }}>
                           kg
                         </span>
                       </div>
-                      <span className="mt-1 font-tech text-xs tabular-nums text-[#C8D0BE]">
+                      <span className="mt-1 font-tech text-xs tabular-nums text-[#C7D0C0]">
                         {recoverableRatioPct}% of {numericEvaluatedSurplus} kg
                       </span>
                     </AnimatedRadialGauge>
-                    <p className="mt-3 text-center font-tech text-[11px] text-[#9CA590]">
-                      Portion benchmark: <strong className="text-[#F4F6EF]">{advisory.estimated_meal_range}</strong>{' '}
+                    <p className="mt-3 text-center font-tech text-[11px] text-[#A2AD9B]">
+                      Portion benchmark: <strong className="text-[#F5F7F2]">{advisory.estimated_meal_range}</strong>{' '}
                       meals*
                     </p>
                   </div>
 
                   {/* Summary, Cold-Chain Meter, Recipient Channel */}
                   <div className="space-y-4 lg:col-span-7">
-                    <p className="text-[15px] leading-relaxed text-[#F4F6EF]">{advisory.readiness_summary}</p>
+                    <p className="text-[15px] leading-relaxed text-[#F5F7F2]">{advisory.readiness_summary}</p>
 
                     <div className="verdant-sub-surface p-4">
                       <AnimatedColdChainSpectrum
@@ -1150,22 +1153,22 @@ export function DonationPage() {
                       />
                     </div>
 
-                    <div className="verdant-sub-surface px-4 py-3 text-[13px] text-[#D7DDD0]">
-                      <strong className="font-semibold text-[#F4F6EF]">Recipient Channel Suitability: </strong>
+                    <div className="verdant-sub-surface px-4 py-3 text-[13px] text-[#D5DCCF]">
+                      <strong className="font-semibold text-[#F5F7F2]">Recipient Channel Suitability: </strong>
                       {advisory.suggested_channel}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C6FA32]/25 bg-[#C6FA32]/[0.07] px-4 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#B4EE2B]/25 bg-[#B4EE2B]/[0.07] px-4 py-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-tech text-[11px] uppercase tracking-wider text-[#C6FA32]">
+                          <span className="font-tech text-[11px] uppercase tracking-wider text-[#B4EE2B]">
                             Next Step · Connect With Recipients
                           </span>
                           {recipientOrg.trim() && (
                             <StatusPill status="limeOutline">Selected: {recipientOrg.trim()}</StatusPill>
                           )}
                         </div>
-                        <p className="mt-0.5 text-[12px] text-[#A3AC97]">
+                        <p className="mt-0.5 text-[12px] text-[#A9B3A1]">
                           {advisory.eligible_for_review
                             ? 'Discover nearby food banks and NGOs, review a prefilled donation message, and initiate contact.'
                             : 'Browse verified food rescue partners near your facility (resolve safety/threshold check before dispatch).'}
@@ -1180,8 +1183,8 @@ export function DonationPage() {
                         aria-controls="ngo-discovery-panel"
                         className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition ${
                           advisory.eligible_for_review
-                            ? 'bg-[#C6FA32] text-[#080A07] hover:bg-[#D4FC65]'
-                            : 'border border-[#C6FA32]/45 bg-[#C6FA32]/12 text-[#C6FA32] hover:bg-[#C6FA32]/22'
+                            ? 'bg-[#B4EE2B] text-[#070907] hover:bg-[#C8F75E]'
+                            : 'border border-[#B4EE2B]/45 bg-[#B4EE2B]/12 text-[#B4EE2B] hover:bg-[#B4EE2B]/22'
                         }`}
                       >
                         {advisory.eligible_for_review ? (
@@ -1231,16 +1234,16 @@ export function DonationPage() {
                   initial={prefersReduced ? false : { opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.32, delay: 0.05, ease: EASE_EDITORIAL }}
-                  className="rounded-xl border border-white/[0.09] bg-[#11150C] p-4"
+                  className="rounded-xl border border-white/[0.09] bg-[#12160f] p-4"
                 >
-                  <div className="flex items-center gap-1.5 font-tech text-[11px] uppercase text-[#9CA590]">
-                    <Cpu className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
+                  <div className="flex items-center gap-1.5 font-tech text-[11px] uppercase text-[#A2AD9B]">
+                    <Cpu className="h-3.5 w-3.5 text-[#B4EE2B]" aria-hidden="true" />
                     <span>{isEvaluatedFromMl ? '1. ML Estimate' : '1. Evaluated Surplus'}</span>
                   </div>
-                  <div className="mt-1 font-sans text-lg font-semibold tabular-nums text-[#F4F6EF]">
+                  <div className="mt-1 font-sans text-lg font-semibold tabular-nums text-[#F5F7F2]">
                     {evaluatedSurplusKg} kg
                   </div>
-                  <div className="text-[12px] text-[#9CA590]">
+                  <div className="text-[12px] text-[#A2AD9B]">
                     {isEvaluatedFromMl
                       ? 'Forecast volume only; does not assess safety.'
                       : sourcePrediction
@@ -1253,37 +1256,37 @@ export function DonationPage() {
                   initial={prefersReduced ? false : { opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.32, delay: 0.13, ease: EASE_EDITORIAL }}
-                  className="rounded-xl border border-white/[0.09] bg-[#11150C] p-4"
+                  className="rounded-xl border border-white/[0.09] bg-[#12160f] p-4"
                 >
-                  <div className="flex items-center gap-1.5 font-tech text-[11px] uppercase text-[#9CA590]">
-                    <ThermometerSnowflake className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
+                  <div className="flex items-center gap-1.5 font-tech text-[11px] uppercase text-[#A2AD9B]">
+                    <ThermometerSnowflake className="h-3.5 w-3.5 text-[#B4EE2B]" aria-hidden="true" />
                     <span>2. Rule Evaluation</span>
                   </div>
-                  <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[#F4F6EF]">
+                  <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[#F5F7F2]">
                     {advisory.in_safe_temp_band ? (
-                      <CheckCircle2 className="h-4 w-4 text-[#C6FA32]" aria-hidden="true" />
+                      <CheckCircle2 className="h-4 w-4 text-[#B4EE2B]" aria-hidden="true" />
                     ) : (
-                      <ShieldAlert className="h-4 w-4 text-[#E8B931]" aria-hidden="true" />
+                      <ShieldAlert className="h-4 w-4 text-[#EAB308]" aria-hidden="true" />
                     )}
                     <span>{advisory.in_safe_temp_band ? 'Temp Within Window' : 'Temp Out of Band'}</span>
                   </div>
-                  <div className="text-[12px] text-[#9CA590]">Deterministic threshold check on inputs.</div>
+                  <div className="text-[12px] text-[#A2AD9B]">Deterministic threshold check on inputs.</div>
                 </motion.div>
 
                 <motion.div
                   initial={prefersReduced ? false : { opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.32, delay: 0.21, ease: EASE_EDITORIAL }}
-                  className="rounded-xl border border-[#C6FA32]/28 bg-[#141A0D] p-4"
+                  className="rounded-xl border border-[#B4EE2B]/28 bg-[#151B10] p-4"
                 >
-                  <div className="flex items-center gap-1.5 font-tech text-[11px] uppercase text-[#C6FA32]">
+                  <div className="flex items-center gap-1.5 font-tech text-[11px] uppercase text-[#B4EE2B]">
                     <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>3. Human Review</span>
                   </div>
-                  <div className="mt-1 text-sm font-semibold text-[#F4F6EF]">
+                  <div className="mt-1 text-sm font-semibold text-[#F5F7F2]">
                     {allVerified ? 'Ready for Review' : `${verifiedCount}/${totalSteps} Checked`}
                   </div>
-                  <div className="text-[12px] text-[#B4BCA9]">Required on-site verification before dispatch.</div>
+                  <div className="text-[12px] text-[#B2BCAA]">Required on-site verification before dispatch.</div>
                 </motion.div>
               </div>
 
@@ -1293,8 +1296,8 @@ export function DonationPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] pb-4">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <ClipboardCheck className="h-4 w-4 text-[#C6FA32]" aria-hidden="true" />
-                        <h2 className="text-base font-semibold tracking-tight text-[#F4F6EF]">
+                        <ClipboardCheck className="h-4 w-4 text-[#B4EE2B]" aria-hidden="true" />
+                        <h2 className="text-base font-semibold tracking-tight text-[#F5F7F2]">
                           3 · Human-Verified Donation Readiness Checklist
                         </h2>
                         {activeHandoverId && (
@@ -1303,7 +1306,7 @@ export function DonationPage() {
                           </StatusPill>
                         )}
                       </div>
-                      <p className="mt-1 text-[13px] text-[#9CA590]">
+                      <p className="mt-1 text-[13px] text-[#A2AD9B]">
                         Record on-site physical verification, reviewer, and recipient partner, then save your checklist.
                       </p>
                     </div>
@@ -1314,7 +1317,7 @@ export function DonationPage() {
 
                   <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="responsible-person" className="mb-1.5 block text-[13px] font-medium text-[#E4E9DC]">
+                      <label htmlFor="responsible-person" className="mb-1.5 block text-[13px] font-medium text-[#E4E9DF]">
                         Responsible Reviewer
                       </label>
                       <input
@@ -1332,7 +1335,7 @@ export function DonationPage() {
                     </div>
                     <div>
                       <div className="mb-1.5 flex items-center justify-between gap-2">
-                        <label htmlFor="recipient-org" className="block text-[13px] font-medium text-[#E4E9DC]">
+                        <label htmlFor="recipient-org" className="block text-[13px] font-medium text-[#E4E9DF]">
                           Recipient Organization
                         </label>
                         <button
@@ -1340,7 +1343,7 @@ export function DonationPage() {
                           onMouseEnter={() => { loadNgoDiscoverySection(); }}
                           onFocus={() => { loadNgoDiscoverySection(); }}
                           onClick={openAndScrollToNgoPanel}
-                          className="font-tech text-[11px] text-[#C6FA32] hover:underline"
+                          className="font-tech text-[11px] text-[#B4EE2B] hover:underline"
                         >
                           Find NGO →
                         </button>
@@ -1362,7 +1365,7 @@ export function DonationPage() {
 
                   <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
                     <div>
-                      <label htmlFor="handover-notes" className="mb-1.5 block text-[13px] font-medium text-[#E4E9DC]">
+                      <label htmlFor="handover-notes" className="mb-1.5 block text-[13px] font-medium text-[#E4E9DF]">
                         Handover &amp; Dispatch Notes
                       </label>
                       <input
@@ -1379,13 +1382,13 @@ export function DonationPage() {
                       />
                     </div>
                     <div>
-                      <div className="mb-1.5 flex justify-between font-tech text-xs text-[#9CA590]">
+                      <div className="mb-1.5 flex justify-between font-tech text-xs text-[#A2AD9B]">
                         <span>Checklist completion</span>
-                        <span className="tabular-nums text-[#F4F6EF]">{checklistPct}%</span>
+                        <span className="tabular-nums text-[#F5F7F2]">{checklistPct}%</span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.08]">
                         <div
-                          className="h-full rounded-full bg-[#C6FA32] transition-[width] duration-200"
+                          className="h-full rounded-full bg-[#B4EE2B] transition-[width] duration-200"
                           style={{ width: `${checklistPct}%` }}
                         />
                       </div>
@@ -1394,17 +1397,17 @@ export function DonationPage() {
 
                   <div className="verdant-sub-surface mt-4 flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-3">
                     <div className="flex flex-wrap items-center gap-2 font-tech text-xs">
-                      <Database className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
+                      <Database className="h-3.5 w-3.5 text-[#B4EE2B]" aria-hidden="true" />
                       {handoverFeedback ? (
-                        <span className="text-[#C6FA32]">{handoverFeedback}</span>
+                        <span className="text-[#B4EE2B]">{handoverFeedback}</span>
                       ) : activeHandoverId ? (
-                        <span className={handoverDirty ? 'text-[#F2CB57]' : 'text-[#B4BCA9]'}>
+                        <span className={handoverDirty ? 'text-[#F5C842]' : 'text-[#B2BCAA]'}>
                           {handoverDirty
                             ? `Unsaved changes to ${activeHandoverId}`
                             : `Synced · ${activeHandoverId}`}
                         </span>
                       ) : (
-                        <span className="text-[#9CA590]">Not saved yet</span>
+                        <span className="text-[#A2AD9B]">Not saved yet</span>
                       )}
                     </div>
 
@@ -1413,7 +1416,7 @@ export function DonationPage() {
                         type="button"
                         disabled={handoverSaving || apiStatus !== 'online'}
                         onClick={() => handlePersistHandover()}
-                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#C6FA32] px-4 py-1.5 text-xs font-semibold text-[#080A07] transition hover:bg-[#D4FC65] disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#B4EE2B] px-4 py-1.5 text-xs font-semibold text-[#070907] transition hover:bg-[#C8F75E] disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         {handoverSaving ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1427,7 +1430,7 @@ export function DonationPage() {
                           type="button"
                           disabled={handoverSaving || apiStatus !== 'online'}
                           onClick={() => handlePersistHandover('dispatched')}
-                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/12 px-3.5 py-1.5 font-tech text-xs text-[#C6FA32] transition hover:bg-[#C6FA32]/22 disabled:cursor-not-allowed disabled:opacity-45"
+                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#B4EE2B]/40 bg-[#B4EE2B]/12 px-3.5 py-1.5 font-tech text-xs text-[#B4EE2B] transition hover:bg-[#B4EE2B]/22 disabled:cursor-not-allowed disabled:opacity-45"
                         >
                           <Send className="h-3 w-3" aria-hidden="true" />
                           <span>Mark Dispatched</span>
@@ -1439,7 +1442,7 @@ export function DonationPage() {
                   {handoverError && (
                     <div
                       role="alert"
-                      className="mt-3 rounded-xl border border-[#E86A50]/40 bg-[#E86A50]/10 px-3.5 py-2 text-xs text-[#F4B4A6]"
+                      className="mt-3 rounded-xl border border-[#E86F51]/40 bg-[#E86F51]/10 px-3.5 py-2 text-xs text-[#F6BEB0]"
                     >
                       {handoverError}
                     </div>
@@ -1448,7 +1451,7 @@ export function DonationPage() {
                   {allVerified && (
                     <div
                       role="status"
-                      className="mt-4 flex items-center gap-2.5 rounded-xl border border-[#C6FA32]/45 bg-[#C6FA32]/12 px-4 py-3 text-xs font-medium text-[#C6FA32]"
+                      className="mt-4 flex items-center gap-2.5 rounded-xl border border-[#B4EE2B]/45 bg-[#B4EE2B]/12 px-4 py-3 text-xs font-medium text-[#B4EE2B]"
                     >
                       <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>
@@ -1466,7 +1469,7 @@ export function DonationPage() {
                         <li key={item.step} className="py-4 first:pt-0 last:pb-0">
                           <div
                             className={`rounded-xl border p-3.5 transition-colors ${
-                              st.verified ? 'border-[#C6FA32]/35 bg-[#C6FA32]/[0.07]' : 'border-white/[0.08] bg-[#090D06]/45'
+                              st.verified ? 'border-[#B4EE2B]/35 bg-[#B4EE2B]/[0.07]' : 'border-white/[0.08] bg-[#0A0D08]/45'
                             }`}
                           >
                             <div className="flex items-start justify-between gap-3">
@@ -1479,8 +1482,8 @@ export function DonationPage() {
                                 <span
                                   className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border font-tech text-[11px] transition-colors ${
                                     st.verified
-                                      ? 'border-[#C6FA32] bg-[#C6FA32] font-semibold text-[#080A07]'
-                                      : 'border-[#C6FA32]/45 text-[#C6FA32]'
+                                      ? 'border-[#B4EE2B] bg-[#B4EE2B] font-semibold text-[#070907]'
+                                      : 'border-[#B4EE2B]/45 text-[#B4EE2B]'
                                   }`}
                                 >
                                   {st.verified ? '✓' : `0${idx + 1}`}
@@ -1488,22 +1491,22 @@ export function DonationPage() {
                                 <div>
                                   <div
                                     className={`text-sm font-medium ${
-                                      st.verified ? 'text-[#C6FA32]' : 'text-[#F4F6EF]'
+                                      st.verified ? 'text-[#B4EE2B]' : 'text-[#F5F7F2]'
                                     }`}
                                   >
                                     {item.step}
                                   </div>
-                                  <p className="mt-1 text-[13px] leading-relaxed text-[#A3AC97]">{item.detail}</p>
+                                  <p className="mt-1 text-[13px] leading-relaxed text-[#A9B3A1]">{item.detail}</p>
                                 </div>
                               </button>
 
-                              <span className="shrink-0 font-tech text-[11px] text-[#9CA590]">
+                              <span className="shrink-0 font-tech text-[11px] text-[#A2AD9B]">
                                 {st.verified ? 'Verified' : 'Pending'}
                               </span>
                             </div>
 
                             {st.verified && (
-                              <div className="mt-2.5 flex flex-wrap items-center gap-3 pl-9 font-tech text-[11.5px] text-[#C6FA32]">
+                              <div className="mt-2.5 flex flex-wrap items-center gap-3 pl-9 font-tech text-[11.5px] text-[#B4EE2B]">
                                 <span>Logged: {st.timestamp}</span>
                                 {st.person && <span>Reviewer: {st.person}</span>}
                               </div>
@@ -1519,7 +1522,7 @@ export function DonationPage() {
                                 value={st.note}
                                 onChange={(e) => updateStepNote(item.step, e.target.value)}
                                 placeholder="Optional verification note (e.g., measured temp, seal check)..."
-                                className="w-full rounded-lg border border-white/10 bg-[#080A07] px-3 py-1.5 text-xs text-[#E4E9DC] placeholder:text-[#8C9580] focus:border-[#C6FA32]"
+                                className="w-full rounded-lg border border-white/10 bg-[#070907] px-3 py-1.5 text-xs text-[#E4E9DF] placeholder:text-[#8E9886] focus:border-[#B4EE2B]"
                               />
                             </div>
                           </div>
@@ -1531,38 +1534,53 @@ export function DonationPage() {
 
                 <div className="space-y-6 lg:col-span-5">
                   <SurfaceCard className="p-6">
-                    <h3 className="font-tech text-xs uppercase tracking-wider text-[#E4E9DC]">
-                      Historical Dataset Donation Context
+                    <h3 className="font-tech text-xs uppercase tracking-wider text-[#E4E9DF]">
+                      {isLiveOnly ? 'My Business Donation Context' : 'Historical Dataset Donation Context'}
                     </h3>
-                    <p className="mt-1.5 text-[13px] leading-relaxed text-[#9CA590]">
-                      Observed <code className="text-[#E4E9DC]">Donation_Made = Yes</code> share among status-logged rows
-                      ({totalKnownDonationRows.toLocaleString('en-US')} of {totalTierRows.toLocaleString('en-US')}):
-                    </p>
-                    <div className="mt-4 space-y-4">
-                      {tierStats.map((item, idx) => (
-                        <div key={item.tier}>
-                          <div className="mb-1 flex justify-between text-xs">
-                            <span className="font-medium text-[#F4F6EF]">{item.tier} Waste Tier</span>
-                            <span className="font-tech tabular-nums text-[#C6FA32]">{item.pct_of_known}%</span>
-                          </div>
-                          <AnimatedProgressBar percentage={item.pct_of_known} delay={idx * 0.1} />
-                          <p className="mt-1 font-tech text-[11.5px] text-[#9CA590]">
-                            {item.donated_records.toLocaleString('en-US')} of{' '}
-                            {item.known_status_records.toLocaleString('en-US')} logged (
-                            {item.total_records.toLocaleString('en-US')} total)
-                          </p>
+                    {tierStats.length === 0 ? (
+                      <p className="mt-2.5 text-[13px] leading-relaxed text-[#A2AD9B]">
+                        No live inventory logs recorded for your business yet. Log batches on the Dashboard or switch
+                        to <strong className="text-[#E4E9DF]">With 2025 Baseline</strong> to view tier donation rates.
+                      </p>
+                    ) : (
+                      <>
+                        <p className="mt-1.5 text-[13px] leading-relaxed text-[#A2AD9B]">
+                          Observed <code className="text-[#E4E9DF]">Donation_Made = Yes</code> share among status-logged
+                          rows ({totalKnownDonationRows.toLocaleString('en-US')} of{' '}
+                          {totalTierRows.toLocaleString('en-US')}):
+                        </p>
+                        <div className="mt-4 space-y-4">
+                          {tierStats.map((item, idx) => (
+                            <div key={item.tier}>
+                              <div className="mb-1 flex justify-between text-xs">
+                                <span className="font-medium text-[#F5F7F2]">{item.tier} Waste Tier</span>
+                                <span className="font-tech tabular-nums text-[#B4EE2B]">
+                                  {item.known_status_records > 0 ? `${item.pct_of_known}%` : '—'}
+                                </span>
+                              </div>
+                              <AnimatedProgressBar
+                                percentage={item.known_status_records > 0 ? item.pct_of_known : 0}
+                                delay={idx * 0.1}
+                              />
+                              <p className="mt-1 font-tech text-[11.5px] text-[#A2AD9B]">
+                                {item.known_status_records > 0
+                                  ? `${item.donated_records.toLocaleString('en-US')} of ${item.known_status_records.toLocaleString('en-US')} logged (${item.total_records.toLocaleString('en-US')} total)`
+                                  : `No logs in this tier yet (${item.total_records.toLocaleString('en-US')} total)`}
+                              </p>
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
+                      </>
+                    )}
                   </SurfaceCard>
 
                   {recentHandovers.length > 0 && (
                     <SurfaceCard className="p-5">
                       <div className="mb-3 flex items-center justify-between gap-2">
-                        <h3 className="font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
+                        <h3 className="font-tech text-xs uppercase tracking-wider text-[#B4EE2B]">
                           Saved Handovers ({recentHandovers.length})
                         </h3>
-                        <Link to="/dashboard" className="font-tech text-[11px] text-[#9CA590] hover:text-[#C6FA32]">
+                        <Link to="/dashboard" className="font-tech text-[11px] text-[#A2AD9B] hover:text-[#B4EE2B]">
                           Dashboard →
                         </Link>
                       </div>
@@ -1574,8 +1592,8 @@ export function DonationPage() {
                               key={h.handover_id}
                               className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 text-xs ${
                                 isCurrent
-                                  ? 'border-[#C6FA32]/45 bg-[#151B0E]'
-                                  : 'border-white/[0.08] bg-[#090D06]/45'
+                                  ? 'border-[#B4EE2B]/45 bg-[#171F12]'
+                                  : 'border-white/[0.08] bg-[#0A0D08]/45'
                               }`}
                             >
                               <button
@@ -1584,12 +1602,12 @@ export function DonationPage() {
                                 className="min-w-0 flex-1 text-left"
                               >
                                 <div className="flex items-center gap-1.5">
-                                  <span className="font-tech text-[11px] text-[#C6FA32]">{h.handover_id}</span>
-                                  <span className="truncate font-medium text-[#F4F6EF]">
+                                  <span className="font-tech text-[11px] text-[#B4EE2B]">{h.handover_id}</span>
+                                  <span className="truncate font-medium text-[#F5F7F2]">
                                     {h.business_type} · {h.food_category}
                                   </span>
                                 </div>
-                                <div className="mt-0.5 font-tech text-[10.5px] text-[#9CA590]">
+                                <div className="mt-0.5 font-tech text-[10.5px] text-[#A2AD9B]">
                                   {h.estimated_recoverable_kg} kg · {h.verified_count}/{h.total_steps} steps ·{' '}
                                   {h.status.replace('_', ' ')}
                                 </div>
@@ -1599,7 +1617,7 @@ export function DonationPage() {
                                   type="button"
                                   aria-label={`Delete handover ${h.handover_id}`}
                                   onClick={() => handleDeleteHandover(h.handover_id)}
-                                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#8C9580] hover:bg-white/[0.06] hover:text-[#F49A87]"
+                                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#8E9886] hover:bg-white/[0.06] hover:text-[#F39F8B]"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
@@ -1616,14 +1634,14 @@ export function DonationPage() {
                       <button
                         type="button"
                         onClick={() => goToStep(2)}
-                        className="inline-flex min-h-[40px] items-center justify-center rounded-full border border-white/15 bg-white/[0.03] px-3 py-2 font-tech text-xs text-[#D7DDD0] transition-colors hover:border-white/30 hover:text-[#F4F6EF]"
+                        className="inline-flex min-h-[40px] items-center justify-center rounded-full border border-white/15 bg-white/[0.03] px-3 py-2 font-tech text-xs text-[#D5DCCF] transition-colors hover:border-white/30 hover:text-[#F5F7F2]"
                       >
                         ← Edit Temp
                       </button>
                       <button
                         type="button"
                         onClick={() => goToStep(0)}
-                        className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-3 py-2 font-tech text-xs text-[#D7DDD0] transition-colors hover:border-[#C6FA32]/40 hover:text-[#C6FA32]"
+                        className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-3 py-2 font-tech text-xs text-[#D5DCCF] transition-colors hover:border-[#B4EE2B]/40 hover:text-[#B4EE2B]"
                       >
                         <RotateCcw className="h-3 w-3" aria-hidden="true" />
                         <span>New Triage</span>
@@ -1636,16 +1654,16 @@ export function DonationPage() {
               {/* Scope & Safety Notice */}
               <section
                 aria-label="Advisory scope and food safety notice"
-                className="flex items-start gap-3 rounded-2xl border border-[#E8B931]/30 bg-[#15130A] p-4 text-[13px] leading-relaxed text-[#E2DBC3]"
+                className="flex items-start gap-3 rounded-2xl border border-[#EAB308]/30 bg-[#17140A] p-4 text-[13px] leading-relaxed text-[#E5DEC8]"
               >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#E8B931]" aria-hidden="true" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#EAB308]" aria-hidden="true" />
                 <div className="space-y-1.5">
                   <p>
-                    <strong className="font-semibold text-[#F4F6EF]">Advisory Scope &amp; Safety Notice: </strong>
+                    <strong className="font-semibold text-[#F5F7F2]">Advisory Scope &amp; Safety Notice: </strong>
                     {advisory.disclaimer} Completing the checklist records human review steps only and does not replace
                     certified food-safety inspection or local health regulations.
                   </p>
-                  <p className="flex items-start gap-1.5 font-tech text-[11.5px] text-[#B8B19A]">
+                  <p className="flex items-start gap-1.5 font-tech text-[11.5px] text-[#BFB59B]">
                     <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>
                       *Reference temperature windows reflect standard 4°C cold-chain &amp; 5°C–60°C danger-zone food
@@ -1658,9 +1676,9 @@ export function DonationPage() {
             </div>
           ) : (
             <SurfaceCard className="p-8 text-center">
-              <ThermometerSnowflake className="mx-auto h-8 w-8 text-[#C6FA32]" aria-hidden="true" />
-              <h2 className="mt-3 font-editorial text-2xl text-[#F4F6EF]">No advisory evaluated yet</h2>
-              <p className="mt-1.5 text-sm text-[#A3AC97]">
+              <ThermometerSnowflake className="mx-auto h-8 w-8 text-[#B4EE2B]" aria-hidden="true" />
+              <h2 className="mt-3 font-editorial text-2xl text-[#F5F7F2]">No advisory evaluated yet</h2>
+              <p className="mt-1.5 text-sm text-[#A9B3A1]">
                 {apiStatus === 'offline'
                   ? 'Connect to the backend API to evaluate custom cold-chain parameters.'
                   : 'Complete steps 01–03 to compute cold-chain readiness.'}
@@ -1668,7 +1686,7 @@ export function DonationPage() {
               <button
                 type="button"
                 onClick={() => goToStep(0)}
-                className="mt-5 inline-flex min-h-[40px] items-center rounded-full bg-[#C6FA32] px-5 py-2 text-xs font-semibold text-[#080A07]"
+                className="mt-5 inline-flex min-h-[40px] items-center rounded-full bg-[#B4EE2B] px-5 py-2 text-xs font-semibold text-[#070907]"
               >
                 Start Guided Triage
               </button>

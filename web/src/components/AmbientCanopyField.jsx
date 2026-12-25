@@ -22,9 +22,9 @@ let cachedGlowSprites = null;
 function getGlowSprites() {
   if (cachedGlowSprites) return cachedGlowSprites;
   cachedGlowSprites = {
-    lime: createGlowSprite('198, 250, 50', false),
-    halo: createGlowSprite('212, 252, 101', true),
-    ivory: createGlowSprite('244, 246, 239', false),
+    lime: createGlowSprite('180, 238, 43', false),
+    halo: createGlowSprite('200, 247, 94', true),
+    ivory: createGlowSprite('245, 247, 242', false),
   };
   return cachedGlowSprites;
 }

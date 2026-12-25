@@ -37,15 +37,15 @@ export function ChipGroup({
             onClick={() => onChange(optionValue)}
             className={`relative min-h-[34px] shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1 font-tech text-[12px] leading-tight tracking-tight transition-colors duration-150 ease-out disabled:pointer-events-none disabled:opacity-50 ${
               isActive
-                ? 'border-[#C6FA32] font-semibold text-[#080A07]'
-                : 'border-white/[0.14] bg-transparent text-[#A3AC97] hover:border-white/30 hover:text-[#F4F6EF]'
+                ? 'border-[#B4EE2B] font-semibold text-[#070907]'
+                : 'border-white/[0.14] bg-transparent text-[#A9B3A1] hover:border-white/30 hover:text-[#F5F7F2]'
             }`}
           >
             {isActive && (
               <motion.span
                 layoutId={`chip-active-${groupId}`}
                 transition={prefersReduced ? { duration: 0 } : SPRING_PILL}
-                className="absolute inset-0 rounded-full bg-[#C6FA32]"
+                className="absolute inset-0 rounded-full bg-[#B4EE2B]"
                 aria-hidden="true"
               />
             )}

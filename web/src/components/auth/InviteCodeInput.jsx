@@ -11,13 +11,13 @@ export function InviteCodeInput({ value, onChange, error, disabled = false }) {
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#0B0E08] p-4">
-      <div className="flex items-center gap-2 font-tech text-[10.5px] uppercase tracking-[0.14em] text-[#C6FA32]">
+    <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#0C0F0A] p-4">
+      <div className="flex items-center gap-2 font-tech text-[10.5px] uppercase tracking-[0.14em] text-[#B4EE2B]">
         <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
         <span>WORKSPACE INVITATION</span>
       </div>
 
-      <p className="text-[12.5px] leading-relaxed text-[#9CA590]">
+      <p className="text-[12.5px] leading-relaxed text-[#A2AD9B]">
         Enter the unique invitation code shared by your workspace owner.
       </p>
 
@@ -38,8 +38,8 @@ export function InviteCodeInput({ value, onChange, error, disabled = false }) {
         className="font-tech text-[15px] uppercase tracking-[0.18em] placeholder:tracking-[0.18em]"
       />
 
-      <div className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-[#080A07]/70 px-3 py-2 font-tech text-[11px] text-[#A3AC97]">
-        <Users className="h-3.5 w-3.5 shrink-0 text-[#C6FA32]" aria-hidden="true" />
+      <div className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-[#070907]/70 px-3 py-2 font-tech text-[11px] text-[#A9B3A1]">
+        <Users className="h-3.5 w-3.5 shrink-0 text-[#B4EE2B]" aria-hidden="true" />
         <span>You will join this workspace as a member.</span>
       </div>
     </div>

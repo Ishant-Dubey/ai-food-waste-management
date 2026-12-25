@@ -4,7 +4,7 @@ import { FACILITY_OPTIONS } from './authConfig';
 export function FacilityTypePicker({ value, onChange, disabled = false }) {
   return (
     <div>
-      <span id="signup-facility-label" className="mb-2 block font-tech text-[10.5px] uppercase tracking-[0.12em] text-[#9CA590]">
+      <span id="signup-facility-label" className="mb-2 block font-tech text-[10.5px] uppercase tracking-[0.12em] text-[#A2AD9B]">
         Facility Type
       </span>
 
@@ -21,32 +21,32 @@ export function FacilityTypePicker({ value, onChange, disabled = false }) {
               aria-checked={selected}
               disabled={disabled}
               onClick={() => onChange(option.value)}
-              className={`group relative flex min-h-[60px] items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FA32]/40 disabled:cursor-not-allowed disabled:opacity-55 ${
+              className={`group relative flex min-h-[60px] items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B4EE2B]/40 disabled:cursor-not-allowed disabled:opacity-55 ${
                 selected
-                  ? 'border-[#C6FA32]/75 bg-[#C6FA32]/12 text-[#F5F7F1]'
-                  : 'border-white/10 bg-[#0C0F08] text-[#B4BCA9] hover:border-white/25 hover:bg-[#11150C] hover:text-[#F4F6EF]'
+                  ? 'border-[#B4EE2B]/75 bg-[#B4EE2B]/12 text-[#F6F8F3]'
+                  : 'border-white/10 bg-[#0D100B] text-[#B2BCAA] hover:border-white/25 hover:bg-[#12160f] hover:text-[#F5F7F2]'
               }`}
             >
               <span
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
                   selected
-                    ? 'border-[#C6FA32]/45 bg-[#C6FA32]/15 text-[#C6FA32]'
-                    : 'border-white/10 bg-white/[0.03] text-[#8C9580] group-hover:text-[#D7DDD0]'
+                    ? 'border-[#B4EE2B]/45 bg-[#B4EE2B]/15 text-[#B4EE2B]'
+                    : 'border-white/10 bg-white/[0.03] text-[#8E9886] group-hover:text-[#D5DCCF]'
                 }`}
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
 
               <span className="min-w-0 flex-1">
-                <span className={`block truncate text-[12.5px] font-medium ${selected ? 'text-[#C6FA32]' : 'text-[#F4F6EF]'}`}>
+                <span className={`block truncate text-[12.5px] font-medium ${selected ? 'text-[#B4EE2B]' : 'text-[#F5F7F2]'}`}>
                   {option.label}
                 </span>
-                <span className="block truncate font-tech text-[10px] text-[#8C9580]">{option.hint}</span>
+                <span className="block truncate font-tech text-[10px] text-[#8E9886]">{option.hint}</span>
               </span>
 
               {selected && (
                 <span
-                  className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#C6FA32] text-[#080A07]"
+                  className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#B4EE2B] text-[#070907]"
                   aria-hidden="true"
                 >
                   <Check className="h-2.5 w-2.5 stroke-[2.8]" />

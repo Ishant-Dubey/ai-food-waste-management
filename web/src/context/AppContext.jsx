@@ -39,6 +39,7 @@ export function AppProvider({ children }) {
   const [chatTopK, setChatTopK] = useState(5);
 
   const authEpochRef = useRef(0);
+  const scopeFetchSeqRef = useRef(0);
   const scopeRef = useRef({ businessId: null, dataScope: 'combined' });
   scopeRef.current = {
     businessId: businessScopeFilter || activeBusiness?.business_id || null,
@@ -46,10 +47,13 @@ export function AppProvider({ children }) {
   };
 
   const resetPrivateState = useCallback(() => {
+    scopeFetchSeqRef.current += 1;
     setUser(null);
     setBusinesses([]);
     setActiveBusiness(null);
     setBusinessScopeFilter(null);
+    setDashboardDataScope('combined');
+    scopeRef.current = { businessId: null, dataScope: 'combined' };
     setRecentPredictions([]);
     setRecentHandovers([]);
     setLatestPrediction(null);
@@ -92,6 +96,8 @@ export function AppProvider({ children }) {
 
   const fetchScopedDashboard = useCallback(
     async ({ businessId, dataScope, silent = false } = {}) => {
+      const seq = (scopeFetchSeqRef.current += 1);
+      const startEpoch = authEpochRef.current;
       const targetBiz = businessId ?? scopeRef.current.businessId;
       const targetScope = dataScope ?? scopeRef.current.dataScope;
       if (!silent) setLoadingDashboard(true);
@@ -100,17 +106,22 @@ export function AppProvider({ children }) {
           business_id: targetBiz || undefined,
           scope: targetScope,
         });
+        if (authEpochRef.current !== startEpoch || scopeFetchSeqRef.current !== seq) {
+          return dashRes;
+        }
         applyDashboardPayload(dashRes);
         return dashRes;
       } catch (err) {
-        if (err?.status === 401) {
+        if (err?.status === 401 && authEpochRef.current === startEpoch) {
           clearStoredSessionToken();
           setAuthStatus('unauthenticated');
           resetPrivateState();
         }
         throw err;
       } finally {
-        if (!silent) setLoadingDashboard(false);
+        if (!silent && authEpochRef.current === startEpoch && scopeFetchSeqRef.current === seq) {
+          setLoadingDashboard(false);
+        }
       }
     },
     [applyDashboardPayload, resetPrivateState]
@@ -124,11 +135,57 @@ export function AppProvider({ children }) {
         setApiStatus((prev) => (prev === 'online' ? 'online' : 'checking'));
       }
       try {
+        let meAppliedEarly = false;
+        const applyMeAuth = (meRes) => {
+          if (authEpochRef.current !== startEpoch) return;
+          if (meRes?.authenticated && meRes.user) {
+            setAuthStatus('authenticated');
+            setUser(meRes.user);
+            const bizList = Array.isArray(meRes.businesses) ? meRes.businesses : [];
+            setBusinesses(bizList);
+            const nextActive = meRes.active_business || bizList[0] || null;
+            setActiveBusiness(nextActive);
+            const effectiveBizId =
+              scopeRef.current.businessId === 'all'
+                ? 'all'
+                : bizList.some((b) => b.business_id === scopeRef.current.businessId)
+                  ? scopeRef.current.businessId
+                  : nextActive?.business_id || null;
+            if (!scopeRef.current.businessId && nextActive) {
+              setBusinessScopeFilter(nextActive.business_id);
+              scopeRef.current = { ...scopeRef.current, businessId: nextActive.business_id };
+            }
+            return effectiveBizId;
+          }
+          if (meRes && meRes.authenticated === false) {
+            clearStoredSessionToken();
+            setAuthStatus('unauthenticated');
+            resetPrivateState();
+          }
+          return null;
+        };
+
+        // Resolve auth status as soon as /api/auth/me answers instead of blocking
+        // navbar/route transitions behind health, metadata, and chat status checks.
+        const mePromise = api
+          .getAuthMe()
+          .catch((err) => (err?.status === 401 ? { authenticated: false } : null))
+          .then((meRes) => {
+            if (meRes?.authenticated && meRes.user) {
+              applyMeAuth(meRes);
+              meAppliedEarly = true;
+            } else if (meRes && meRes.authenticated === false) {
+              applyMeAuth(meRes);
+              meAppliedEarly = true;
+            }
+            return meRes;
+          });
+
         const [healthRes, metaRes, chatRes, meRes] = await Promise.all([
           api.getHealth(),
           api.getMetadata(),
           api.getChatStatus().catch(() => null),
-          api.getAuthMe().catch((err) => (err?.status === 401 ? { authenticated: false } : null)),
+          mePromise,
         ]);
 
         setHealth({
@@ -152,27 +209,19 @@ export function AppProvider({ children }) {
         }
 
         if (meRes?.authenticated && meRes.user) {
-          setAuthStatus('authenticated');
-          setUser(meRes.user);
-          const bizList = Array.isArray(meRes.businesses) ? meRes.businesses : [];
-          setBusinesses(bizList);
-          const nextActive = meRes.active_business || bizList[0] || null;
-          setActiveBusiness(nextActive);
-          const effectiveBizId =
-            scopeRef.current.businessId === 'all'
-              ? 'all'
-              : bizList.some((b) => b.business_id === scopeRef.current.businessId)
-                ? scopeRef.current.businessId
-                : nextActive?.business_id || null;
-          if (!scopeRef.current.businessId && nextActive) {
-            setBusinessScopeFilter(nextActive.business_id);
-          }
+          const effectiveBizId = meAppliedEarly
+            ? scopeRef.current.businessId || meRes.active_business?.business_id || meRes.businesses?.[0]?.business_id || null
+            : applyMeAuth(meRes);
+          const refreshScopeSeq = scopeFetchSeqRef.current;
           const dashRes = await api.getDashboard({
             business_id: effectiveBizId || undefined,
             scope: scopeRef.current.dataScope,
           });
+          if (authEpochRef.current !== startEpoch || scopeFetchSeqRef.current !== refreshScopeSeq) {
+            return;
+          }
           applyDashboardPayload(dashRes, healthRes);
-        } else {
+        } else if (!meAppliedEarly) {
           if (meRes && meRes.authenticated === false) {
             clearStoredSessionToken();
           }
@@ -216,12 +265,14 @@ export function AppProvider({ children }) {
       setBusinesses(bizList);
       setActiveBusiness(nextActive);
       setBusinessScopeFilter(nextActive?.business_id || null);
+      setDashboardDataScope('combined');
+      scopeRef.current = { businessId: nextActive?.business_id || null, dataScope: 'combined' };
       setAuthStatus('authenticated');
       setApiStatus('online');
       if (nextActive?.business_id) {
         await fetchScopedDashboard({
           businessId: nextActive.business_id,
-          dataScope: scopeRef.current.dataScope,
+          dataScope: 'combined',
           silent: false,
         }).catch(() => {});
       }
@@ -300,12 +351,30 @@ export function AppProvider({ children }) {
 
   const changeDashboardDataScope = useCallback(
     async (nextScope) => {
+      if (nextScope !== 'combined' && nextScope !== 'live') return;
+      const prevScope = scopeRef.current.dataScope;
+      if (nextScope === prevScope) return;
+      const startEpoch = authEpochRef.current;
       setDashboardDataScope(nextScope);
+      scopeRef.current = { ...scopeRef.current, dataScope: nextScope };
       if (authStatus === 'authenticated') {
-        await fetchScopedDashboard({
-          businessId: scopeRef.current.businessId,
-          dataScope: nextScope,
-        });
+        const expectedSeq = scopeFetchSeqRef.current + 1;
+        try {
+          await fetchScopedDashboard({
+            businessId: scopeRef.current.businessId,
+            dataScope: nextScope,
+          });
+        } catch (err) {
+          if (
+            err?.status !== 401 &&
+            authEpochRef.current === startEpoch &&
+            scopeFetchSeqRef.current === expectedSeq
+          ) {
+            setDashboardDataScope(prevScope);
+            scopeRef.current = { ...scopeRef.current, dataScope: prevScope };
+            throw err;
+          }
+        }
       }
     },
     [authStatus, fetchScopedDashboard]

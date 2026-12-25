@@ -3,7 +3,7 @@ import { AuthPreviewPanel } from './AuthPreviewPanel';
 
 export function AuthLayout({ mode, destination, selectedFacilityType, workspaceMode, children }) {
   return (
-    <div className="relative flex min-h-screen w-full flex-col bg-[#080A07] text-[#F4F6EF]">
+    <div className="relative flex min-h-screen w-full flex-col bg-[#070907] text-[#F5F7F2]">
       <AuthHeader mode={mode} />
 
       <div className="mx-auto flex w-full max-w-[1200px] flex-1 items-center px-4 py-6 sm:px-6 sm:py-10 lg:px-8">

@@ -319,7 +319,7 @@ export function NgoContactModal({
   };
 
   const inputClass =
-    'min-h-[38px] w-full rounded-lg border border-white/15 bg-[#0C0F08] px-3 py-1.5 text-xs text-[#F4F6EF] placeholder:text-[#848D78] transition-colors hover:border-white/28 focus:border-[#C6FA32] focus:outline-none focus:ring-2 focus:ring-[#C6FA32]/20';
+    'min-h-[38px] w-full rounded-lg border border-white/15 bg-[#0D100B] px-3 py-1.5 text-xs text-[#F5F7F2] placeholder:text-[#858F7D] transition-colors hover:border-white/28 focus:border-[#B4EE2B] focus:outline-none focus:ring-2 focus:ring-[#B4EE2B]/20';
 
   return createPortal(
     <AnimatePresence>
@@ -342,12 +342,12 @@ export function NgoContactModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReduced ? undefined : { opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
-            className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-[#C6FA32]/28 bg-[#11150C] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
+            className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-[#B4EE2B]/28 bg-[#12160f] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
           >
         <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-tech text-[11px] uppercase tracking-wider text-[#C6FA32]">
+              <span className="font-tech text-[11px] uppercase tracking-wider text-[#B4EE2B]">
                 {isPickupMode
                   ? 'Verified Pickup Request'
                   : canOpenEmail
@@ -356,18 +356,18 @@ export function NgoContactModal({
               </span>
               <StatusPill status="limeOutline">{ngo.source_label || 'Verified Directory'}</StatusPill>
             </div>
-            <h2 id="ngo-contact-modal-title" className="mt-1 truncate text-lg font-semibold tracking-tight text-[#F4F6EF]">
+            <h2 id="ngo-contact-modal-title" className="mt-1 truncate text-lg font-semibold tracking-tight text-[#F5F7F2]">
               {ngo.name}
             </h2>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-tech text-[11px] text-[#9CA590]">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-tech text-[11px] text-[#A2AD9B]">
               {ngo.address && (
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3 w-3 text-[#C6FA32]" aria-hidden="true" />
+                  <MapPin className="h-3 w-3 text-[#B4EE2B]" aria-hidden="true" />
                   <span>{ngo.address}</span>
                 </span>
               )}
               {ngo.distance_km !== null && ngo.distance_km !== undefined && (
-                <span className="text-[#C6FA32] tabular-nums">{ngo.distance_km} km away</span>
+                <span className="text-[#B4EE2B] tabular-nums">{ngo.distance_km} km away</span>
               )}
             </div>
           </div>
@@ -378,7 +378,7 @@ export function NgoContactModal({
             onClick={onClose}
             disabled={submitting}
             aria-label="Close contact dialog"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-[#9CA590] transition hover:border-white/25 hover:text-[#F4F6EF]"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-[#A2AD9B] transition hover:border-white/25 hover:text-[#F5F7F2]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -386,23 +386,23 @@ export function NgoContactModal({
 
         {completedState ? (
           <div className="mt-5 space-y-4" aria-live="polite">
-            <div className="rounded-xl border border-[#C6FA32]/40 bg-[#151D0D] p-5">
+            <div className="rounded-xl border border-[#B4EE2B]/40 bg-[#182113] p-5">
               <div className="flex items-start gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C6FA32] text-[#080A07]">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#B4EE2B] text-[#070907]">
                   <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <h3 className="text-base font-semibold text-[#F4F6EF]">
+                  <h3 className="text-base font-semibold text-[#F5F7F2]">
                     {completedState.mailtoOpened
                       ? `Email draft opened for ${ngo.name}`
                       : `Donation message ready for ${ngo.name}`}
                   </h3>
-                  <p className="mt-1 text-[13px] leading-relaxed text-[#C8D0BE]">
+                  <p className="mt-1 text-[13px] leading-relaxed text-[#C7D0C0]">
                     {completedState.mailtoOpened
                       ? 'Your default mail application was launched with the reviewed donation message. If your browser uses webmail instead of a desktop client, copy the message below and paste it directly.'
                       : 'The reviewed donation message was copied to your clipboard and recorded as the selected recipient in your Donation Readiness Checklist.'}
                   </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-2 font-tech text-[11px] text-[#C6FA32]">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 font-tech text-[11px] text-[#B4EE2B]">
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Recipient field in your checklist updated to: {ngo.name}</span>
                   </div>
@@ -415,15 +415,15 @@ export function NgoContactModal({
                 <button
                   type="button"
                   onClick={handleCopyMessage}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs text-[#E4E9DC] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32]"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs text-[#E4E9DF] transition hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B]"
                 >
-                  {copied ? <Check className="h-3.5 w-3.5 text-[#C6FA32]" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
+                  {copied ? <Check className="h-3.5 w-3.5 text-[#B4EE2B]" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
                   <span>{copied ? 'Copied Message' : 'Copy Message'}</span>
                 </button>
                 {ngo.phone && (
                   <a
                     href={`tel:${ngo.phone.replace(/[^\d+]/g, '')}`}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs text-[#E4E9DC] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32]"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs text-[#E4E9DF] transition hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B]"
                   >
                     <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Call {ngo.phone}</span>
@@ -434,7 +434,7 @@ export function NgoContactModal({
                     href={ngo.website}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs text-[#E4E9DC] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32]"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs text-[#E4E9DF] transition hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B]"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Visit Website</span>
@@ -445,7 +445,7 @@ export function NgoContactModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex min-h-[38px] items-center rounded-full bg-[#C6FA32] px-5 py-1.5 text-xs font-semibold text-[#080A07] transition hover:bg-[#D4FC65]"
+                className="inline-flex min-h-[38px] items-center rounded-full bg-[#B4EE2B] px-5 py-1.5 text-xs font-semibold text-[#070907] transition hover:bg-[#C8F75E]"
               >
                 Done
               </button>
@@ -454,8 +454,8 @@ export function NgoContactModal({
         ) : (
           <form onSubmit={handleConfirmAction} className="mt-5 space-y-4">
             {!advisory?.eligible_for_review && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-[#E8B931]/35 bg-[#15130A] px-3.5 py-2.5 text-xs text-[#E6D5A1]">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#E8B931]" aria-hidden="true" />
+              <div className="flex items-start gap-2.5 rounded-xl border border-[#EAB308]/35 bg-[#17140A] px-3.5 py-2.5 text-xs text-[#F6DF98]">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#EAB308]" aria-hidden="true" />
                 <span>
                   Current batch advisory tier is <strong>{advisory?.readiness_tier || 'Review Required'}</strong>.
                   Verify cold-chain temperature and food safety compliance on-site before finalizing dispatch.
@@ -464,7 +464,7 @@ export function NgoContactModal({
             )}
 
             <div className="verdant-sub-surface flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-[#E4E9DC]">
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-[#E4E9DF]">
                 <input
                   type="checkbox"
                   checked={includeDetails}
@@ -472,7 +472,7 @@ export function NgoContactModal({
                     setIncludeDetails(e.target.checked);
                     setManualDraft(false);
                   }}
-                  className="h-4 w-4 accent-[#C6FA32]"
+                  className="h-4 w-4 accent-[#B4EE2B]"
                 />
                 <span>Include surplus batch details &amp; pickup location in message</span>
               </label>
@@ -480,7 +480,7 @@ export function NgoContactModal({
                 <button
                   type="button"
                   onClick={resetTemplate}
-                  className="inline-flex items-center gap-1 font-tech text-[11px] text-[#C6FA32] hover:underline"
+                  className="inline-flex items-center gap-1 font-tech text-[11px] text-[#B4EE2B] hover:underline"
                 >
                   <RotateCcw className="h-3 w-3" aria-hidden="true" />
                   <span>Reset Template</span>
@@ -491,7 +491,7 @@ export function NgoContactModal({
             {includeDetails && (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="ngo-msg-cat" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+                  <label htmlFor="ngo-msg-cat" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                     Food Category
                   </label>
                   <input
@@ -503,7 +503,7 @@ export function NgoContactModal({
                   />
                 </div>
                 <div>
-                  <label htmlFor="ngo-msg-qty" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+                  <label htmlFor="ngo-msg-qty" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                     Available Quantity (kg)
                   </label>
                   <input
@@ -515,7 +515,7 @@ export function NgoContactModal({
                   />
                 </div>
                 <div>
-                  <label htmlFor="ngo-msg-exp" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+                  <label htmlFor="ngo-msg-exp" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                     Est. Prep / Expiry Window
                   </label>
                   <input
@@ -527,7 +527,7 @@ export function NgoContactModal({
                   />
                 </div>
                 <div>
-                  <label htmlFor="ngo-msg-loc" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+                  <label htmlFor="ngo-msg-loc" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                     Pickup Location
                   </label>
                   <input
@@ -543,7 +543,7 @@ export function NgoContactModal({
             )}
 
             <div>
-              <label htmlFor="ngo-msg-contact" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+              <label htmlFor="ngo-msg-contact" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                 Contact Person (Optional)
               </label>
               <input
@@ -558,11 +558,11 @@ export function NgoContactModal({
 
             <div>
               <div className="mb-1 flex items-center justify-between gap-2">
-                <label htmlFor="ngo-msg-body" className="font-tech text-[11px] uppercase text-[#9CA590]">
+                <label htmlFor="ngo-msg-body" className="font-tech text-[11px] uppercase text-[#A2AD9B]">
                   Review &amp; Edit Donation Message
                 </label>
                 {ngo.email && (
-                  <span className="font-tech text-[11px] text-[#9CA590]">To: {ngo.email}</span>
+                  <span className="font-tech text-[11px] text-[#A2AD9B]">To: {ngo.email}</span>
                 )}
               </div>
               <textarea
@@ -573,11 +573,11 @@ export function NgoContactModal({
                   setManualDraft(true);
                   setMessageText(e.target.value);
                 }}
-                className="w-full rounded-xl border border-white/15 bg-[#0C0F08] p-3 font-sans text-[13px] leading-relaxed text-[#F4F6EF] transition-colors hover:border-white/28 focus:border-[#C6FA32]"
+                className="w-full rounded-xl border border-white/15 bg-[#0D100B] p-3 font-sans text-[13px] leading-relaxed text-[#F5F7F2] transition-colors hover:border-white/28 focus:border-[#B4EE2B]"
               />
             </div>
 
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#C6FA32]/25 bg-[#141A0D] p-3.5 text-xs leading-relaxed text-[#E4E9DC]">
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#B4EE2B]/25 bg-[#151B10] p-3.5 text-xs leading-relaxed text-[#E4E9DF]">
               <input
                 type="checkbox"
                 checked={consentConfirmed}
@@ -585,21 +585,21 @@ export function NgoContactModal({
                   setConsentConfirmed(e.target.checked);
                   setErrorMsg('');
                 }}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[#C6FA32]"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[#B4EE2B]"
               />
               <span>
                 I have reviewed this message and consent to sharing{' '}
                 {includeDetails
                   ? 'my pickup location and surplus food details'
                   : 'this general donation inquiry'}{' '}
-                with <strong className="text-[#F4F6EF]">{ngo.name}</strong>.
+                with <strong className="text-[#F5F7F2]">{ngo.name}</strong>.
               </span>
             </label>
 
             {errorMsg && (
               <div
                 role="alert"
-                className="rounded-xl border border-[#E86A50]/40 bg-[#E86A50]/10 px-3.5 py-2.5 text-xs text-[#F4B4A6]"
+                className="rounded-xl border border-[#E86F51]/40 bg-[#E86F51]/10 px-3.5 py-2.5 text-xs text-[#F6BEB0]"
               >
                 {errorMsg}
               </div>
@@ -609,9 +609,9 @@ export function NgoContactModal({
               <button
                 type="button"
                 onClick={handleCopyMessage}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 font-tech text-xs text-[#D7DDD0] hover:border-[#C6FA32]/45 hover:text-[#C6FA32]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 font-tech text-xs text-[#D5DCCF] hover:border-[#B4EE2B]/45 hover:text-[#B4EE2B]"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-[#C6FA32]" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
+                {copied ? <Check className="h-3.5 w-3.5 text-[#B4EE2B]" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
                 <span>{copied ? 'Copied' : 'Copy Draft'}</span>
               </button>
 
@@ -620,14 +620,14 @@ export function NgoContactModal({
                   type="button"
                   onClick={onClose}
                   disabled={submitting}
-                  className="min-h-[38px] rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 font-tech text-xs text-[#D7DDD0] hover:border-white/30 hover:text-[#F4F6EF]"
+                  className="min-h-[38px] rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 font-tech text-xs text-[#D5DCCF] hover:border-white/30 hover:text-[#F5F7F2]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || !consentConfirmed}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#C6FA32] px-5 py-1.5 text-xs font-semibold text-[#080A07] transition hover:bg-[#D4FC65] disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#B4EE2B] px-5 py-1.5 text-xs font-semibold text-[#070907] transition hover:bg-[#C8F75E] disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {submitting ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

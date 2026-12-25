@@ -65,7 +65,7 @@ function NgoLogoAvatar({ name, logoUrl }) {
         loading="lazy"
         decoding="async"
         onError={() => setImgFailed(true)}
-        className="h-11 w-11 shrink-0 rounded-xl border border-white/12 bg-[#0C0F08] object-cover"
+        className="h-11 w-11 shrink-0 rounded-xl border border-white/12 bg-[#0D100B] object-cover"
       />
     );
   }
@@ -80,7 +80,7 @@ function NgoLogoAvatar({ name, logoUrl }) {
   return (
     <span
       aria-hidden="true"
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C6FA32]/28 bg-[#C6FA32]/10 font-tech text-xs font-semibold text-[#C6FA32]"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#B4EE2B]/28 bg-[#B4EE2B]/10 font-tech text-xs font-semibold text-[#B4EE2B]"
     >
       {initials || <Building2 className="h-4 w-4" />}
     </span>
@@ -335,7 +335,7 @@ export function NgoDiscoverySection({
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] pb-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 font-tech text-[11px] uppercase tracking-[0.12em] text-[#C6FA32]">
+              <span className="inline-flex items-center gap-1.5 font-tech text-[11px] uppercase tracking-[0.12em] text-[#B4EE2B]">
                 <HeartHandshake className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Actionable Redistribution · Local Directory</span>
               </span>
@@ -346,10 +346,10 @@ export function NgoDiscoverySection({
                 </StatusPill>
               )}
             </div>
-            <h2 className="mt-1.5 font-editorial text-2xl text-[#F4F6EF] sm:text-[28px]">
-              Find Nearby <em className="italic text-[#C6FA32]">NGOs &amp; Food Banks</em>
+            <h2 className="mt-1.5 font-editorial text-2xl text-[#F5F7F2] sm:text-[28px]">
+              Find Nearby <em className="italic text-[#B4EE2B]">NGOs &amp; Food Banks</em>
             </h2>
-            <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[#A3AC97]">
+            <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[#A9B3A1]">
               Discover nearby food banks, soup kitchens, and food-rescue organizations to coordinate surplus food
               donations.
             </p>
@@ -361,7 +361,7 @@ export function NgoDiscoverySection({
                 type="button"
                 onClick={onClose}
                 aria-label="Collapse NGO discovery panel"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-[#9CA590] transition hover:border-white/25 hover:text-[#F4F6EF]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-[#A2AD9B] transition hover:border-white/25 hover:text-[#F5F7F2]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -374,7 +374,7 @@ export function NgoDiscoverySection({
           <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
             <div className="relative flex-1">
               <MapPin
-                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#C6FA32]"
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#B4EE2B]"
                 aria-hidden="true"
               />
               <input
@@ -387,7 +387,7 @@ export function NgoDiscoverySection({
                   setLocationError('');
                 }}
                 placeholder="Enter city, neighborhood, or postal code (e.g. Bengaluru, Mumbai, London, New York)..."
-                className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0C0F08] pr-4 pl-10 text-sm text-[#F4F6EF] placeholder:text-[#848D78] transition-colors hover:border-white/28 focus:border-[#C6FA32] focus:outline-none focus:ring-2 focus:ring-[#C6FA32]/20"
+                className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0D100B] pr-4 pl-10 text-sm text-[#F5F7F2] placeholder:text-[#858F7D] transition-colors hover:border-white/28 focus:border-[#B4EE2B] focus:outline-none focus:ring-2 focus:ring-[#B4EE2B]/20"
               />
             </div>
 
@@ -395,7 +395,7 @@ export function NgoDiscoverySection({
               <button
                 type="submit"
                 disabled={loading || locatingGps}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#C6FA32] px-5 py-2 text-xs font-semibold text-[#080A07] transition hover:bg-[#D4FC65] disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#B4EE2B] px-5 py-2 text-xs font-semibold text-[#070907] transition hover:bg-[#C8F75E] disabled:opacity-50"
               >
                 {loading && !locatingGps ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -409,12 +409,12 @@ export function NgoDiscoverySection({
                 type="button"
                 onClick={handleUseCurrentLocation}
                 disabled={loading || locatingGps}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-white/16 bg-white/[0.04] px-4 py-2 font-tech text-xs text-[#E4E9DC] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32] disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-white/16 bg-white/[0.04] px-4 py-2 font-tech text-xs text-[#E4E9DF] transition hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B] disabled:opacity-50"
               >
                 {locatingGps ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C6FA32]" aria-hidden="true" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B4EE2B]" aria-hidden="true" />
                 ) : (
-                  <LocateFixed className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
+                  <LocateFixed className="h-3.5 w-3.5 text-[#B4EE2B]" aria-hidden="true" />
                 )}
                 <span>{locatingGps ? 'Locating...' : 'Use Current Location'}</span>
               </button>
@@ -422,7 +422,7 @@ export function NgoDiscoverySection({
               <div
                 role="group"
                 aria-label="Search radius"
-                className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-white/12 bg-[#0C0F08] p-1"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-white/12 bg-[#0D100B] p-1"
               >
                 {RADIUS_OPTIONS.map((r) => (
                   <button
@@ -432,8 +432,8 @@ export function NgoDiscoverySection({
                     onClick={() => handleRadiusChange(r)}
                     className={`rounded-full px-3 py-1.5 font-tech text-[11px] transition-colors ${
                       radiusKm === r
-                        ? 'bg-[#C6FA32] font-semibold text-[#080A07]'
-                        : 'text-[#9CA590] hover:text-[#F4F6EF]'
+                        ? 'bg-[#B4EE2B] font-semibold text-[#070907]'
+                        : 'text-[#A2AD9B] hover:text-[#F5F7F2]'
                     }`}
                   >
                     {r} km
@@ -443,9 +443,9 @@ export function NgoDiscoverySection({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#9CA590]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#A2AD9B]">
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
+              <ShieldCheck className="h-3.5 w-3.5 text-[#B4EE2B]" aria-hidden="true" />
               <span>
                 Privacy notice: Only your search location is sent to directory APIs. Batch quantities are never shared
                 until you review and confirm a message.
@@ -460,7 +460,7 @@ export function NgoDiscoverySection({
                   setActiveCoords(null);
                   executeDiscovery({ location: activeBusiness.location, coords: null, radius: radiusKm });
                 }}
-                className="font-tech text-[11px] text-[#C6FA32] hover:underline"
+                className="font-tech text-[11px] text-[#B4EE2B] hover:underline"
               >
                 Use profile location ({activeBusiness.location})
               </button>
@@ -470,7 +470,7 @@ export function NgoDiscoverySection({
           {locationError && (
             <div
               role="alert"
-              className="rounded-xl border border-[#E8B931]/40 bg-[#E8B931]/10 px-3.5 py-2.5 text-xs text-[#F2CB57]"
+              className="rounded-xl border border-[#EAB308]/40 bg-[#EAB308]/10 px-3.5 py-2.5 text-xs text-[#F5C842]"
             >
               {locationError}
             </div>
@@ -483,7 +483,7 @@ export function NgoDiscoverySection({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="relative max-w-sm flex-1">
                 <Search
-                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#8C9580]"
+                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#8E9886]"
                   aria-hidden="true"
                 />
                 <input
@@ -495,7 +495,7 @@ export function NgoDiscoverySection({
                     setCurrentPage(1);
                   }}
                   placeholder="Filter by NGO name or street..."
-                  className="min-h-[36px] w-full rounded-full border border-white/14 bg-[#0C0F08] pr-3 pl-9 text-xs text-[#F4F6EF] placeholder:text-[#848D78] transition-colors hover:border-white/28 focus:border-[#C6FA32] focus:outline-none focus:ring-2 focus:ring-[#C6FA32]/20"
+                  className="min-h-[36px] w-full rounded-full border border-white/14 bg-[#0D100B] pr-3 pl-9 text-xs text-[#F5F7F2] placeholder:text-[#858F7D] transition-colors hover:border-white/28 focus:border-[#B4EE2B] focus:outline-none focus:ring-2 focus:ring-[#B4EE2B]/20"
                 />
               </div>
 
@@ -507,7 +507,7 @@ export function NgoDiscoverySection({
                       setCategoryFilter(batchCategory);
                       setCurrentPage(1);
                     }}
-                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/10 px-3 py-1 font-tech text-[11px] text-[#C6FA32] transition hover:bg-[#C6FA32]/20"
+                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[#B4EE2B]/40 bg-[#B4EE2B]/10 px-3 py-1 font-tech text-[11px] text-[#B4EE2B] transition hover:bg-[#B4EE2B]/20"
                   >
                     <Filter className="h-3 w-3" aria-hidden="true" />
                     <span>Match batch ({batchCategory})</span>
@@ -523,8 +523,8 @@ export function NgoDiscoverySection({
                   }}
                   className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 py-1 font-tech text-[11px] transition ${
                     directContactOnly
-                      ? 'border-[#C6FA32] bg-[#C6FA32]/15 text-[#C6FA32]'
-                      : 'border-white/14 bg-white/[0.03] text-[#B4BCA9] hover:border-white/28'
+                      ? 'border-[#B4EE2B] bg-[#B4EE2B]/15 text-[#B4EE2B]'
+                      : 'border-white/14 bg-white/[0.03] text-[#B2BCAA] hover:border-white/28'
                   }`}
                 >
                   <Phone className="h-3 w-3" aria-hidden="true" />
@@ -534,7 +534,7 @@ export function NgoDiscoverySection({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-tech text-[11px] uppercase tracking-wider text-[#8C9580]">Food Accepted:</span>
+              <span className="font-tech text-[11px] uppercase tracking-wider text-[#8E9886]">Food Accepted:</span>
               <ChipGroup
                 options={CATEGORY_FILTER_OPTIONS}
                 value={categoryFilter}
@@ -557,13 +557,13 @@ export function NgoDiscoverySection({
               initial={prefersReduced ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={prefersReduced ? undefined : { opacity: 0, y: -4 }}
-              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C6FA32]/40 bg-[#141C0C] px-4 py-3 text-xs text-[#E4E9DC]"
+              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#B4EE2B]/40 bg-[#161D11] px-4 py-3 text-xs text-[#E4E9DF]"
             >
               <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#C6FA32]" aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#B4EE2B]" aria-hidden="true" />
                 <div>
-                  <span className="font-semibold text-[#C6FA32]">{contactConfirmation.summary}</span>
-                  <span className="ml-2 text-[#B4BCA9]">
+                  <span className="font-semibold text-[#B4EE2B]">{contactConfirmation.summary}</span>
+                  <span className="ml-2 text-[#B2BCAA]">
                     · Recipient Organization updated in your readiness checklist.
                   </span>
                 </div>
@@ -573,7 +573,7 @@ export function NgoDiscoverySection({
                   <button
                     type="button"
                     onClick={onJumpToChecklist}
-                    className="rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/12 px-3 py-1 font-tech text-[11px] text-[#C6FA32] hover:bg-[#C6FA32]/22"
+                    className="rounded-full border border-[#B4EE2B]/40 bg-[#B4EE2B]/12 px-3 py-1 font-tech text-[11px] text-[#B4EE2B] hover:bg-[#B4EE2B]/22"
                   >
                     Go to Checklist ↓
                   </button>
@@ -582,7 +582,7 @@ export function NgoDiscoverySection({
                   type="button"
                   onClick={() => setContactConfirmation(null)}
                   aria-label="Dismiss confirmation notice"
-                  className="text-[#9CA590] hover:text-[#F4F6EF]"
+                  className="text-[#A2AD9B] hover:text-[#F5F7F2]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -595,14 +595,14 @@ export function NgoDiscoverySection({
         <div className="mt-5">
           {!hasSearched ? (
             <div className="verdant-sub-surface flex flex-col items-center justify-center gap-3 px-6 py-10 text-center">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#C6FA32]/30 bg-[#C6FA32]/10 text-[#C6FA32]">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#B4EE2B]/30 bg-[#B4EE2B]/10 text-[#B4EE2B]">
                 <MapPin className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="max-w-lg space-y-1">
-                <h3 className="text-sm font-semibold text-[#F4F6EF]">
+                <h3 className="text-sm font-semibold text-[#F5F7F2]">
                   Ready to locate verified food rescue partners
                 </h3>
-                <p className="text-[13px] leading-relaxed text-[#9CA590]">
+                <p className="text-[13px] leading-relaxed text-[#A2AD9B]">
                   Enter a city or postal code above, or click <strong>Use Current Location</strong> to discover food
                   banks, soup kitchens, and surplus-accepting NGOs sorted by proximity.
                 </p>
@@ -614,7 +614,7 @@ export function NgoDiscoverySection({
                     setLocationInput(activeBusiness.location);
                     executeDiscovery({ location: activeBusiness.location, coords: null, radius: radiusKm });
                   }}
-                  className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[#C6FA32]/45 bg-[#C6FA32]/12 px-4 py-1.5 font-tech text-xs text-[#C6FA32] transition hover:bg-[#C6FA32]/20"
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[#B4EE2B]/45 bg-[#B4EE2B]/12 px-4 py-1.5 font-tech text-xs text-[#B4EE2B] transition hover:bg-[#B4EE2B]/20"
                 >
                   <Search className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Search Near {activeBusiness.location}</span>
@@ -653,7 +653,7 @@ export function NgoDiscoverySection({
                         setDirectContactOnly(false);
                         setCurrentPage(1);
                       }}
-                      className="rounded-full bg-[#C6FA32] px-4 py-1.5 text-xs font-semibold text-[#080A07] hover:bg-[#D4FC65]"
+                      className="rounded-full bg-[#B4EE2B] px-4 py-1.5 text-xs font-semibold text-[#070907] hover:bg-[#C8F75E]"
                     >
                       Clear Filters
                     </button>
@@ -662,7 +662,7 @@ export function NgoDiscoverySection({
                     <button
                       type="button"
                       onClick={() => handleRadiusChange(50)}
-                      className="rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/12 px-4 py-1.5 font-tech text-xs text-[#C6FA32] hover:bg-[#C6FA32]/20"
+                      className="rounded-full border border-[#B4EE2B]/40 bg-[#B4EE2B]/12 px-4 py-1.5 font-tech text-xs text-[#B4EE2B] hover:bg-[#B4EE2B]/20"
                     >
                       Expand Search to 50 km
                     </button>
@@ -673,7 +673,7 @@ export function NgoDiscoverySection({
           ) : (
             <>
               {discoveryResult?.directory_degraded && (
-                <div className="mb-4 rounded-xl border border-[#E8B931]/35 bg-[#15130A] px-3.5 py-2.5 text-xs text-[#F2CB57]">
+                <div className="mb-4 rounded-xl border border-[#EAB308]/35 bg-[#17140A] px-3.5 py-2.5 text-xs text-[#F5C842]">
                   Some upstream public directories were temporarily busy; displaying available verified matches.
                 </div>
               )}
@@ -697,7 +697,7 @@ export function NgoDiscoverySection({
                           <div className="flex min-w-0 items-start gap-3">
                             <NgoLogoAvatar name={ngo.name} logoUrl={ngo.logo_url} />
                             <div className="min-w-0">
-                              <h3 className="text-[15px] leading-snug font-semibold text-[#F4F6EF]">{ngo.name}</h3>
+                              <h3 className="text-[15px] leading-snug font-semibold text-[#F5F7F2]">{ngo.name}</h3>
                               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                 <StatusPill status="neutral">{ngo.organization_type}</StatusPill>
                                 <StatusPill status="limeOutline">{ngo.source_label}</StatusPill>
@@ -706,23 +706,23 @@ export function NgoDiscoverySection({
                           </div>
 
                           {ngo.distance_km !== null && ngo.distance_km !== undefined && (
-                            <span className="shrink-0 rounded-full border border-[#C6FA32]/30 bg-[#C6FA32]/10 px-2.5 py-1 font-tech text-[11px] font-medium tabular-nums text-[#C6FA32]">
+                            <span className="shrink-0 rounded-full border border-[#B4EE2B]/30 bg-[#B4EE2B]/10 px-2.5 py-1 font-tech text-[11px] font-medium tabular-nums text-[#B4EE2B]">
                               ~{ngo.distance_km} km
                             </span>
                           )}
                         </div>
 
                         {/* Location & Operator */}
-                        <div className="flex items-start gap-2 text-[12.5px] leading-snug text-[#C8D0BE]">
-                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C6FA32]" aria-hidden="true" />
+                        <div className="flex items-start gap-2 text-[12.5px] leading-snug text-[#C7D0C0]">
+                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B4EE2B]" aria-hidden="true" />
                           <span>{ngo.address || ngo.city || 'Verified coordinates in directory'}</span>
                         </div>
 
                         {/* Accepted Food Types */}
                         <div className="verdant-sub-surface p-3">
-                          <div className="flex items-center justify-between gap-2 font-tech text-[10.5px] uppercase tracking-wider text-[#9CA590]">
+                          <div className="flex items-center justify-between gap-2 font-tech text-[10.5px] uppercase tracking-wider text-[#A2AD9B]">
                             <span>Food Accepted</span>
-                            <span className={ngo.accepted_food_verified ? 'text-[#C6FA32]' : 'text-[#8C9580]'}>
+                            <span className={ngo.accepted_food_verified ? 'text-[#B4EE2B]' : 'text-[#8E9886]'}>
                               {ngo.accepted_food_verified ? 'Listed in directory' : 'Confirm on contact'}
                             </span>
                           </div>
@@ -735,8 +735,8 @@ export function NgoDiscoverySection({
                                     key={cat}
                                     className={`rounded-full border px-2.5 py-0.5 font-tech text-[11px] ${
                                       matchesBatch
-                                        ? 'border-[#C6FA32]/45 bg-[#C6FA32]/14 text-[#C6FA32]'
-                                        : 'border-white/12 bg-white/[0.03] text-[#D7DDD0]'
+                                        ? 'border-[#B4EE2B]/45 bg-[#B4EE2B]/14 text-[#B4EE2B]'
+                                        : 'border-white/12 bg-white/[0.03] text-[#D5DCCF]'
                                     }`}
                                   >
                                     {cat}
@@ -746,31 +746,31 @@ export function NgoDiscoverySection({
                             </div>
                           ) : null}
                           {ngo.accepted_food_note && (
-                            <p className="mt-2 text-[12px] leading-relaxed text-[#9CA590]">{ngo.accepted_food_note}</p>
+                            <p className="mt-2 text-[12px] leading-relaxed text-[#A2AD9B]">{ngo.accepted_food_note}</p>
                           )}
                         </div>
 
                         {/* Verified Contact Details & Operating Hours */}
-                        <div className="space-y-1.5 text-[12px] text-[#B4BCA9]">
+                        <div className="space-y-1.5 text-[12px] text-[#B2BCAA]">
                           {ngo.phone && (
                             <div className="flex items-center gap-2 font-tech">
-                              <Phone className="h-3.5 w-3.5 shrink-0 text-[#C6FA32]" aria-hidden="true" />
-                              <span className="text-[#F4F6EF]">{ngo.phone}</span>
+                              <Phone className="h-3.5 w-3.5 shrink-0 text-[#B4EE2B]" aria-hidden="true" />
+                              <span className="text-[#F5F7F2]">{ngo.phone}</span>
                             </div>
                           )}
                           {ngo.email && (
                             <div className="flex items-center gap-2 font-tech">
-                              <Mail className="h-3.5 w-3.5 shrink-0 text-[#C6FA32]" aria-hidden="true" />
-                              <span className="truncate text-[#F4F6EF]">{ngo.email}</span>
+                              <Mail className="h-3.5 w-3.5 shrink-0 text-[#B4EE2B]" aria-hidden="true" />
+                              <span className="truncate text-[#F5F7F2]">{ngo.email}</span>
                             </div>
                           )}
                           {ngo.opening_hours ? (
                             <div className="flex items-start gap-2 font-tech">
-                              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C6FA32]" aria-hidden="true" />
-                              <span className="text-[#D7DDD0]">{ngo.opening_hours}</span>
+                              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B4EE2B]" aria-hidden="true" />
+                              <span className="text-[#D5DCCF]">{ngo.opening_hours}</span>
                             </div>
                           ) : (
-                            <div className="flex items-center gap-2 text-[#8C9580]">
+                            <div className="flex items-center gap-2 text-[#8E9886]">
                               <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                               <span>{ngo.availability_note || 'Operating hours not verified in directory'}</span>
                             </div>
@@ -783,7 +783,7 @@ export function NgoDiscoverySection({
                                   href={s.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.03] px-2.5 py-0.5 font-tech text-[11px] text-[#C8D0BE] hover:border-[#C6FA32]/45 hover:text-[#C6FA32]"
+                                  className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.03] px-2.5 py-0.5 font-tech text-[11px] text-[#C7D0C0] hover:border-[#B4EE2B]/45 hover:text-[#B4EE2B]"
                                 >
                                   <span>{s.platform}</span>
                                   <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
@@ -797,7 +797,7 @@ export function NgoDiscoverySection({
                                 href={ngo.registry_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 font-tech text-[11px] text-[#8C9580] hover:text-[#C6FA32]"
+                                className="inline-flex items-center gap-1 font-tech text-[11px] text-[#8E9886] hover:text-[#B4EE2B]"
                               >
                                 <span>{ngo.registry_label || 'Verify directory record'}</span>
                                 <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
@@ -814,7 +814,7 @@ export function NgoDiscoverySection({
                             <a
                               href={`tel:${ngo.phone.replace(/[^\d+]/g, '')}`}
                               onClick={() => handleQuickChannel(ngo, 'call')}
-                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#C6FA32] px-3.5 py-1.5 text-xs font-semibold text-[#080A07] transition hover:bg-[#D4FC65]"
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#B4EE2B] px-3.5 py-1.5 text-xs font-semibold text-[#070907] transition hover:bg-[#C8F75E]"
                             >
                               <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Call Now</span>
@@ -827,8 +827,8 @@ export function NgoDiscoverySection({
                               onClick={() => openContactModal(ngo, 'email')}
                               className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                                 ngo.phone
-                                  ? 'border border-[#C6FA32]/45 bg-[#C6FA32]/12 text-[#C6FA32] hover:bg-[#C6FA32]/22'
-                                  : 'bg-[#C6FA32] text-[#080A07] hover:bg-[#D4FC65]'
+                                  ? 'border border-[#B4EE2B]/45 bg-[#B4EE2B]/12 text-[#B4EE2B] hover:bg-[#B4EE2B]/22'
+                                  : 'bg-[#B4EE2B] text-[#070907] hover:bg-[#C8F75E]'
                               }`}
                             >
                               <Mail className="h-3.5 w-3.5" aria-hidden="true" />
@@ -840,7 +840,7 @@ export function NgoDiscoverySection({
                             <button
                               type="button"
                               onClick={() => openContactModal(ngo, 'pickup')}
-                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#C6FA32]/45 bg-[#C6FA32]/15 px-3.5 py-1.5 font-tech text-xs font-medium text-[#C6FA32] transition hover:bg-[#C6FA32]/25"
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#B4EE2B]/45 bg-[#B4EE2B]/15 px-3.5 py-1.5 font-tech text-xs font-medium text-[#B4EE2B] transition hover:bg-[#B4EE2B]/25"
                             >
                               <Truck className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Request Pickup</span>
@@ -853,7 +853,7 @@ export function NgoDiscoverySection({
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={() => handleQuickChannel(ngo, 'website')}
-                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs text-[#E4E9DC] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32]"
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs text-[#E4E9DF] transition hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B]"
                             >
                               <Globe className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Visit Website</span>
@@ -864,7 +864,7 @@ export function NgoDiscoverySection({
                             <button
                               type="button"
                               onClick={() => openContactModal(ngo, 'message')}
-                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs text-[#E4E9DC] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32]"
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs text-[#E4E9DF] transition hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B]"
                             >
                               <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Prepare Message</span>
@@ -873,7 +873,7 @@ export function NgoDiscoverySection({
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-[11px] text-[#8C9580]">
+                          <span className="text-[11px] text-[#8E9886]">
                             {ngo.supports_pickup
                               ? 'Food pickup verified in directory'
                               : 'Drop-off / direct coordination'}
@@ -882,7 +882,7 @@ export function NgoDiscoverySection({
                             type="button"
                             onClick={() => handleQuickChannel(ngo, 'selected')}
                             className={`inline-flex items-center gap-1 font-tech text-[11px] transition ${
-                              isSelected ? 'text-[#C6FA32]' : 'text-[#A3AC97] hover:text-[#C6FA32]'
+                              isSelected ? 'text-[#B4EE2B]' : 'text-[#A9B3A1] hover:text-[#B4EE2B]'
                             }`}
                           >
                             {isSelected ? (
@@ -904,7 +904,7 @@ export function NgoDiscoverySection({
               {totalPages > 1 && (
                 <nav
                   aria-label="NGO directory pagination"
-                  className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4 font-tech text-xs text-[#9CA590]"
+                  className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4 font-tech text-xs text-[#A2AD9B]"
                 >
                   <span className="tabular-nums">
                     Showing {(safePage - 1) * NGO_PAGE_SIZE + 1}–
@@ -917,7 +917,7 @@ export function NgoDiscoverySection({
                       onClick={() => goToPage(safePage - 1)}
                       disabled={safePage <= 1}
                       aria-label="Previous NGO page"
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-white/14 bg-white/[0.04] px-3 py-1 text-xs text-[#E4E9DC] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32] disabled:pointer-events-none disabled:opacity-40"
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-white/14 bg-white/[0.04] px-3 py-1 text-xs text-[#E4E9DF] transition hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B] disabled:pointer-events-none disabled:opacity-40"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Prev</span>
@@ -934,21 +934,21 @@ export function NgoDiscoverySection({
                             aria-current={item === safePage ? 'page' : undefined}
                             className={`inline-flex h-[34px] min-w-[34px] items-center justify-center rounded-full border px-2 text-xs tabular-nums transition ${
                               item === safePage
-                                ? 'border-[#C6FA32] bg-[#C6FA32] font-semibold text-[#080A07]'
-                                : 'border-white/12 bg-white/[0.03] text-[#C8D0BE] hover:border-[#C6FA32]/45 hover:text-[#C6FA32]'
+                                ? 'border-[#B4EE2B] bg-[#B4EE2B] font-semibold text-[#070907]'
+                                : 'border-white/12 bg-white/[0.03] text-[#C7D0C0] hover:border-[#B4EE2B]/45 hover:text-[#B4EE2B]'
                             }`}
                           >
                             {item}
                           </button>
                         ) : (
-                          <span key={item} className="px-1 text-[#848D78]" aria-hidden="true">
+                          <span key={item} className="px-1 text-[#858F7D]" aria-hidden="true">
                             …
                           </span>
                         )
                       )}
                     </div>
 
-                    <span className="px-1.5 tabular-nums text-[#D7DDD0] sm:hidden">
+                    <span className="px-1.5 tabular-nums text-[#D5DCCF] sm:hidden">
                       Page {safePage} / {totalPages}
                     </span>
 
@@ -957,7 +957,7 @@ export function NgoDiscoverySection({
                       onClick={() => goToPage(safePage + 1)}
                       disabled={safePage >= totalPages}
                       aria-label="Next NGO page"
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-white/14 bg-white/[0.04] px-3 py-1 text-xs text-[#E4E9DC] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32] disabled:pointer-events-none disabled:opacity-40"
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-white/14 bg-white/[0.04] px-3 py-1 text-xs text-[#E4E9DF] transition hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B] disabled:pointer-events-none disabled:opacity-40"
                     >
                       <span>Next</span>
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

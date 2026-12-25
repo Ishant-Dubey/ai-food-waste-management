@@ -29,10 +29,13 @@ export function ChatPage() {
         description="Ask questions grounded in FSSAI surplus handling, WHO food safety manuals, and UNEP food waste guides."
         rightSlot={
           <div className="flex flex-wrap items-center gap-2.5">
-            <StatusPill status={apiStatus === 'online' ? 'limeOutline' : 'amber'}>
+            <StatusPill
+              status={apiStatus === 'online' ? 'limeOutline' : 'amber'}
+              className="min-h-[38px] whitespace-nowrap"
+            >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  apiStatus === 'online' ? 'verdant-live-dot bg-[#C6FA32] text-[#C6FA32]' : 'bg-[#E8B931]'
+                  apiStatus === 'online' ? 'verdant-live-dot bg-[#B4EE2B] text-[#B4EE2B]' : 'bg-[#EAB308]'
                 }`}
                 aria-hidden="true"
               />
@@ -40,7 +43,7 @@ export function ChatPage() {
             </StatusPill>
             <Link
               to="/predict"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs text-[#E4E9DC] transition hover:border-[#C6FA32]/45 hover:text-[#C6FA32]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs whitespace-nowrap text-[#E4E9DF] transition hover:border-[#B4EE2B]/45 hover:text-[#B4EE2B]"
             >
               <span>SVR Predictor</span>
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -55,12 +58,12 @@ export function ChatPage() {
           <SurfaceCard variant="elevated" className="flex min-h-[520px] flex-col">
             <div className="flex shrink-0 items-center justify-between gap-3 rounded-t-2xl border-b border-white/[0.08] px-5 py-3.5 sm:px-6">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#C6FA32]" aria-hidden="true" />
-                <span className="font-tech text-xs font-medium text-[#F4F6EF]">
+                <Sparkles className="h-4 w-4 text-[#B4EE2B]" aria-hidden="true" />
+                <span className="font-tech text-xs font-medium text-[#F5F7F2]">
                   Interactive Knowledge Thread
                 </span>
               </div>
-              <span className="font-tech text-[11px] text-[#9CA590]">Source-cited answers</span>
+              <span className="font-tech text-[11px] text-[#A2AD9B]">Source-cited answers</span>
             </div>
 
             <div className="flex flex-1 flex-col">
@@ -72,8 +75,8 @@ export function ChatPage() {
         {/* Right indexed sources & quick questions */}
         <div className="space-y-5 lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
           <SurfaceCard variant="primary" className="p-5">
-            <div className="flex items-center gap-2 font-tech text-[11px] uppercase tracking-[0.12em] text-[#9CA590]">
-              <Database className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
+            <div className="flex items-center gap-2 font-tech text-[11px] uppercase tracking-[0.12em] text-[#A2AD9B]">
+              <Database className="h-3.5 w-3.5 text-[#B4EE2B]" aria-hidden="true" />
               <span>Reference Documents ({KNOWLEDGE_BASE_DOCS.length} Guides)</span>
             </div>
 
@@ -86,16 +89,16 @@ export function ChatPage() {
                     className="verdant-sub-surface p-3 transition hover:border-white/15"
                   >
                     <div className="flex items-start gap-2.5">
-                      <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C6FA32]" aria-hidden="true" />
+                      <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B4EE2B]" aria-hidden="true" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
-                          <div className="text-[12.5px] font-medium text-[#F4F6EF]">{doc.title}</div>
-                          <span className="shrink-0 rounded-full border border-[#C6FA32]/25 bg-[#C6FA32]/[0.08] px-2 py-0.5 font-tech text-[9.5px] uppercase text-[#C6FA32]">
+                          <div className="text-[12.5px] font-medium text-[#F5F7F2]">{doc.title}</div>
+                          <span className="shrink-0 rounded-full border border-[#B4EE2B]/25 bg-[#B4EE2B]/[0.08] px-2 py-0.5 font-tech text-[9.5px] uppercase text-[#B4EE2B]">
                             {orgBadge}
                           </span>
                         </div>
-                        <div className="mt-0.5 text-[11.5px] text-[#9CA590]">{doc.topic}</div>
-                        <div className="mt-1 truncate font-tech text-[10px] text-[#848D78]" title={doc.filename}>
+                        <div className="mt-0.5 text-[11.5px] text-[#A2AD9B]">{doc.topic}</div>
+                        <div className="mt-1 truncate font-tech text-[10px] text-[#858F7D]" title={doc.filename}>
                           {doc.filename}
                         </div>
                       </div>
@@ -107,8 +110,8 @@ export function ChatPage() {
           </SurfaceCard>
 
           <SurfaceCard variant="primary" className="p-5">
-            <div className="flex items-center gap-2 font-tech text-[11px] uppercase tracking-[0.12em] text-[#9CA590]">
-              <BookOpen className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
+            <div className="flex items-center gap-2 font-tech text-[11px] uppercase tracking-[0.12em] text-[#A2AD9B]">
+              <BookOpen className="h-3.5 w-3.5 text-[#B4EE2B]" aria-hidden="true" />
               <span>Quick Questions</span>
             </div>
             <div className="mt-3 space-y-2">
@@ -118,7 +121,7 @@ export function ChatPage() {
                   type="button"
                   disabled={chatLoading}
                   onClick={() => sendChatMessage(q)}
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#090D06]/45 px-3 py-2 text-left text-[12px] leading-snug text-[#D7DDD0] transition hover:border-[#C6FA32]/40 hover:bg-[#141A0E] hover:text-[#C6FA32] disabled:opacity-50"
+                  className="w-full rounded-xl border border-white/[0.08] bg-[#0A0D08]/45 px-3 py-2 text-left text-[12px] leading-snug text-[#D5DCCF] transition hover:border-[#B4EE2B]/40 hover:bg-[#151B10] hover:text-[#B4EE2B] disabled:opacity-50"
                 >
                   {q}
                 </button>

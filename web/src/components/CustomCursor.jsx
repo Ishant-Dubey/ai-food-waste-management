@@ -83,18 +83,18 @@ export function CustomCursor() {
           if (mode === 'text') {
             ringVisualRef.current.style.transform = `scale(${isPressed ? 0.68 : 0.78}) rotate(0deg)`;
             ringVisualRef.current.style.opacity = '0.45';
-            ringVisualRef.current.style.borderColor = 'rgba(198, 250, 50, 0.4)';
+            ringVisualRef.current.style.borderColor = 'rgba(180, 238, 43, 0.4)';
             ringVisualRef.current.style.backgroundColor = 'transparent';
           } else if (mode === 'interactive') {
             ringVisualRef.current.style.transform = `scale(${isPressed ? 0.92 : 1.38}) rotate(45deg)`;
             ringVisualRef.current.style.opacity = '1';
-            ringVisualRef.current.style.borderColor = 'rgba(198, 250, 50, 0.85)';
-            ringVisualRef.current.style.backgroundColor = 'rgba(198, 250, 50, 0.08)';
+            ringVisualRef.current.style.borderColor = 'rgba(180, 238, 43, 0.85)';
+            ringVisualRef.current.style.backgroundColor = 'rgba(180, 238, 43, 0.08)';
           } else {
             ringVisualRef.current.style.transform = `scale(${isPressed ? 0.82 : 1}) rotate(0deg)`;
             ringVisualRef.current.style.opacity = '0.9';
-            ringVisualRef.current.style.borderColor = 'rgba(198, 250, 50, 0.45)';
-            ringVisualRef.current.style.backgroundColor = 'rgba(198, 250, 50, 0.02)';
+            ringVisualRef.current.style.borderColor = 'rgba(180, 238, 43, 0.45)';
+            ringVisualRef.current.style.backgroundColor = 'rgba(180, 238, 43, 0.02)';
           }
         }
 
@@ -106,7 +106,7 @@ export function CustomCursor() {
             core.style.marginLeft = '-1.25px';
             core.style.marginTop = '-9px';
             core.style.borderRadius = '9999px';
-            core.style.backgroundColor = '#C6FA32';
+            core.style.backgroundColor = '#B4EE2B';
             core.style.transform = `scale(${isPressed ? 0.88 : 1})`;
           } else if (mode === 'interactive') {
             core.style.width = '7px';
@@ -114,7 +114,7 @@ export function CustomCursor() {
             core.style.marginLeft = '-3.5px';
             core.style.marginTop = '-3.5px';
             core.style.borderRadius = '9999px';
-            core.style.backgroundColor = '#C6FA32';
+            core.style.backgroundColor = '#B4EE2B';
             core.style.transform = `scale(${isPressed ? 0.72 : 1.05})`;
           } else {
             core.style.width = '6px';
@@ -122,7 +122,7 @@ export function CustomCursor() {
             core.style.marginLeft = '-3px';
             core.style.marginTop = '-3px';
             core.style.borderRadius = '9999px';
-            core.style.backgroundColor = '#F4F6EF';
+            core.style.backgroundColor = '#F5F7F2';
             core.style.transform = `scale(${isPressed ? 0.75 : 1})`;
           }
         }
@@ -256,7 +256,7 @@ export function CustomCursor() {
         <div
           ref={pulseVisualRef}
           style={{ opacity: 0 }}
-          className="h-10 w-10 rounded-full border border-[#C6FA32]/75"
+          className="h-10 w-10 rounded-full border border-[#B4EE2B]/75"
         />
       </div>
 
@@ -270,15 +270,15 @@ export function CustomCursor() {
         <div
           ref={ringVisualRef}
           style={{
-            boxShadow: '0 0 18px rgba(198, 250, 50, 0.14), inset 0 0 0 1px rgba(8, 10, 7, 0.35)',
+            boxShadow: '0 0 18px rgba(180, 238, 43, 0.14), inset 0 0 0 1px rgba(7, 9, 7, 0.35)',
           }}
-          className="relative flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[#C6FA32]/45 bg-[#C6FA32]/[0.02] transition-[transform,border-color,background-color,opacity] duration-200 ease-out"
+          className="relative flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[#B4EE2B]/45 bg-[#B4EE2B]/[0.02] transition-[transform,border-color,background-color,opacity] duration-200 ease-out"
         >
           {/* Subtle 4-axis botanical reticle ticks */}
-          <span className="absolute -top-[2px] h-[4px] w-[1.5px] rounded-full bg-[#C6FA32]/85" />
-          <span className="absolute -bottom-[2px] h-[4px] w-[1.5px] rounded-full bg-[#C6FA32]/85" />
-          <span className="absolute -left-[2px] h-[1.5px] w-[4px] rounded-full bg-[#C6FA32]/85" />
-          <span className="absolute -right-[2px] h-[1.5px] w-[4px] rounded-full bg-[#C6FA32]/85" />
+          <span className="absolute -top-[2px] h-[4px] w-[1.5px] rounded-full bg-[#B4EE2B]/85" />
+          <span className="absolute -bottom-[2px] h-[4px] w-[1.5px] rounded-full bg-[#B4EE2B]/85" />
+          <span className="absolute -left-[2px] h-[1.5px] w-[4px] rounded-full bg-[#B4EE2B]/85" />
+          <span className="absolute -right-[2px] h-[1.5px] w-[4px] rounded-full bg-[#B4EE2B]/85" />
         </div>
       </div>
 
@@ -297,8 +297,8 @@ export function CustomCursor() {
             marginLeft: '-3px',
             marginTop: '-3px',
             borderRadius: '9999px',
-            backgroundColor: '#F4F6EF',
-            boxShadow: '0 0 0 1.5px rgba(8, 10, 7, 0.92), 0 0 10px rgba(198, 250, 50, 0.35)',
+            backgroundColor: '#F5F7F2',
+            boxShadow: '0 0 0 1.5px rgba(7, 9, 7, 0.92), 0 0 10px rgba(180, 238, 43, 0.35)',
           }}
           className="transition-[width,height,margin,background-color,transform] duration-150 ease-out"
         />

@@ -51,7 +51,7 @@ function renderInlineFormatting(text) {
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={idx} className="font-semibold text-[#F5F7F1]">
+        <strong key={idx} className="font-semibold text-[#F6F8F3]">
           {part.slice(2, -2)}
         </strong>
       );
@@ -60,7 +60,7 @@ function renderInlineFormatting(text) {
       return (
         <code
           key={idx}
-          className="rounded border border-white/10 bg-white/[0.06] px-1.5 py-0.5 font-tech text-[12px] text-[#C6FA32]"
+          className="rounded border border-white/10 bg-white/[0.06] px-1.5 py-0.5 font-tech text-[12px] text-[#B4EE2B]"
         >
           {part.slice(1, -1)}
         </code>
@@ -76,13 +76,13 @@ function FormattedAnswer({ content }) {
     .split(/\n{2,}/);
 
   return (
-    <div className="space-y-2.5 text-[13.5px] leading-relaxed text-[#E4E9DC]">
+    <div className="space-y-2.5 text-[13.5px] leading-relaxed text-[#E4E9DF]">
       {blocks.map((block, bIdx) => {
         const lines = block.split('\n').filter((l) => l.trim().length > 0);
         const headingMatch = lines.length === 1 && lines[0].match(/^#{1,4}\s+(.+)$/);
         if (headingMatch) {
           return (
-            <h4 key={bIdx} className="pt-1 font-tech text-xs font-semibold uppercase tracking-wider text-[#C6FA32]">
+            <h4 key={bIdx} className="pt-1 font-tech text-xs font-semibold uppercase tracking-wider text-[#B4EE2B]">
               {renderInlineFormatting(headingMatch[1])}
             </h4>
           );
@@ -93,7 +93,7 @@ function FormattedAnswer({ content }) {
 
         if (isOrderedList) {
           return (
-            <ol key={bIdx} className="list-decimal space-y-1.5 pl-5 text-[#E4E9DC]">
+            <ol key={bIdx} className="list-decimal space-y-1.5 pl-5 text-[#E4E9DF]">
               {lines.map((line, lIdx) => (
                 <li key={lIdx}>{renderInlineFormatting(line.replace(/^\s*\d+\.\s+/, ''))}</li>
               ))}
@@ -103,7 +103,7 @@ function FormattedAnswer({ content }) {
 
         if (isBulletList) {
           return (
-            <ul key={bIdx} className="list-disc space-y-1.5 pl-5 text-[#E4E9DC]">
+            <ul key={bIdx} className="list-disc space-y-1.5 pl-5 text-[#E4E9DF]">
               {lines.map((line, lIdx) => (
                 <li key={lIdx}>{renderInlineFormatting(line.replace(/^\s*[-*•]\s+/, ''))}</li>
               ))}
@@ -131,9 +131,9 @@ function SourceCitations({ sources }) {
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
-        className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.03] px-2.5 py-1 font-tech text-[11px] text-[#B4BCA9] transition hover:border-[#C6FA32]/40 hover:text-[#C6FA32]"
+        className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.03] px-2.5 py-1 font-tech text-[11px] text-[#B2BCAA] transition hover:border-[#B4EE2B]/40 hover:text-[#B4EE2B]"
       >
-        <BookOpen className="h-3 w-3 text-[#C6FA32]" aria-hidden="true" />
+        <BookOpen className="h-3 w-3 text-[#B4EE2B]" aria-hidden="true" />
         <span>
           {sources.length} retrieved {sources.length === 1 ? 'source' : 'sources'}
         </span>
@@ -149,19 +149,19 @@ function SourceCitations({ sources }) {
           {sources.map((src, idx) => (
             <div
               key={src.id || idx}
-              className="rounded-lg border border-white/[0.08] bg-[#090D06]/45 p-2.5 text-[12px]"
+              className="rounded-lg border border-white/[0.08] bg-[#0A0D08]/45 p-2.5 text-[12px]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex min-w-0 items-center gap-1.5 font-tech text-[11px] text-[#C6FA32]">
+                <span className="inline-flex min-w-0 items-center gap-1.5 font-tech text-[11px] text-[#B4EE2B]">
                   <FileText className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span className="truncate">{src.filename}</span>
                 </span>
-                <span className="font-tech text-[10.5px] tabular-nums text-[#8C9580]">
+                <span className="font-tech text-[10.5px] tabular-nums text-[#8E9886]">
                   {src.page ? `p. ${src.page}${src.total_pages ? `/${src.total_pages}` : ''}` : 'Chunk'} · dist{' '}
                   {typeof src.distance === 'number' ? src.distance.toFixed(3) : '--'}
                 </span>
               </div>
-              {src.excerpt && <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#9CA590]">{src.excerpt}</p>}
+              {src.excerpt && <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#A2AD9B]">{src.excerpt}</p>}
             </div>
           ))}
         </div>
@@ -255,19 +255,19 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
         {chatMessages.length === 0 ? (
           <div className={`flex flex-1 flex-col justify-between ${isDrawer ? 'gap-3' : 'min-h-[260px] gap-5'}`}>
             <div className={`verdant-sub-surface ${isDrawer ? 'p-3.5' : 'p-4 sm:p-5'}`}>
-              <div className="flex items-center gap-2 font-tech text-[11px] uppercase tracking-[0.12em] text-[#C6FA32]">
+              <div className="flex items-center gap-2 font-tech text-[11px] uppercase tracking-[0.12em] text-[#B4EE2B]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Knowledge Assistant Ready</span>
               </div>
               <p
-                className={`font-editorial text-[#F5F7F1] ${
+                className={`font-editorial text-[#F6F8F3] ${
                   isDrawer ? 'mt-1.5 text-[19px] leading-snug' : 'mt-2 text-xl sm:text-2xl'
                 }`}
               >
-                Ask about food safety, <em className="italic text-[#C6FA32]">cold-chain handling,</em> or waste reduction.
+                Ask about food safety, <em className="italic text-[#B4EE2B]">cold-chain handling,</em> or waste reduction.
               </p>
               <p
-                className={`text-[#9CA590] ${
+                className={`text-[#A2AD9B] ${
                   isDrawer ? 'mt-1.5 text-[12px] leading-snug' : 'mt-2 text-[13px] leading-relaxed'
                 }`}
               >
@@ -276,7 +276,7 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
 
               {apiStatus === 'offline' && (
                 <div
-                  className={`flex items-start gap-2 rounded-lg border border-[#E8B931]/35 bg-[#E8B931]/[0.08] text-[#F2CB57] ${
+                  className={`flex items-start gap-2 rounded-lg border border-[#EAB308]/35 bg-[#EAB308]/[0.08] text-[#F5C842] ${
                     isDrawer ? 'mt-2.5 px-2.5 py-1.5 text-[11.5px]' : 'mt-3 px-3 py-2 text-[12px]'
                   }`}
                 >
@@ -289,7 +289,7 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
             </div>
 
             <div>
-              <div className={`font-tech text-[11px] uppercase tracking-[0.12em] text-[#8C9580] ${isDrawer ? 'mb-1.5' : 'mb-2.5'}`}>
+              <div className={`font-tech text-[11px] uppercase tracking-[0.12em] text-[#8E9886] ${isDrawer ? 'mb-1.5' : 'mb-2.5'}`}>
                 Suggested Prompts
               </div>
               <div className={isDrawer ? 'flex flex-col gap-1.5' : 'grid grid-cols-1 gap-2.5 sm:grid-cols-2'}>
@@ -299,7 +299,7 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
                     type="button"
                     disabled={chatLoading}
                     onClick={() => handleStarterClick(q)}
-                    className={`group rounded-xl border border-white/[0.09] bg-[#090D06]/45 text-left leading-snug text-[#D7DDD0] transition hover:border-[#C6FA32]/45 hover:bg-[#161C0F] hover:text-[#F5F7F1] disabled:opacity-50 ${
+                    className={`group rounded-xl border border-white/[0.09] bg-[#0A0D08]/45 text-left leading-snug text-[#D5DCCF] transition hover:border-[#B4EE2B]/45 hover:bg-[#191F15] hover:text-[#F6F8F3] disabled:opacity-50 ${
                       isDrawer ? 'px-3 py-2 text-[12px]' : 'px-3.5 py-2.5 text-[12.5px]'
                     }`}
                   >
@@ -324,16 +324,16 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
                   <div
                     className={`max-w-[90%] rounded-2xl px-4 py-3 sm:max-w-[84%] ${
                       isUser
-                        ? 'border border-[#C6FA32]/35 bg-[#C6FA32]/[0.12] text-[#F5F7F1]'
+                        ? 'border border-[#B4EE2B]/35 bg-[#B4EE2B]/[0.12] text-[#F6F8F3]'
                         : msg.isError
-                          ? 'border border-[#E86A50]/40 bg-[#E86A50]/[0.09] text-[#F4D0C8]'
-                          : 'border border-white/[0.09] bg-[#090D06]/48 text-[#E4E9DC]'
+                          ? 'border border-[#E86F51]/40 bg-[#E86F51]/[0.09] text-[#F8D8CF]'
+                          : 'border border-white/[0.09] bg-[#0A0D08]/48 text-[#E4E9DF]'
                     }`}
                   >
                     <div className="mb-1.5 flex items-center justify-between gap-3">
                       <span
                         className={`font-tech text-[10.5px] uppercase tracking-[0.1em] ${
-                          isUser ? 'text-[#C6FA32]' : msg.isError ? 'text-[#F08A75]' : 'text-[#9CA590]'
+                          isUser ? 'text-[#B4EE2B]' : msg.isError ? 'text-[#E86F51]' : 'text-[#A2AD9B]'
                         }`}
                       >
                         {isUser ? 'You' : msg.isError ? 'Assistant Error' : 'Verdant Assistant'}
@@ -341,16 +341,16 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
                     </div>
 
                     {isUser ? (
-                      <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-[#F5F7F1]">{msg.content}</p>
+                      <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-[#F6F8F3]">{msg.content}</p>
                     ) : msg.isError ? (
                       <div className="space-y-2.5">
-                        <p className="text-[13px] leading-relaxed text-[#F4D0C8]">{msg.content}</p>
+                        <p className="text-[13px] leading-relaxed text-[#F8D8CF]">{msg.content}</p>
                         {msg.retryQuery && (
                           <button
                             type="button"
                             disabled={chatLoading}
                             onClick={() => sendChatMessage(msg.retryQuery)}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 font-tech text-[11px] text-[#F4F6EF] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32]"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 font-tech text-[11px] text-[#F5F7F2] transition hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B]"
                           >
                             <RefreshCw className="h-3 w-3" aria-hidden="true" />
                             <span>Retry</span>
@@ -370,19 +370,19 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
 
             {chatLoading && (
               <div className="flex justify-start">
-                <div className="inline-flex items-center gap-3 rounded-2xl border border-[#C6FA32]/25 bg-[#090D06]/48 px-4 py-3">
+                <div className="inline-flex items-center gap-3 rounded-2xl border border-[#B4EE2B]/25 bg-[#0A0D08]/48 px-4 py-3">
                   <span className="inline-flex items-center gap-1" aria-hidden="true">
-                    <span className="verdant-typing-dot h-1.5 w-1.5 rounded-full bg-[#C6FA32]" />
+                    <span className="verdant-typing-dot h-1.5 w-1.5 rounded-full bg-[#B4EE2B]" />
                     <span
-                      className="verdant-typing-dot h-1.5 w-1.5 rounded-full bg-[#C6FA32]"
+                      className="verdant-typing-dot h-1.5 w-1.5 rounded-full bg-[#B4EE2B]"
                       style={{ animationDelay: '0.18s' }}
                     />
                     <span
-                      className="verdant-typing-dot h-1.5 w-1.5 rounded-full bg-[#C6FA32]"
+                      className="verdant-typing-dot h-1.5 w-1.5 rounded-full bg-[#B4EE2B]"
                       style={{ animationDelay: '0.36s' }}
                     />
                   </span>
-                  <span className="font-tech text-xs text-[#C8D0BE]">
+                  <span className="font-tech text-xs text-[#C7D0C0]">
                     Searching food safety guides &amp; preparing answer...
                   </span>
                 </div>
@@ -396,7 +396,7 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
       {/* Composer */}
       <form
         onSubmit={handleSubmit}
-        className={`shrink-0 border-t border-white/[0.08] bg-[#12170D]/95 ${
+        className={`shrink-0 border-t border-white/[0.08] bg-[#141A10]/95 ${
           isDrawer
             ? 'p-3'
             : 'sticky bottom-0 z-10 rounded-b-2xl p-4 backdrop-blur-sm sm:px-6'
@@ -420,7 +420,7 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
                   : 'Ask about food waste, FSSAI, or safe handling...'
               }
               disabled={chatLoading}
-              className="block max-h-[132px] min-h-[44px] w-full flex-1 resize-none overflow-y-auto rounded-xl border border-white/[0.12] bg-[#11150C] px-3.5 py-[11px] text-[13.5px] leading-5 text-[#F4F6EF] placeholder:text-[#848D78] focus:border-[#C6FA32]/60 focus:outline-none disabled:opacity-60"
+              className="block max-h-[132px] min-h-[44px] w-full flex-1 resize-none overflow-y-auto rounded-xl border border-white/[0.12] bg-[#12160f] px-3.5 py-[11px] text-[13.5px] leading-5 text-[#F5F7F2] placeholder:text-[#858F7D] focus:border-[#B4EE2B]/60 focus:outline-none disabled:opacity-60"
             />
           </div>
 
@@ -432,7 +432,7 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
                 disabled={chatLoading}
                 aria-label="Clear chat history"
                 title="Clear conversation"
-                className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.03] px-3 font-tech text-[11px] text-[#9CA590] transition hover:border-white/25 hover:text-[#F4F6EF] disabled:opacity-40"
+                className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.03] px-3 font-tech text-[11px] text-[#A2AD9B] transition hover:border-white/25 hover:text-[#F5F7F2] disabled:opacity-40"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Clear</span>
@@ -443,7 +443,7 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
               type="submit"
               disabled={!input.trim() || chatLoading}
               aria-label="Send question"
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#C6FA32] px-4 text-xs font-semibold text-[#080A07] transition hover:bg-[#D4FC65] disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#B4EE2B] px-4 text-xs font-semibold text-[#070907] transition hover:bg-[#C8F75E] disabled:cursor-not-allowed disabled:opacity-40 ${
                 isDrawer ? '' : 'sm:min-w-[82px]'
               }`}
             >
@@ -458,7 +458,7 @@ export function ChatInterface({ variant = 'page', onFirstMessageSent }) {
             </button>
           </div>
         </div>
-        <div className="mt-1.5 flex items-center justify-between px-0.5 font-tech text-[10.5px] text-[#848D78]">
+        <div className="mt-1.5 flex items-center justify-between px-0.5 font-tech text-[10.5px] text-[#858F7D]">
           <span>Enter to send · Shift+Enter for new line</span>
           <span>Source-cited answers</span>
         </div>

@@ -27,7 +27,7 @@ export function KpiCard({
         <div className="flex min-h-[2.25rem] items-start justify-between gap-2">
           <span
             className={`font-tech text-[11px] uppercase tracking-[0.08em] ${
-              accent ? 'text-[#C6FA32]' : 'text-[#9CA590]'
+              accent ? 'text-[#B4EE2B]' : 'text-[#A2AD9B]'
             }`}
           >
             {label}
@@ -36,8 +36,8 @@ export function KpiCard({
             <span
               className={`shrink-0 rounded-full border px-2.5 py-0.5 font-tech text-[11px] tabular-nums ${
                 accent
-                  ? 'border-[#C6FA32]/35 bg-[#C6FA32]/12 text-[#C6FA32]'
-                  : 'border-white/12 bg-white/[0.04] text-[#D7DDD0]'
+                  ? 'border-[#B4EE2B]/35 bg-[#B4EE2B]/12 text-[#B4EE2B]'
+                  : 'border-white/12 bg-white/[0.04] text-[#D5DCCF]'
               }`}
             >
               {badge}
@@ -48,23 +48,23 @@ export function KpiCard({
         <div className="mt-3 flex items-baseline gap-1.5">
           <span
             className={`font-sans text-[30px] leading-tight font-semibold tracking-tight tabular-nums sm:text-[32px] ${
-              accent ? 'text-[#C6FA32]' : 'text-[#F4F6EF]'
+              accent ? 'text-[#B4EE2B]' : 'text-[#F5F7F2]'
             }`}
           >
             {value}
           </span>
           {unit && (
-            <span className={`font-tech text-xs ${accent ? 'text-[#D4FC65]' : 'text-[#9CA590]'}`}>
+            <span className={`font-tech text-xs ${accent ? 'text-[#C8F75E]' : 'text-[#A2AD9B]'}`}>
               {unit}
             </span>
           )}
         </div>
 
         {scope && (
-          <div className="mt-1.5 font-tech text-[12px] leading-snug text-[#9CA590]">{scope}</div>
+          <div className="mt-1.5 font-tech text-[12px] leading-snug text-[#A2AD9B]">{scope}</div>
         )}
         {detail && (
-          <div className="mt-1 text-[13px] leading-snug text-[#B4BCA9]">{detail}</div>
+          <div className="mt-1 text-[13px] leading-snug text-[#B2BCAA]">{detail}</div>
         )}
       </div>
 

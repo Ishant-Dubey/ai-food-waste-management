@@ -10,10 +10,10 @@ export function Layout({ children }) {
   const isAuthRoute = pathname === '/login' || pathname === '/signup';
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col overflow-x-clip bg-[#080A07] text-[#F4F6EF]">
+    <div className="relative flex min-h-screen w-full flex-col overflow-x-clip bg-[#070907] text-[#F5F7F2]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-[#C6FA32] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-[#080A07] focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-[#B4EE2B] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-[#070907] focus:shadow-lg"
       >
         Skip to main content
       </a>
@@ -24,10 +24,10 @@ export function Layout({ children }) {
           aria-hidden="true"
         >
           <div
-            className="verdant-aura-breathe absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_55%_60%_at_50%_0%,rgba(198,250,50,0.05),transparent_72%)]"
+            className="verdant-aura-breathe absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_55%_60%_at_50%_0%,rgba(180,238,43,0.05),transparent_72%)]"
           />
           <div
-            className="verdant-aura-breathe absolute right-0 bottom-0 h-80 w-96 bg-[radial-gradient(ellipse_65%_65%_at_80%_90%,rgba(110,148,28,0.045),transparent_74%)]"
+            className="verdant-aura-breathe absolute right-0 bottom-0 h-80 w-96 bg-[radial-gradient(ellipse_65%_65%_at_80%_90%,rgba(95,135,22,0.045),transparent_74%)]"
             style={{ animationDelay: '-3.2s' }}
           />
           <AmbientCanopyField density={34} interactive className="opacity-50" />

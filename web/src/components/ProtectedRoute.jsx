@@ -17,18 +17,18 @@ export function ProtectedRoute({ children }) {
         className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 py-16 text-center"
       >
         <div className="relative flex h-12 w-12 items-center justify-center" aria-hidden="true">
-          <span className="absolute inset-0 rounded-full border border-[#C6FA32]/20" />
-          <span className="h-12 w-12 animate-spin rounded-full border-2 border-transparent border-t-[#C6FA32] motion-reduce:animate-none" />
-          <span className="absolute h-2 w-2 rounded-full bg-[#C6FA32]" />
+          <span className="absolute inset-0 rounded-full border border-[#B4EE2B]/20" />
+          <span className="h-12 w-12 animate-spin rounded-full border-2 border-transparent border-t-[#B4EE2B] motion-reduce:animate-none" />
+          <span className="absolute h-2 w-2 rounded-full bg-[#B4EE2B]" />
         </div>
 
-        <p className="mt-5 font-editorial text-2xl font-normal text-[#F5F7F1]">
-          Restoring your <em className="italic text-[#C6FA32]">workspace...</em>
+        <p className="mt-5 font-editorial text-2xl font-normal text-[#F6F8F3]">
+          Restoring your <em className="italic text-[#B4EE2B]">workspace...</em>
         </p>
-        <p className="mt-1.5 text-[13px] text-[#9CA590]">Checking your active business session.</p>
+        <p className="mt-1.5 text-[13px] text-[#A2AD9B]">Checking your active business session.</p>
 
-        <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#11150C] px-3 py-1 font-tech text-[10.5px] uppercase tracking-[0.12em] text-[#8C9580]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#C6FA32]" aria-hidden="true" />
+        <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#12160f] px-3 py-1 font-tech text-[10.5px] uppercase tracking-[0.12em] text-[#8E9886]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#B4EE2B]" aria-hidden="true" />
           <span>Verifying Session</span>
         </div>
       </div>

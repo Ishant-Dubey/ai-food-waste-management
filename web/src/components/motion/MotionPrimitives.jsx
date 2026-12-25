@@ -264,7 +264,7 @@ export function CountUpMetric({
 export function AnimatedProgressBar({
   percentage,
   delay = 0,
-  className = 'bg-[#C6FA32]',
+  className = 'bg-[#B4EE2B]',
   trackClassName = 'bg-white/[0.08]',
 }) {
   const prefersReduced = useReducedMotion();

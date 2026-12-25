@@ -131,19 +131,19 @@ export function AboutPage() {
       {/* SDG 12.3 Alignment */}
       <SurfaceCard variant="accent" className="mb-8 p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
+          <span className="font-tech text-xs uppercase tracking-wider text-[#B4EE2B]">
             Sustainability Alignment
           </span>
           <StatusPill status="limeOutline">UN SDG 12 · Target 12.3</StatusPill>
         </div>
-        <h2 className="mt-2 font-editorial text-3xl text-[#F4F6EF]">
+        <h2 className="mt-2 font-editorial text-3xl text-[#F5F7F2]">
           Responsible Consumption &amp; Production
         </h2>
-        <p className="mt-2.5 text-[14px] leading-relaxed text-[#D7DDD0]">
+        <p className="mt-2.5 text-[14px] leading-relaxed text-[#D5DCCF]">
           United Nations Sustainable Development Goal 12.3 targets halving per-capita global food waste at retail and
           consumer levels and reducing food losses along supply chains by 2030. In the 8,000-record dataset,{' '}
-          <strong className="font-semibold text-[#F4F6EF]">overproduction accounts for 65.4%</strong> of wasted kg
-          (30,224 kg) and <strong className="font-semibold text-[#F4F6EF]">expired stock accounts for 20.9%</strong>{' '}
+          <strong className="font-semibold text-[#F5F7F2]">overproduction accounts for 65.4%</strong> of wasted kg
+          (30,224 kg) and <strong className="font-semibold text-[#F5F7F2]">expired stock accounts for 20.9%</strong>{' '}
           (9,630 kg).
         </p>
 
@@ -153,11 +153,11 @@ export function AboutPage() {
             return (
               <div key={pillar.num} className="verdant-sub-surface p-4">
                 <div className="flex items-center justify-between">
-                  <Icon className="h-4 w-4 text-[#C6FA32]" aria-hidden="true" />
-                  <span className="font-tech text-[11px] text-[#C6FA32]">{pillar.stat}</span>
+                  <Icon className="h-4 w-4 text-[#B4EE2B]" aria-hidden="true" />
+                  <span className="font-tech text-[11px] text-[#B4EE2B]">{pillar.stat}</span>
                 </div>
-                <div className="mt-2.5 font-tech text-xs font-semibold text-[#F4F6EF]">{pillar.num}</div>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-[#9CA590]">{pillar.detail}</p>
+                <div className="mt-2.5 font-tech text-xs font-semibold text-[#F5F7F2]">{pillar.num}</div>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-[#A2AD9B]">{pillar.detail}</p>
               </div>
             );
           })}
@@ -168,10 +168,10 @@ export function AboutPage() {
       <SurfaceCard className="mb-8 p-6">
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] pb-4">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-[#F4F6EF]">
+            <h2 className="text-lg font-semibold tracking-tight text-[#F5F7F2]">
               Dataset, Feature Engineering &amp; Model Specification
             </h2>
-            <p className="mt-1 text-[13px] text-[#9CA590]">
+            <p className="mt-1 text-[13px] text-[#A2AD9B]">
               Trained on 6,400 samples and evaluated on 1,600 held-out test records (80/20 split, 5-fold GridSearchCV)
             </p>
           </div>
@@ -183,35 +183,35 @@ export function AboutPage() {
 
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="verdant-sub-surface p-4">
-            <div className="font-tech text-[11px] uppercase text-[#9CA590]">Dataset Size &amp; Target</div>
-            <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#F4F6EF]">8,000 records</div>
-            <p className="mt-1 text-[12px] text-[#9CA590]">
-              Jan–Dec 2025 inventory logs. Target variable: <code className="text-[#E4E9DC]">Waste_Quantity</code> (kg).
+            <div className="font-tech text-[11px] uppercase text-[#A2AD9B]">Dataset Size &amp; Target</div>
+            <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#F5F7F2]">8,000 records</div>
+            <p className="mt-1 text-[12px] text-[#A2AD9B]">
+              Jan–Dec 2025 inventory logs. Target variable: <code className="text-[#E4E9DF]">Waste_Quantity</code> (kg).
             </p>
           </div>
 
           <div className="verdant-sub-surface p-4">
-            <div className="font-tech text-[11px] uppercase text-[#9CA590]">Train / Test / CV</div>
-            <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#F4F6EF]">
+            <div className="font-tech text-[11px] uppercase text-[#A2AD9B]">Train / Test / CV</div>
+            <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#F5F7F2]">
               {summary.training_samples?.toLocaleString('en-US') ?? '6,400'} /{' '}
               {summary.testing_samples?.toLocaleString('en-US') ?? '1,600'}
             </div>
-            <p className="mt-1 text-[12px] text-[#9CA590]">
+            <p className="mt-1 text-[12px] text-[#A2AD9B]">
               5-fold CV R² = {summary.cv_r2 ?? 0.9388} · Train R² = {summary.train_r2 ?? 0.9546} (MAE 1.50 kg).
             </p>
           </div>
 
           <div className="verdant-sub-surface p-4">
-            <div className="font-tech text-[11px] uppercase text-[#9CA590]">SVR Hyperparameters</div>
-            <div className="mt-1 font-tech text-sm font-semibold text-[#C6FA32]">kernel=&apos;rbf&apos;</div>
-            <p className="mt-1 font-tech text-[12px] text-[#D7DDD0]">C = 100 · γ = 0.01 · ε = 1.0</p>
-            <p className="mt-0.5 text-[12px] text-[#9CA590]">Selected via GridSearchCV.</p>
+            <div className="font-tech text-[11px] uppercase text-[#A2AD9B]">SVR Hyperparameters</div>
+            <div className="mt-1 font-tech text-sm font-semibold text-[#B4EE2B]">kernel=&apos;rbf&apos;</div>
+            <p className="mt-1 font-tech text-[12px] text-[#D5DCCF]">C = 100 · γ = 0.01 · ε = 1.0</p>
+            <p className="mt-0.5 text-[12px] text-[#A2AD9B]">Selected via GridSearchCV.</p>
           </div>
 
           <div className="verdant-sub-surface p-4">
-            <div className="font-tech text-[11px] uppercase text-[#9CA590]">Held-Out Evaluation</div>
-            <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#C6FA32]">R² = 0.9531</div>
-            <p className="mt-1 text-[12px] text-[#9CA590]">
+            <div className="font-tech text-[11px] uppercase text-[#A2AD9B]">Held-Out Evaluation</div>
+            <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#B4EE2B]">R² = 0.9531</div>
+            <p className="mt-1 text-[12px] text-[#A2AD9B]">
               Test MAE ≈ 1.61 kg · Test MSE = 14.32. R² denotes variance explained, not accuracy %.
             </p>
           </div>
@@ -219,7 +219,7 @@ export function AboutPage() {
 
         {/* Interactive 5-Stage Pipeline */}
         <div className="mb-6">
-          <h3 className="mb-3 font-tech text-xs uppercase tracking-wider text-[#E4E9DC]">
+          <h3 className="mb-3 font-tech text-xs uppercase tracking-wider text-[#E4E9DF]">
             5-Stage Inference &amp; Advisory Pipeline
           </h3>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
@@ -233,12 +233,12 @@ export function AboutPage() {
                   aria-pressed={isSelected}
                   className={`rounded-xl border p-3 text-left transition-colors ${
                     isSelected
-                      ? 'border-[#C6FA32] bg-[#C6FA32]/12'
-                      : 'border-white/10 bg-[#090D06]/45 hover:border-white/28 hover:bg-[#141A0E]'
+                      ? 'border-[#B4EE2B] bg-[#B4EE2B]/12'
+                      : 'border-white/10 bg-[#0A0D08]/45 hover:border-white/28 hover:bg-[#151B10]'
                   }`}
                 >
-                  <div className="font-tech text-[11px] text-[#C6FA32]">{stage.num}</div>
-                  <div className="mt-1 text-xs font-semibold text-[#F4F6EF]">{stage.title}</div>
+                  <div className="font-tech text-[11px] text-[#B4EE2B]">{stage.num}</div>
+                  <div className="mt-1 text-xs font-semibold text-[#F5F7F2]">{stage.title}</div>
                 </button>
               );
             })}
@@ -246,8 +246,8 @@ export function AboutPage() {
 
           <div className="verdant-sub-surface mt-3 overflow-hidden p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-2 font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
-                <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
+              <div className="inline-flex items-center gap-2 font-tech text-xs uppercase tracking-wider text-[#B4EE2B]">
+                <span className="verdant-live-dot h-1.5 w-1.5 bg-[#B4EE2B] text-[#B4EE2B]" aria-hidden="true" />
                 <span>Stage {activeStage.num} · {activeStage.title}</span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -255,7 +255,7 @@ export function AboutPage() {
                   type="button"
                   aria-label="Previous pipeline stage"
                   onClick={() => stepStage(-1)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/12 text-[#D7DDD0] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/12 text-[#D5DCCF] transition hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B]"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -263,7 +263,7 @@ export function AboutPage() {
                   type="button"
                   aria-label="Next pipeline stage"
                   onClick={() => stepStage(1)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/12 text-[#D7DDD0] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/12 text-[#D5DCCF] transition hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B]"
                 >
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -277,8 +277,8 @@ export function AboutPage() {
                 exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
                 transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
               >
-                <p className="mt-2 text-[13px] leading-relaxed text-[#D7DDD0]">{activeStage.summary}</p>
-                <div className="mt-2.5 inline-block max-w-full overflow-x-auto rounded-md border border-white/10 bg-[#090D06]/55 px-3 py-1.5 font-tech text-[11.5px] text-[#C6FA32]">
+                <p className="mt-2 text-[13px] leading-relaxed text-[#D5DCCF]">{activeStage.summary}</p>
+                <div className="mt-2.5 inline-block max-w-full overflow-x-auto rounded-md border border-white/10 bg-[#0A0D08]/55 px-3 py-1.5 font-tech text-[11.5px] text-[#B4EE2B]">
                   {activeStage.formula}
                 </div>
               </motion.div>
@@ -290,7 +290,7 @@ export function AboutPage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[540px] text-left text-xs">
             <thead>
-              <tr className="border-b border-white/[0.08] font-tech text-[11px] uppercase tracking-wider text-[#9CA590]">
+              <tr className="border-b border-white/[0.08] font-tech text-[11px] uppercase tracking-wider text-[#A2AD9B]">
                 <th className="py-2.5 pr-4 font-medium">Model</th>
                 <th className="py-2.5 pr-4 text-right font-medium">Test MAE (kg)</th>
                 <th className="py-2.5 pr-4 text-right font-medium">Test MSE</th>
@@ -299,22 +299,22 @@ export function AboutPage() {
             </thead>
             <tbody className="divide-y divide-white/[0.06]">
               {benchmarks.map((row) => (
-                <tr key={row.model} className={row.active ? 'bg-[#C6FA32]/[0.08]' : 'hover:bg-white/[0.025]'}>
-                  <td className="py-3 pr-4 font-medium text-[#F4F6EF]">
+                <tr key={row.model} className={row.active ? 'bg-[#B4EE2B]/[0.08]' : 'hover:bg-white/[0.025]'}>
+                  <td className="py-3 pr-4 font-medium text-[#F5F7F2]">
                     {row.model}
                     {row.active && (
-                      <span className="ml-2 rounded-full bg-[#C6FA32] px-2 py-0.5 font-tech text-[10.5px] font-semibold text-[#080A07]">
+                      <span className="ml-2 rounded-full bg-[#B4EE2B] px-2 py-0.5 font-tech text-[10.5px] font-semibold text-[#070907]">
                         Active
                       </span>
                     )}
                   </td>
-                  <td className="py-3 pr-4 text-right font-tech tabular-nums text-[#E4E9DC]">
+                  <td className="py-3 pr-4 text-right font-tech tabular-nums text-[#E4E9DF]">
                     {row.test_mae.toFixed(2)} kg
                   </td>
-                  <td className="py-3 pr-4 text-right font-tech tabular-nums text-[#9CA590]">
+                  <td className="py-3 pr-4 text-right font-tech tabular-nums text-[#A2AD9B]">
                     {row.test_mse.toFixed(2)}
                   </td>
-                  <td className="py-3 text-right font-tech font-semibold tabular-nums text-[#C6FA32]">
+                  <td className="py-3 text-right font-tech font-semibold tabular-nums text-[#B4EE2B]">
                     {row.test_r2.toFixed(4)}
                   </td>
                 </tr>
@@ -347,7 +347,7 @@ export function AboutPage() {
                 <XAxis
                   type="number"
                   domain={[0.75, 1.0]}
-                  tick={{ fill: '#9CA590', fontSize: 10.5, fontFamily: 'IBM Plex Mono' }}
+                  tick={{ fill: '#A2AD9B', fontSize: 10.5, fontFamily: 'IBM Plex Mono' }}
                   axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
                   tickLine={false}
                 />
@@ -355,7 +355,7 @@ export function AboutPage() {
                   type="category"
                   dataKey="model"
                   width={136}
-                  tick={{ fill: '#E4E9DC', fontSize: 10, fontFamily: 'IBM Plex Mono' }}
+                  tick={{ fill: '#E4E9DF', fontSize: 10, fontFamily: 'IBM Plex Mono' }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -370,7 +370,7 @@ export function AboutPage() {
                   animationEasing="ease-out"
                 >
                   {benchmarks.map((entry) => (
-                    <Cell key={entry.model} fill={entry.active ? '#C6FA32' : '#5E6B50'} />
+                    <Cell key={entry.model} fill={entry.active ? '#B4EE2B' : '#505E43'} />
                   ))}
                 </Bar>
               </BarChart>
@@ -392,7 +392,7 @@ export function AboutPage() {
             ]}
             tableRows={errorDist.buckets}
             footer={
-              <div className="flex flex-wrap gap-x-4 gap-y-1 font-tech text-[11.5px] text-[#D7DDD0]">
+              <div className="flex flex-wrap gap-x-4 gap-y-1 font-tech text-[11.5px] text-[#D5DCCF]">
                 <span>Median |error|: {errorDist.median_abs_error_kg} kg</span>
                 <span>Within ±2 kg: {errorDist.within_2kg_pct}%</span>
                 <span>95th pct |error|: {errorDist.p95_abs_error_kg} kg</span>
@@ -409,12 +409,12 @@ export function AboutPage() {
                     angle={-30}
                     textAnchor="end"
                     height={56}
-                    tick={{ fill: '#9CA590', fontSize: 10, fontFamily: 'IBM Plex Mono' }}
+                    tick={{ fill: '#A2AD9B', fontSize: 10, fontFamily: 'IBM Plex Mono' }}
                     axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: '#9CA590', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
+                    tick={{ fill: '#A2AD9B', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
                     axisLine={false}
                     tickLine={false}
                     width={36}
@@ -432,7 +432,7 @@ export function AboutPage() {
                     {errorDist.buckets.map((b) => (
                       <Cell
                         key={b.bucket}
-                        fill={b.bucket === '-1 to 0' || b.bucket === '0 to +1' ? '#C6FA32' : '#5E6B50'}
+                        fill={b.bucket === '-1 to 0' || b.bucket === '0 to +1' ? '#B4EE2B' : '#505E43'}
                       />
                     ))}
                   </Bar>
@@ -446,15 +446,15 @@ export function AboutPage() {
       {/* Model Limitations & Transparency */}
       <SurfaceCard className="verdant-deferred-section mb-8 p-6">
         <div className="mb-3 flex items-center gap-2">
-          <AlertCircle className="h-4 w-4 text-[#E8B931]" aria-hidden="true" />
-          <h2 className="text-base font-semibold tracking-tight text-[#F4F6EF]">
+          <AlertCircle className="h-4 w-4 text-[#EAB308]" aria-hidden="true" />
+          <h2 className="text-base font-semibold tracking-tight text-[#F5F7F2]">
             Model Scope &amp; Limitations
           </h2>
         </div>
-        <ul className="space-y-2.5 text-[13.5px] leading-relaxed text-[#B4BCA9]">
+        <ul className="space-y-2.5 text-[13.5px] leading-relaxed text-[#B2BCAA]">
           {MODEL_LIMITATIONS.map((lim, i) => (
             <li key={i} className="flex items-start gap-2.5">
-              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E8B931]" aria-hidden="true" />
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#EAB308]" aria-hidden="true" />
               <span>{lim}</span>
             </li>
           ))}
@@ -464,14 +464,14 @@ export function AboutPage() {
       {/* Bottom CTA */}
       <SurfaceCard variant="elevated" className="flex flex-wrap items-center justify-between gap-4 p-6">
         <div>
-          <h3 className="text-base font-semibold text-[#F4F6EF]">Test scenarios with the SVR model</h3>
-          <p className="mt-0.5 text-[13px] text-[#9CA590]">
+          <h3 className="text-base font-semibold text-[#F5F7F2]">Test scenarios with the SVR model</h3>
+          <p className="mt-0.5 text-[13px] text-[#A2AD9B]">
             Adjust facility, category, storage temperature, and demand inputs in the live Predictor workspace.
           </p>
         </div>
         <Link
           to="/predict"
-          className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#C6FA32] px-5 py-2 text-xs font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65]"
+          className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#B4EE2B] px-5 py-2 text-xs font-semibold text-[#070907] transition-colors hover:bg-[#C8F75E]"
         >
           <span>Open Waste Predictor</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -1,11 +1,11 @@
 export function StatusPill({ status, children, className = '' }) {
   const styles = {
-    lime: 'bg-[#C6FA32] text-[#080A07] border-transparent font-semibold',
-    limeOutline: 'bg-[#C6FA32]/10 text-[#C6FA32] border-[#C6FA32]/45',
-    amber: 'bg-[#E8B931]/16 text-[#F2CB57] border-[#E8B931]/40',
-    coral: 'bg-[#E86A50]/18 text-[#F49A87] border-[#E86A50]/45',
-    neutral: 'bg-white/[0.07] text-[#E4E9DC] border-white/15',
-    muted: 'bg-transparent text-[#9CA590] border-white/12',
+    lime: 'bg-[#B4EE2B] text-[#070907] border-transparent font-semibold',
+    limeOutline: 'bg-[#B4EE2B]/10 text-[#B4EE2B] border-[#B4EE2B]/45',
+    amber: 'bg-[#EAB308]/16 text-[#F5C842] border-[#EAB308]/40',
+    coral: 'bg-[#E86F51]/18 text-[#F39F8B] border-[#E86F51]/45',
+    neutral: 'bg-white/[0.07] text-[#E4E9DF] border-white/15',
+    muted: 'bg-transparent text-[#A2AD9B] border-white/12',
   };
 
   return (

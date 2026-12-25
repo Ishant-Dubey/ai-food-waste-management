@@ -42,7 +42,7 @@ export function PasswordField({
             disabled={disabled}
             aria-label={visible ? 'Hide password' : 'Show password'}
             aria-pressed={visible}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#8C9580] transition-colors hover:bg-white/[0.06] hover:text-[#F4F6EF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FA32]/50 disabled:pointer-events-none disabled:opacity-50"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#8E9886] transition-colors hover:bg-white/[0.06] hover:text-[#F5F7F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B4EE2B]/50 disabled:pointer-events-none disabled:opacity-50"
           >
             {visible ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
           </button>
@@ -54,7 +54,7 @@ export function PasswordField({
           <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
             <div
               className={`h-full rounded-full transition-all duration-200 ${
-                !withinMaxLength ? 'bg-[#E86A50]' : meetsMinLength ? 'bg-[#C6FA32]' : 'bg-[#E8B931]/80'
+                !withinMaxLength ? 'bg-[#E86F51]' : meetsMinLength ? 'bg-[#B4EE2B]' : 'bg-[#EAB308]/80'
               }`}
               style={{ width: `${progressPct}%` }}
             />
@@ -64,15 +64,15 @@ export function PasswordField({
             <span
               className={`inline-flex items-center gap-1.5 transition-colors ${
                 !withinMaxLength
-                  ? 'text-[#F4B4A6]'
+                  ? 'text-[#F6BEB0]'
                   : isValidLength
-                    ? 'text-[#C6FA32]'
-                    : 'text-[#8C9580]'
+                    ? 'text-[#B4EE2B]'
+                    : 'text-[#8E9886]'
               }`}
             >
               <span
                 className={`inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border ${
-                  isValidLength ? 'border-[#C6FA32] bg-[#C6FA32]/15 text-[#C6FA32]' : 'border-white/18 text-transparent'
+                  isValidLength ? 'border-[#B4EE2B] bg-[#B4EE2B]/15 text-[#B4EE2B]' : 'border-white/18 text-transparent'
                 }`}
                 aria-hidden="true"
               >
@@ -82,7 +82,7 @@ export function PasswordField({
                 {!withinMaxLength ? 'Maximum 128 characters' : 'At least 8 characters'}
               </span>
             </span>
-            <span className="tabular-nums text-[#848D78]">{length}/128</span>
+            <span className="tabular-nums text-[#858F7D]">{length}/128</span>
           </div>
         </div>
       )}

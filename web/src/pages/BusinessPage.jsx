@@ -214,7 +214,7 @@ export function BusinessPage() {
   };
 
   const inputClass =
-    'min-h-[40px] w-full rounded-lg border border-white/15 bg-[#0C0F08] px-3 py-2 text-xs text-[#F4F6EF] placeholder:text-[#848D78] transition-colors hover:border-white/28 focus:border-[#C6FA32] focus:outline-none focus:ring-2 focus:ring-[#C6FA32]/20';
+    'min-h-[40px] w-full rounded-lg border border-white/15 bg-[#0D100B] px-3 py-2 text-xs text-[#F5F7F2] placeholder:text-[#858F7D] transition-colors hover:border-white/28 focus:border-[#B4EE2B] focus:outline-none focus:ring-2 focus:ring-[#B4EE2B]/20';
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
@@ -226,7 +226,7 @@ export function BusinessPage() {
         rightSlot={
           <Link
             to="/dashboard"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 font-tech text-xs text-[#E4E9DC] hover:border-[#C6FA32]/50 hover:text-[#C6FA32]"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 font-tech text-xs text-[#E4E9DF] hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to Dashboard</span>
@@ -237,7 +237,7 @@ export function BusinessPage() {
       {feedback && (
         <div
           role="status"
-          className="mb-6 flex items-center gap-2 rounded-xl border border-[#C6FA32]/40 bg-[#C6FA32]/12 px-4 py-2.5 text-xs text-[#C6FA32]"
+          className="mb-6 flex items-center gap-2 rounded-xl border border-[#B4EE2B]/40 bg-[#B4EE2B]/12 px-4 py-2.5 text-xs text-[#B4EE2B]"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{feedback}</span>
@@ -246,9 +246,9 @@ export function BusinessPage() {
       {error && (
         <div
           role="alert"
-          className="mb-6 flex items-center gap-2 rounded-xl border border-[#E86A50]/45 bg-[#E86A50]/10 px-4 py-2.5 text-xs text-[#F4B4A6]"
+          className="mb-6 flex items-center gap-2 rounded-xl border border-[#E86F51]/45 bg-[#E86F51]/10 px-4 py-2.5 text-xs text-[#F6BEB0]"
         >
-          <AlertCircle className="h-4 w-4 shrink-0 text-[#E86A50]" aria-hidden="true" />
+          <AlertCircle className="h-4 w-4 shrink-0 text-[#E86F51]" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -259,8 +259,8 @@ export function BusinessPage() {
           <SurfaceCard className="p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Building2 className="h-4 w-4 text-[#C6FA32]" aria-hidden="true" />
-                <h2 className="text-base font-semibold text-[#F4F6EF]">Your Businesses ({businesses.length})</h2>
+                <Building2 className="h-4 w-4 text-[#B4EE2B]" aria-hidden="true" />
+                <h2 className="text-base font-semibold text-[#F5F7F2]">Your Businesses ({businesses.length})</h2>
               </div>
               <StatusPill status="limeOutline">Active</StatusPill>
             </div>
@@ -273,7 +273,7 @@ export function BusinessPage() {
                   <div
                     key={biz.business_id}
                     className={`rounded-xl border p-3.5 transition ${
-                      isSelected ? 'border-[#C6FA32]/50 bg-[#C6FA32]/[0.08]' : 'border-white/[0.08] bg-[#090D06]/45'
+                      isSelected ? 'border-[#B4EE2B]/50 bg-[#B4EE2B]/[0.08]' : 'border-white/[0.08] bg-[#0A0D08]/45'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -283,10 +283,10 @@ export function BusinessPage() {
                         className="min-w-0 flex-1 text-left"
                       >
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-sm font-semibold text-[#F4F6EF]">{biz.name}</span>
+                          <span className="text-sm font-semibold text-[#F5F7F2]">{biz.name}</span>
                           {isActive && <StatusPill status="lime">Active</StatusPill>}
                         </div>
-                        <div className="mt-0.5 font-tech text-[11px] text-[#9CA590]">
+                        <div className="mt-0.5 font-tech text-[11px] text-[#A2AD9B]">
                           {biz.business_id} · {biz.business_type}
                           {biz.location ? ` · ${biz.location}` : ''}
                         </div>
@@ -299,7 +299,7 @@ export function BusinessPage() {
                         <button
                           type="button"
                           onClick={() => switchBusiness(biz.business_id)}
-                          className="font-tech text-[11px] text-[#C6FA32] hover:underline"
+                          className="font-tech text-[11px] text-[#B4EE2B] hover:underline"
                         >
                           Switch active workspace →
                         </button>
@@ -312,7 +312,7 @@ export function BusinessPage() {
           </SurfaceCard>
 
           <SurfaceCard className="p-5">
-            <h3 className="flex items-center gap-2 font-tech text-xs uppercase tracking-wider text-[#C6FA32]">
+            <h3 className="flex items-center gap-2 font-tech text-xs uppercase tracking-wider text-[#B4EE2B]">
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Create New Business Profile</span>
             </h3>
@@ -354,7 +354,7 @@ export function BusinessPage() {
               <button
                 type="submit"
                 disabled={creatingBiz}
-                className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-full bg-[#C6FA32] px-4 py-1.5 text-xs font-semibold text-[#080A07] hover:bg-[#D4FC65] disabled:opacity-50"
+                className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-full bg-[#B4EE2B] px-4 py-1.5 text-xs font-semibold text-[#070907] hover:bg-[#C8F75E] disabled:opacity-50"
               >
                 {creatingBiz && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                 <span>Create Business</span>
@@ -363,8 +363,8 @@ export function BusinessPage() {
           </SurfaceCard>
 
           <SurfaceCard className="p-5">
-            <h3 className="flex items-center gap-2 font-tech text-xs uppercase tracking-wider text-[#E4E9DC]">
-              <KeyRound className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
+            <h3 className="flex items-center gap-2 font-tech text-xs uppercase tracking-wider text-[#E4E9DF]">
+              <KeyRound className="h-3.5 w-3.5 text-[#B4EE2B]" aria-hidden="true" />
               <span>Join Existing Business by Invite Code</span>
             </h3>
             <form onSubmit={handleJoinBusiness} className="mt-3 flex gap-2">
@@ -380,7 +380,7 @@ export function BusinessPage() {
               <button
                 type="submit"
                 disabled={joiningBiz}
-                className="shrink-0 rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/12 px-4 py-1.5 font-tech text-xs text-[#C6FA32] hover:bg-[#C6FA32]/22 disabled:opacity-50"
+                className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full border border-[#B4EE2B]/40 bg-[#B4EE2B]/12 px-4 py-1.5 font-tech text-xs whitespace-nowrap text-[#B4EE2B] hover:bg-[#B4EE2B]/22 disabled:opacity-50"
               >
                 {joiningBiz ? 'Joining...' : 'Join'}
               </button>
@@ -395,10 +395,10 @@ export function BusinessPage() {
               <SurfaceCard variant="elevated" className="p-6">
                 <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] pb-4">
                   <div>
-                    <div className="font-tech text-[11px] uppercase tracking-wider text-[#C6FA32]">
+                    <div className="font-tech text-[11px] uppercase tracking-wider text-[#B4EE2B]">
                       {selectedBiz.business_id} · Profile &amp; Invite Code
                     </div>
-                    <h2 className="mt-1 text-lg font-semibold text-[#F4F6EF]">{selectedBiz.name}</h2>
+                    <h2 className="mt-1 text-lg font-semibold text-[#F5F7F2]">{selectedBiz.name}</h2>
                   </div>
                   <StatusPill status={isAdmin ? 'limeOutline' : 'neutral'}>
                     <ShieldCheck className="h-3 w-3" aria-hidden="true" />
@@ -407,12 +407,12 @@ export function BusinessPage() {
                 </div>
 
                 {selectedBiz.invite_code && (
-                  <div className="verdant-sub-surface mb-5 flex flex-wrap items-center justify-between gap-3 border-[#C6FA32]/25 px-4 py-3">
+                  <div className="verdant-sub-surface mb-5 flex flex-wrap items-center justify-between gap-3 border-[#B4EE2B]/25 px-4 py-3">
                     <div>
-                      <div className="font-tech text-[10.5px] uppercase text-[#9CA590]">
+                      <div className="font-tech text-[10.5px] uppercase text-[#A2AD9B]">
                         Team Invite Code (share with teammates)
                       </div>
-                      <div className="mt-0.5 font-tech text-base font-semibold tracking-widest text-[#C6FA32]">
+                      <div className="mt-0.5 font-tech text-base font-semibold tracking-widest text-[#B4EE2B]">
                         {selectedBiz.invite_code}
                       </div>
                     </div>
@@ -420,16 +420,16 @@ export function BusinessPage() {
                       <button
                         type="button"
                         onClick={handleCopyInvite}
-                        className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 font-tech text-xs text-[#E4E9DC] hover:border-[#C6FA32]/45 hover:text-[#C6FA32]"
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 font-tech text-xs whitespace-nowrap text-[#E4E9DF] hover:border-[#B4EE2B]/45 hover:text-[#B4EE2B]"
                       >
-                        {copiedCode ? <Check className="h-3.5 w-3.5 text-[#C6FA32]" /> : <Copy className="h-3.5 w-3.5" />}
+                        {copiedCode ? <Check className="h-3.5 w-3.5 text-[#B4EE2B]" /> : <Copy className="h-3.5 w-3.5" />}
                         <span>{copiedCode ? 'Copied' : 'Copy'}</span>
                       </button>
                       <button
                         type="button"
                         disabled={savingBiz}
                         onClick={handleRotateInvite}
-                        className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 font-tech text-xs text-[#9CA590] hover:border-white/30 hover:text-[#F4F6EF]"
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 font-tech text-xs whitespace-nowrap text-[#A2AD9B] hover:border-white/30 hover:text-[#F5F7F2]"
                       >
                         <RefreshCw className="h-3 w-3" aria-hidden="true" />
                         <span>Rotate</span>
@@ -441,7 +441,7 @@ export function BusinessPage() {
                 <form onSubmit={handleSaveBusiness} className="space-y-3.5">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div>
-                      <label htmlFor="edit-biz-name" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+                      <label htmlFor="edit-biz-name" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                         Name
                       </label>
                       <input
@@ -454,7 +454,7 @@ export function BusinessPage() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="edit-biz-type" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+                      <label htmlFor="edit-biz-type" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                         Facility Type
                       </label>
                       <select
@@ -474,7 +474,7 @@ export function BusinessPage() {
                       </select>
                     </div>
                     <div>
-                      <label htmlFor="edit-biz-loc" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+                      <label htmlFor="edit-biz-loc" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                         Location
                       </label>
                       <input
@@ -493,7 +493,7 @@ export function BusinessPage() {
                       <button
                         type="submit"
                         disabled={savingBiz}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#C6FA32] px-5 py-1.5 text-xs font-semibold text-[#080A07] hover:bg-[#D4FC65] disabled:opacity-50"
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#B4EE2B] px-5 py-1.5 text-xs font-semibold text-[#070907] hover:bg-[#C8F75E] disabled:opacity-50"
                       >
                         {savingBiz && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                         <span>Save Profile Changes</span>
@@ -506,12 +506,12 @@ export function BusinessPage() {
               <SurfaceCard className="p-6">
                 <div className="mb-4 flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
                   <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-[#C6FA32]" aria-hidden="true" />
-                    <h3 className="text-base font-semibold text-[#F4F6EF]">
+                    <Users className="h-4 w-4 text-[#B4EE2B]" aria-hidden="true" />
+                    <h3 className="text-base font-semibold text-[#F5F7F2]">
                       Authorized Team Members ({members.length})
                     </h3>
                   </div>
-                  {loadingMembers && <Loader2 className="h-4 w-4 animate-spin text-[#C6FA32]" aria-hidden="true" />}
+                  {loadingMembers && <Loader2 className="h-4 w-4 animate-spin text-[#B4EE2B]" aria-hidden="true" />}
                 </div>
 
                 {isAdmin && (
@@ -529,7 +529,7 @@ export function BusinessPage() {
                       aria-label="Team member role"
                       value={memberRole}
                       onChange={(e) => setMemberRole(e.target.value)}
-                      className="verdant-select min-h-[40px] rounded-lg border border-white/15 bg-[#0C0F08] px-3 py-2 font-tech text-xs text-[#F4F6EF] transition-colors hover:border-white/28 focus:border-[#C6FA32] focus:outline-none focus:ring-2 focus:ring-[#C6FA32]/20"
+                      className="verdant-select min-h-[40px] rounded-lg border border-white/15 bg-[#0D100B] px-3 py-2 font-tech text-xs text-[#F5F7F2] transition-colors hover:border-white/28 focus:border-[#B4EE2B] focus:outline-none focus:ring-2 focus:ring-[#B4EE2B]/20"
                     >
                       <option value="member">Member</option>
                       <option value="manager">Manager</option>
@@ -538,7 +538,7 @@ export function BusinessPage() {
                     <button
                       type="submit"
                       disabled={addingMember}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#C6FA32] px-4 py-1.5 text-xs font-semibold text-[#080A07] hover:bg-[#D4FC65] disabled:opacity-50"
+                      className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full bg-[#B4EE2B] px-4 py-1.5 text-xs font-semibold whitespace-nowrap text-[#070907] hover:bg-[#C8F75E] disabled:opacity-50"
                     >
                       <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{addingMember ? 'Adding...' : 'Associate User'}</span>
@@ -553,11 +553,11 @@ export function BusinessPage() {
                       className="verdant-sub-surface flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
                     >
                       <div>
-                        <div className="flex items-center gap-2 font-medium text-[#F4F6EF]">
+                        <div className="flex items-center gap-2 font-medium text-[#F5F7F2]">
                           <span>{m.full_name}</span>
                           {m.user_id === user?.user_id && <StatusPill status="limeOutline">You</StatusPill>}
                         </div>
-                        <div className="font-tech text-[11px] text-[#9CA590]">
+                        <div className="font-tech text-[11px] text-[#A2AD9B]">
                           {m.email} · Joined {String(m.joined_at || '').slice(0, 10)}
                         </div>
                       </div>
@@ -570,7 +570,7 @@ export function BusinessPage() {
                             type="button"
                             onClick={() => handleRemoveMember(m.user_id)}
                             aria-label={`Remove ${m.full_name}`}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#8C9580] hover:bg-white/[0.06] hover:text-[#F49A87]"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#8E9886] hover:bg-white/[0.06] hover:text-[#F39F8B]"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>

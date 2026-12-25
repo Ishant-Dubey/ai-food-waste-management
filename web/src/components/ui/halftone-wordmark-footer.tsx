@@ -25,9 +25,9 @@ const GLOW_PALETTE_FLAT: string[] = new Array(TOTAL_BUCKETS);
 
 for (let ci = 0; ci <= COLOR_BUCKETS; ci++) {
   const glow = ci / COLOR_BUCKETS;
-  const r = Math.round(118 + (198 - 118) * glow);
-  const g = Math.round(132 + (250 - 132) * glow);
-  const b = Math.round(102 + (50 - 102) * glow);
+  const r = Math.round(114 + (180 - 114) * glow);
+  const g = Math.round(126 + (238 - 126) * glow);
+  const b = Math.round(98 + (43 - 98) * glow);
   for (let ai = 0; ai <= ALPHA_BUCKETS; ai++) {
     const a = (ai / ALPHA_BUCKETS) * 0.96;
     GLOW_PALETTE_FLAT[ci * ALPHA_STRIDE + ai] = `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
@@ -53,7 +53,7 @@ function distSqToSegment(px: number, py: number, ax: number, ay: number, bx: num
 
 /**
  * Renders an oversized halftone dot-matrix wordmark on HTML5 Canvas that subtly
- * illuminates in Verdant's #C6FA32 lime accent near the pointer, echoing the
+ * illuminates in Verdant's #B4EE2B lime accent near the pointer, echoing the
  * Hero section's 90,000-dot particle canopy.
  */
 export function HalftoneWordmarkFooter({

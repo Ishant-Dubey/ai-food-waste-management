@@ -23,7 +23,7 @@ export const AuthInput = forwardRef(function AuthInput(
       {label && (
         <label
           htmlFor={id}
-          className="mb-1.5 block font-tech text-[10.5px] uppercase tracking-[0.12em] text-[#9CA590]"
+          className="mb-1.5 block font-tech text-[10.5px] uppercase tracking-[0.12em] text-[#A2AD9B]"
         >
           {label}
         </label>
@@ -36,12 +36,12 @@ export const AuthInput = forwardRef(function AuthInput(
           disabled={disabled}
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={describedBy}
-          className={`h-[50px] w-full rounded-[11px] border bg-[#0C0F08] px-3.5 font-sans text-[14px] text-[#F4F6EF] placeholder:text-[#848D78] transition-colors duration-150 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-55 ${
+          className={`h-[50px] w-full rounded-[11px] border bg-[#0D100B] px-3.5 font-sans text-[14px] text-[#F5F7F2] placeholder:text-[#858F7D] transition-colors duration-150 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-55 ${
             rightAdornment ? 'pr-12' : ''
           } ${
             error
-              ? 'border-[#E86A50]/65 focus:border-[#E86A50] focus:ring-[#E86A50]/20'
-              : 'border-white/10 hover:border-white/[0.18] focus:border-[#C6FA32]/55 focus:ring-[#C6FA32]/20'
+              ? 'border-[#E86F51]/65 focus:border-[#E86F51] focus:ring-[#E86F51]/20'
+              : 'border-white/10 hover:border-white/[0.18] focus:border-[#B4EE2B]/55 focus:ring-[#B4EE2B]/20'
           } ${className}`}
           {...props}
         />
@@ -51,11 +51,11 @@ export const AuthInput = forwardRef(function AuthInput(
       </div>
 
       {error ? (
-        <p id={errorId} role="alert" className="mt-1.5 text-[12px] text-[#F4B4A6]">
+        <p id={errorId} role="alert" className="mt-1.5 text-[12px] text-[#F6BEB0]">
           {error}
         </p>
       ) : hint ? (
-        <p id={hintId} className="mt-1.5 text-[12px] text-[#8C9580]">
+        <p id={hintId} className="mt-1.5 text-[12px] text-[#8E9886]">
           {hint}
         </p>
       ) : null}

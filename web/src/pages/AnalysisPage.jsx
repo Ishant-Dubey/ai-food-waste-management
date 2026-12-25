@@ -17,6 +17,7 @@ import { ArrowRight, GitCompareArrows, RotateCcw, Sparkles, X } from 'lucide-rea
 import { api } from '../lib/api';
 import { useAuthState, useDataState, useStatusState } from '../context/AppContext';
 import { OfflineBanner } from '../components/OfflineBanner';
+import { DatasetScopeToggle } from '../components/DatasetScopeToggle';
 import { PageHeader } from '../components/PageHeader';
 import { ChartTooltip } from '../components/ChartTooltip';
 import { StatusPill } from '../components/StatusPill';
@@ -30,7 +31,7 @@ import { EASE_EDITORIAL } from '../lib/motion';
 import { buildSearchString, computeAnalysisInsights } from '../lib/workflow';
 
 const SELECT_CLASS =
-  'verdant-select min-h-[40px] w-full rounded-lg border border-white/15 bg-[#0C0F08] px-3 py-2 font-tech text-xs text-[#F4F6EF] transition-colors hover:border-white/28 focus:border-[#C6FA32] focus:outline-none focus:ring-2 focus:ring-[#C6FA32]/20';
+  'verdant-select min-h-[40px] w-full rounded-lg border border-white/15 bg-[#0D100B] px-3 py-2 font-tech text-xs text-[#F5F7F2] transition-colors hover:border-white/28 focus:border-[#B4EE2B] focus:outline-none focus:ring-2 focus:ring-[#B4EE2B]/20';
 
 const CategoryAverageChartCard = memo(function CategoryAverageChartCard({
   byCategory,
@@ -68,7 +69,7 @@ const CategoryAverageChartCard = memo(function CategoryAverageChartCard({
       }
       footer={
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-0.5 font-tech text-[11px] text-[#9CA590]">Inspect:</span>
+          <span className="mr-0.5 font-tech text-[11px] text-[#A2AD9B]">Inspect:</span>
           {byCategory.map((c) => {
             const isActive = selectedCategory === c.category;
             return (
@@ -79,8 +80,8 @@ const CategoryAverageChartCard = memo(function CategoryAverageChartCard({
                 onClick={() => onSelectCategory(c.category)}
                 className={`rounded-full border px-2 py-0.5 font-tech text-[10.5px] whitespace-nowrap transition-colors ${
                   isActive
-                    ? 'border-[#C6FA32] bg-[#C6FA32] font-semibold text-[#080A07]'
-                    : 'border-white/12 bg-white/[0.04] text-[#D7DDD0] hover:border-[#C6FA32]/45'
+                    ? 'border-[#B4EE2B] bg-[#B4EE2B] font-semibold text-[#070907]'
+                    : 'border-white/12 bg-white/[0.04] text-[#D5DCCF] hover:border-[#B4EE2B]/45'
                 }`}
               >
                 {c.category}
@@ -100,12 +101,12 @@ const CategoryAverageChartCard = memo(function CategoryAverageChartCard({
               angle={-18}
               textAnchor="end"
               height={48}
-              tick={{ fill: '#9CA590', fontSize: 10.5, fontFamily: 'IBM Plex Mono' }}
+              tick={{ fill: '#A2AD9B', fontSize: 10.5, fontFamily: 'IBM Plex Mono' }}
               axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
               tickLine={false}
             />
             <YAxis
-              tick={{ fill: '#9CA590', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
+              tick={{ fill: '#A2AD9B', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
               axisLine={false}
               tickLine={false}
               width={38}
@@ -127,7 +128,7 @@ const CategoryAverageChartCard = memo(function CategoryAverageChartCard({
               {byCategory.map((entry) => (
                 <Cell
                   key={entry.category}
-                  fill={entry.category === selectedCategory ? '#C6FA32' : '#5E6B50'}
+                  fill={entry.category === selectedCategory ? '#B4EE2B' : '#505E43'}
                 />
               ))}
             </Bar>
@@ -170,7 +171,7 @@ const TemporalTrendChartCard = memo(function TemporalTrendChartCard({
         <div
           role="group"
           aria-label="Temporal granularity"
-          className="inline-flex rounded-full border border-white/12 bg-[#090D06]/55 p-0.5 font-tech text-[11px]"
+          className="inline-flex rounded-full border border-white/12 bg-[#0A0D08]/55 p-0.5 font-tech text-[11px]"
         >
           {['monthly', 'weekday'].map((mode) => (
             <button
@@ -180,8 +181,8 @@ const TemporalTrendChartCard = memo(function TemporalTrendChartCard({
               onClick={() => setTemporalView(mode)}
               className={`rounded-full px-3 py-1 capitalize transition-colors ${
                 temporalView === mode
-                  ? 'bg-[#C6FA32] font-semibold text-[#080A07]'
-                  : 'text-[#9CA590] hover:text-[#F4F6EF]'
+                  ? 'bg-[#B4EE2B] font-semibold text-[#070907]'
+                  : 'text-[#A2AD9B] hover:text-[#F5F7F2]'
               }`}
             >
               {mode}
@@ -189,44 +190,48 @@ const TemporalTrendChartCard = memo(function TemporalTrendChartCard({
           ))}
         </div>
       }
-      footer="Cyclical sin/cos encoding in the SVR model preserves weekly and monthly periodicity."
+      footer={
+        activeRows.length === 1
+          ? 'Only 1 period logged so far — add logs across more dates to compare trends.'
+          : 'Cyclical sin/cos encoding in the SVR model preserves weekly and monthly periodicity.'
+      }
     >
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={activeRows} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
             <defs>
               <linearGradient id="analysisTemporalFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#C6FA32" stopOpacity={0.28} />
-                <stop offset="95%" stopColor="#C6FA32" stopOpacity={0.02} />
+                <stop offset="5%" stopColor="#B4EE2B" stopOpacity={0.28} />
+                <stop offset="95%" stopColor="#B4EE2B" stopOpacity={0.02} />
               </linearGradient>
             </defs>
             <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
             <XAxis
               dataKey={temporalView === 'monthly' ? 'label' : 'weekday'}
               minTickGap={12}
-              tick={{ fill: '#9CA590', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
+              tick={{ fill: '#A2AD9B', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
               axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
               tickLine={false}
             />
             <YAxis
-              tick={{ fill: '#9CA590', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
+              tick={{ fill: '#A2AD9B', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
               axisLine={false}
               tickLine={false}
               width={38}
             />
             <Tooltip
               content={<ChartTooltip />}
-              cursor={{ stroke: 'rgba(198, 250, 50, 0.35)', strokeWidth: 1, strokeDasharray: '3 3' }}
+              cursor={{ stroke: 'rgba(180, 238, 43, 0.35)', strokeWidth: 1, strokeDasharray: '3 3' }}
             />
             <Area
               type="monotone"
               dataKey="avg_waste"
               name="Mean Waste"
-              stroke="#C6FA32"
+              stroke="#B4EE2B"
               strokeWidth={2.2}
               fill="url(#analysisTemporalFill)"
-              dot={{ r: 3, fill: '#C6FA32' }}
-              activeDot={{ r: 5, fill: '#D4FC65', stroke: '#080A07', strokeWidth: 2 }}
+              dot={{ r: activeRows.length <= 2 ? 5 : 3, fill: '#B4EE2B' }}
+              activeDot={{ r: 5, fill: '#C8F75E', stroke: '#070907', strokeWidth: 2 }}
               isAnimationActive={!prefersReduced}
               animationDuration={650}
               animationEasing="ease-out"
@@ -247,8 +252,15 @@ const SensitivityChartCard = memo(function SensitivityChartCard({
 }) {
   const [factorView, setFactorView] = useState('temp');
   const factorRows = factorView === 'temp' ? byTempBand : byShelfLife;
+  const totalBandRecords = useMemo(
+    () => factorRows.reduce((s, r) => s + (Number(r.records) || 0), 0),
+    [factorRows]
+  );
   const topFactorSlice = useMemo(
-    () => factorRows.reduce((best, row) => (!best || row.avg_waste > best.avg_waste ? row : best), null),
+    () =>
+      factorRows
+        .filter((row) => Number(row.records) > 0)
+        .reduce((best, row) => (!best || row.avg_waste > best.avg_waste ? row : best), null),
     [factorRows]
   );
 
@@ -261,10 +273,16 @@ const SensitivityChartCard = memo(function SensitivityChartCard({
           : 'Mean waste across storage temperature and shelf-life bands'
       }
       unit="Mean kg"
-      sampleCount={factorRows.reduce((s, r) => s + r.records, 0)}
+      sampleCount={totalBandRecords}
       loading={loading}
       error={errorMsg}
-      isEmpty={factorRows.length === 0}
+      isEmpty={totalBandRecords === 0}
+      emptyTitle={
+        factorView === 'temp'
+          ? 'No storage temperature bands logged yet'
+          : 'No shelf-life bands logged yet'
+      }
+      emptyDescription="Record batches with temperature and shelf-life fields to inspect sensitivity."
       tableCaption="Mean waste by storage temperature or shelf life band"
       tableColumns={[
         { key: 'band', label: factorView === 'temp' ? 'Temperature Band' : 'Shelf-Life Band' },
@@ -277,7 +295,7 @@ const SensitivityChartCard = memo(function SensitivityChartCard({
         <div
           role="group"
           aria-label="Sensitivity factor"
-          className="inline-flex rounded-full border border-white/12 bg-[#090D06]/55 p-0.5 font-tech text-[11px]"
+          className="inline-flex rounded-full border border-white/12 bg-[#0A0D08]/55 p-0.5 font-tech text-[11px]"
         >
           {[
             { key: 'temp', label: 'Temperature' },
@@ -290,8 +308,8 @@ const SensitivityChartCard = memo(function SensitivityChartCard({
               onClick={() => setFactorView(opt.key)}
               className={`rounded-full px-3 py-1 transition-colors ${
                 factorView === opt.key
-                  ? 'bg-[#C6FA32] font-semibold text-[#080A07]'
-                  : 'text-[#9CA590] hover:text-[#F4F6EF]'
+                  ? 'bg-[#B4EE2B] font-semibold text-[#070907]'
+                  : 'text-[#A2AD9B] hover:text-[#F5F7F2]'
               }`}
             >
               {opt.label}
@@ -307,12 +325,12 @@ const SensitivityChartCard = memo(function SensitivityChartCard({
             <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
             <XAxis
               dataKey="band"
-              tick={{ fill: '#9CA590', fontSize: 10.5, fontFamily: 'IBM Plex Mono' }}
+              tick={{ fill: '#A2AD9B', fontSize: 10.5, fontFamily: 'IBM Plex Mono' }}
               axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
               tickLine={false}
             />
             <YAxis
-              tick={{ fill: '#9CA590', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
+              tick={{ fill: '#A2AD9B', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
               axisLine={false}
               tickLine={false}
               width={38}
@@ -330,7 +348,7 @@ const SensitivityChartCard = memo(function SensitivityChartCard({
               {factorRows.map((entry) => (
                 <Cell
                   key={entry.band}
-                  fill={topFactorSlice?.band === entry.band ? '#C6FA32' : '#5E6B50'}
+                  fill={topFactorSlice?.band === entry.band ? '#B4EE2B' : '#505E43'}
                 />
               ))}
             </Bar>
@@ -374,62 +392,83 @@ const EnvironmentChartCard = memo(function EnvironmentChartCard({
         )
       }
     >
-      <div className="h-44 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={byWeather}
-            layout="vertical"
-            margin={{ top: 4, right: 16, left: 6, bottom: 4 }}
-          >
-            <CartesianGrid stroke="rgba(255,255,255,0.06)" horizontal={false} />
-            <XAxis
-              type="number"
-              tick={{ fill: '#9CA590', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
-              axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
-              tickLine={false}
-            />
-            <YAxis
-              type="category"
-              dataKey="weather"
-              width={70}
-              tick={{ fill: '#E4E9DC', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(255, 255, 255, 0.04)' }} />
-            <Bar
-              dataKey="avg_waste"
-              name="Mean Waste"
-              radius={[0, 4, 4, 0]}
-              barSize={16}
-              isAnimationActive={!prefersReduced}
-              animationDuration={620}
-              animationEasing="ease-out"
+      {byWeather.length === 0 ? (
+        <div className="verdant-sub-surface flex h-32 items-center justify-center px-4 text-center font-tech text-xs text-[#8E9886]">
+          No weather conditions recorded in this slice yet.
+        </div>
+      ) : (
+        <div className="h-44 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={byWeather}
+              layout="vertical"
+              margin={{ top: 4, right: 16, left: 6, bottom: 4 }}
             >
-              {byWeather.map((entry, idx) => (
-                <Cell key={entry.weather} fill={idx === 0 ? '#C6FA32' : '#5E6B50'} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+              <CartesianGrid stroke="rgba(255,255,255,0.06)" horizontal={false} />
+              <XAxis
+                type="number"
+                tick={{ fill: '#A2AD9B', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
+                axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
+                tickLine={false}
+              />
+              <YAxis
+                type="category"
+                dataKey="weather"
+                width={70}
+                tick={{ fill: '#E4E9DF', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(255, 255, 255, 0.04)' }} />
+              <Bar
+                dataKey="avg_waste"
+                name="Mean Waste"
+                radius={[0, 4, 4, 0]}
+                barSize={16}
+                isAnimationActive={!prefersReduced}
+                animationDuration={620}
+                animationEasing="ease-out"
+              >
+                {byWeather.map((entry, idx) => (
+                  <Cell key={entry.weather} fill={idx === 0 ? '#B4EE2B' : '#505E43'} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
 
       <div className="mt-4 grid grid-cols-1 gap-3 border-t border-white/[0.08] pt-4 sm:grid-cols-2">
-        {byPromotion.map((p) => {
-          const isYes = p.promotion === 'Yes';
+        {['No', 'Yes'].map((status) => {
+          const p = byPromotion.find((item) => item.promotion === status);
+          const isYes = status === 'Yes';
+          if (!p) {
+            return (
+              <div
+                key={status}
+                className="rounded-xl border border-dashed border-white/10 bg-[#0A0D08]/30 p-3.5"
+              >
+                <div className="flex items-center justify-between font-tech text-[11px] uppercase text-[#8E9886]">
+                  <span>Promotion: {status}</span>
+                  <span>n = 0</span>
+                </div>
+                <div className="mt-1 font-tech text-xs text-[#8E9886]">No logs yet</div>
+              </div>
+            );
+          }
           return (
             <div
-              key={p.promotion}
+              key={status}
               className={`rounded-xl border p-3.5 ${
-                isYes ? 'border-[#C6FA32]/30 bg-[#C6FA32]/[0.08]' : 'border-white/[0.08] bg-[#090D06]/45'
+                isYes ? 'border-[#B4EE2B]/30 bg-[#B4EE2B]/[0.08]' : 'border-white/[0.08] bg-[#0A0D08]/45'
               }`}
             >
-              <div className="flex items-center justify-between font-tech text-[11px] uppercase text-[#9CA590]">
+              <div className="flex items-center justify-between font-tech text-[11px] uppercase text-[#A2AD9B]">
                 <span>Promotion: {p.promotion}</span>
                 <span>n = {p.records.toLocaleString('en-US')}</span>
               </div>
-              <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#F4F6EF]">
-                {p.avg_waste.toFixed(2)} <span className="font-tech text-xs text-[#9CA590]">kg avg</span>
+              <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#F5F7F2]">
+                {p.avg_waste.toFixed(2)} <span className="font-tech text-xs text-[#A2AD9B]">kg avg</span>
               </div>
             </div>
           );
@@ -444,17 +483,54 @@ const SegmentComparisonSection = memo(function SegmentComparisonSection({ analyt
   const [compareA, setCompareA] = useState('Restaurant');
   const [compareB, setCompareB] = useState('Supermarket');
 
+  const periodOptions = useMemo(() => {
+    const months = analytics.monthly_trend || [];
+    const hasH1 = months.some((m) => Number(String(m.month || '').slice(5)) <= 6);
+    const hasH2 = months.some((m) => Number(String(m.month || '').slice(5)) >= 7);
+    const opts = [];
+    if (hasH1) opts.push({ value: 'H1', label: 'H1 (Jan–Jun)' });
+    if (hasH2) opts.push({ value: 'H2', label: 'H2 (Jul–Dec)' });
+    months.forEach((m) => {
+      opts.push({ value: m.month, label: m.label });
+    });
+    return opts.length > 0 ? opts : PERIOD_OPTIONS;
+  }, [analytics.monthly_trend]);
+
+  const availableValues = useMemo(() => {
+    if (compareDim === 'business') {
+      return (analytics.by_business || []).map((b) => b.business_type);
+    }
+    if (compareDim === 'category') {
+      return (analytics.by_category || []).map((c) => c.category);
+    }
+    return periodOptions.map((o) => o.value);
+  }, [compareDim, analytics.by_business, analytics.by_category, periodOptions]);
+
+  // Keep targets pointed at segments that actually exist when viewing sparse scopes
+  useEffect(() => {
+    if (availableValues.length === 0) return;
+    if (!availableValues.includes(compareA)) {
+      setCompareA(availableValues[0]);
+    }
+    if (!availableValues.includes(compareB)) {
+      setCompareB(availableValues[1] || availableValues[0]);
+    }
+  }, [availableValues, compareA, compareB]);
+
   const handleDimChange = (dim) => {
     setCompareDim(dim);
     if (dim === 'business') {
-      setCompareA('Restaurant');
-      setCompareB('Supermarket');
+      const vals = (analytics.by_business || []).map((b) => b.business_type);
+      setCompareA(vals[0] || 'Restaurant');
+      setCompareB(vals[1] || vals[0] || 'Supermarket');
     } else if (dim === 'category') {
-      setCompareA('Prepared Food');
-      setCompareB('Dairy');
+      const vals = (analytics.by_category || []).map((c) => c.category);
+      setCompareA(vals[0] || 'Prepared Food');
+      setCompareB(vals[1] || vals[0] || 'Dairy');
     } else {
-      setCompareA('H1');
-      setCompareB('H2');
+      const vals = periodOptions.map((p) => p.value);
+      setCompareA(vals[0] || 'H1');
+      setCompareB(vals[1] || vals[0] || 'H2');
     }
   };
 
@@ -463,11 +539,11 @@ const SegmentComparisonSection = memo(function SegmentComparisonSection({ analyt
       const months = analytics.monthly_trend || [];
       let subset = [];
       if (periodKey === 'H1') {
-        subset = months.filter((m) => Number(m.month.slice(5)) <= 6);
+        subset = months.filter((m) => Number(String(m.month || '').slice(5)) <= 6);
       } else if (periodKey === 'H2') {
-        subset = months.filter((m) => Number(m.month.slice(5)) >= 7);
+        subset = months.filter((m) => Number(String(m.month || '').slice(5)) >= 7);
       } else {
-        subset = months.filter((m) => m.label === periodKey);
+        subset = months.filter((m) => m.month === periodKey || m.label === periodKey);
       }
       if (subset.length === 0) return null;
       const records = subset.reduce((s, m) => s + m.records, 0);
@@ -475,7 +551,7 @@ const SegmentComparisonSection = memo(function SegmentComparisonSection({ analyt
       const totalPurchase = subset.reduce((s, m) => s + (m.total_purchase || 0), 0);
       const donations = subset.reduce((s, m) => s + (m.donations || 0), 0);
       return {
-        label: PERIOD_OPTIONS.find((p) => p.value === periodKey)?.label || periodKey,
+        label: periodOptions.find((p) => p.value === periodKey)?.label || periodKey,
         records,
         total_waste: Number(totalWaste.toFixed(1)),
         avg_waste: records > 0 ? Number((totalWaste / records).toFixed(2)) : 0,
@@ -547,21 +623,21 @@ const SegmentComparisonSection = memo(function SegmentComparisonSection({ analyt
     }
 
     return {
-      options: PERIOD_OPTIONS,
+      options: periodOptions,
       a: summarizePeriod(compareA),
       b: summarizePeriod(compareB),
     };
-  }, [compareDim, compareA, compareB, analytics, metadata]);
+  }, [compareDim, compareA, compareB, analytics, metadata, periodOptions]);
 
   return (
     <SurfaceCard className="verdant-deferred-section p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
         <div>
           <div className="inline-flex items-center gap-2">
-            <GitCompareArrows className="h-4 w-4 text-[#C6FA32]" aria-hidden="true" />
-            <h2 className="text-base font-semibold tracking-tight text-[#F4F6EF]">Segment Comparison Mode</h2>
+            <GitCompareArrows className="h-4 w-4 text-[#B4EE2B]" aria-hidden="true" />
+            <h2 className="text-base font-semibold tracking-tight text-[#F5F7F2]">Segment Comparison Mode</h2>
           </div>
-          <p className="mt-1 text-[13px] text-[#9CA590]">
+          <p className="mt-1 text-[13px] text-[#A2AD9B]">
             Compare any two business types, food categories, or calendar time periods within the current filtered slice.
           </p>
         </div>
@@ -569,7 +645,7 @@ const SegmentComparisonSection = memo(function SegmentComparisonSection({ analyt
         <div
           role="group"
           aria-label="Comparison dimension"
-          className="inline-flex rounded-full border border-white/12 bg-[#090D06]/55 p-0.5 font-tech text-xs"
+          className="inline-flex rounded-full border border-white/12 bg-[#0A0D08]/55 p-0.5 font-tech text-xs"
         >
           {[
             { key: 'business', label: 'Business Type' },
@@ -581,10 +657,10 @@ const SegmentComparisonSection = memo(function SegmentComparisonSection({ analyt
               type="button"
               aria-pressed={compareDim === opt.key}
               onClick={() => handleDimChange(opt.key)}
-              className={`rounded-full px-3.5 py-1.5 transition-colors ${
+              className={`rounded-full px-3.5 py-1.5 whitespace-nowrap transition-colors ${
                 compareDim === opt.key
-                  ? 'bg-[#C6FA32] font-semibold text-[#080A07]'
-                  : 'text-[#9CA590] hover:text-[#F4F6EF]'
+                  ? 'bg-[#B4EE2B] font-semibold text-[#070907]'
+                  : 'text-[#A2AD9B] hover:text-[#F5F7F2]'
               }`}
             >
               {opt.label}
@@ -595,7 +671,7 @@ const SegmentComparisonSection = memo(function SegmentComparisonSection({ analyt
 
       <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="compare-a" className="mb-1.5 block font-tech text-[11px] uppercase text-[#9CA590]">
+          <label htmlFor="compare-a" className="mb-1.5 block font-tech text-[11px] uppercase text-[#A2AD9B]">
             Target A
           </label>
           <select
@@ -613,7 +689,7 @@ const SegmentComparisonSection = memo(function SegmentComparisonSection({ analyt
         </div>
 
         <div>
-          <label htmlFor="compare-b" className="mb-1.5 block font-tech text-[11px] uppercase text-[#9CA590]">
+          <label htmlFor="compare-b" className="mb-1.5 block font-tech text-[11px] uppercase text-[#A2AD9B]">
             Target B
           </label>
           <select
@@ -634,7 +710,12 @@ const SegmentComparisonSection = memo(function SegmentComparisonSection({ analyt
       {!comparisonData.a || !comparisonData.b ? (
         <EmptyState
           title="Selected comparison targets have no records in this filter slice"
-          description="One or both selected comparison targets are excluded by your active filters above."
+          description="One or both selected comparison targets are excluded by your active filters or have no logged batches yet."
+        />
+      ) : availableValues.length < 2 ? (
+        <EmptyState
+          title={`Only 1 ${compareDim === 'business' ? 'business type' : compareDim === 'category' ? 'food category' : 'time period'} recorded so far`}
+          description={`Currently logged: ${comparisonData.a.label} (${comparisonData.a.avg_waste.toFixed(2)} kg avg, n = ${comparisonData.a.records.toLocaleString('en-US')}). Add logs for a second ${compareDim === 'business' ? 'business type' : compareDim === 'category' ? 'category' : 'period'} to compare side-by-side.`}
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -645,32 +726,32 @@ const SegmentComparisonSection = memo(function SegmentComparisonSection({ analyt
             <div
               key={badge}
               className={`rounded-xl border p-4 ${
-                highlight ? 'border-[#C6FA32]/30 bg-[#C6FA32]/[0.08]' : 'border-white/[0.08] bg-[#090D06]/45'
+                highlight ? 'border-[#B4EE2B]/30 bg-[#B4EE2B]/[0.08]' : 'border-white/[0.08] bg-[#0A0D08]/45'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-tech text-[11px] uppercase text-[#9CA590]">{badge}</span>
-                <span className="font-tech text-xs text-[#9CA590]">
+                <span className="font-tech text-[11px] uppercase text-[#A2AD9B]">{badge}</span>
+                <span className="font-tech text-xs text-[#A2AD9B]">
                   n = {item.records.toLocaleString('en-US')}
                 </span>
               </div>
-              <div className="mt-1 text-base font-semibold text-[#F4F6EF]">{item.label}</div>
+              <div className="mt-1 text-base font-semibold text-[#F5F7F2]">{item.label}</div>
               <div className="mt-3 space-y-1.5 font-tech text-xs">
                 <div className="flex justify-between">
-                  <span className="text-[#9CA590]">Mean Waste</span>
-                  <span className="font-semibold tabular-nums text-[#C6FA32]">{item.avg_waste.toFixed(2)} kg</span>
+                  <span className="text-[#A2AD9B]">Mean Waste</span>
+                  <span className="font-semibold tabular-nums text-[#B4EE2B]">{item.avg_waste.toFixed(2)} kg</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#9CA590]">Total Waste</span>
-                  <span className="tabular-nums text-[#F4F6EF]">{item.total_waste.toLocaleString('en-US')} kg</span>
+                  <span className="text-[#A2AD9B]">Total Waste</span>
+                  <span className="tabular-nums text-[#F5F7F2]">{item.total_waste.toLocaleString('en-US')} kg</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#9CA590]">Waste-to-Order</span>
-                  <span className="tabular-nums text-[#E4E9DC]">{item.waste_rate_pct}%</span>
+                  <span className="text-[#A2AD9B]">Waste-to-Order</span>
+                  <span className="tabular-nums text-[#E4E9DF]">{item.waste_rate_pct}%</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#9CA590]">Donation Rate</span>
-                  <span className="tabular-nums text-[#E4E9DC]">{item.donation_rate_pct}%</span>
+                  <span className="text-[#A2AD9B]">Donation Rate</span>
+                  <span className="tabular-nums text-[#E4E9DF]">{item.donation_rate_pct}%</span>
                 </div>
               </div>
             </div>
@@ -681,50 +762,50 @@ const SegmentComparisonSection = memo(function SegmentComparisonSection({ analyt
             const diffPct =
               comparisonData.b.avg_waste > 0
                 ? ((diffAvg / comparisonData.b.avg_waste) * 100).toFixed(1)
-                : '0.0';
+                : null;
             const diffTotal = comparisonData.a.total_waste - comparisonData.b.total_waste;
             const maxMean = Math.max(comparisonData.a.avg_waste, comparisonData.b.avg_waste, 0.1);
             const pctA = Math.max(6, Math.round((comparisonData.a.avg_waste / maxMean) * 100));
             const pctB = Math.max(6, Math.round((comparisonData.b.avg_waste / maxMean) * 100));
             return (
               <div className="verdant-sub-surface p-4">
-                <div className="font-tech text-[11px] uppercase text-[#9CA590]">Comparison Delta (A − B)</div>
-                <div className="mt-1 text-base font-semibold text-[#F4F6EF]">
+                <div className="font-tech text-[11px] uppercase text-[#A2AD9B]">Comparison Delta (A − B)</div>
+                <div className="mt-1 text-base font-semibold text-[#F5F7F2]">
                   {comparisonData.a.label} vs {comparisonData.b.label}
                 </div>
                 <div className="mt-3 space-y-2 font-tech text-xs">
                   <div className="flex justify-between">
-                    <span className="text-[#9CA590]">Mean / Record Gap</span>
-                    <span className="font-semibold tabular-nums text-[#C6FA32]">
+                    <span className="text-[#A2AD9B]">Mean / Record Gap</span>
+                    <span className="font-semibold tabular-nums text-[#B4EE2B]">
                       {diffAvg >= 0 ? '+' : ''}
-                      {diffAvg.toFixed(2)} kg ({diffAvg >= 0 ? '+' : ''}
-                      {diffPct}%)
+                      {diffAvg.toFixed(2)} kg
+                      {diffPct !== null ? ` (${diffAvg >= 0 ? '+' : ''}${diffPct}%)` : ' (—)'}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#9CA590]">Total Volume Gap</span>
-                    <span className="tabular-nums text-[#F4F6EF]">
+                    <span className="text-[#A2AD9B]">Total Volume Gap</span>
+                    <span className="tabular-nums text-[#F5F7F2]">
                       {diffTotal >= 0 ? '+' : ''}
                       {diffTotal.toFixed(1)} kg
                     </span>
                   </div>
                   <div className="space-y-1.5 border-t border-white/[0.07] pt-2.5 text-[11px]">
                     <div className="flex items-center gap-2">
-                      <span className="w-6 shrink-0 text-[#C6FA32]">A</span>
+                      <span className="w-6 shrink-0 text-[#B4EE2B]">A</span>
                       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
-                        <div className="h-full rounded-full bg-[#C6FA32] transition-[width] duration-300" style={{ width: `${pctA}%` }} />
+                        <div className="h-full rounded-full bg-[#B4EE2B] transition-[width] duration-300" style={{ width: `${pctA}%` }} />
                       </div>
-                      <span className="w-14 text-right tabular-nums text-[#E4E9DC]">{comparisonData.a.avg_waste.toFixed(2)}</span>
+                      <span className="w-14 text-right tabular-nums text-[#E4E9DF]">{comparisonData.a.avg_waste.toFixed(2)}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="w-6 shrink-0 text-[#9CA590]">B</span>
+                      <span className="w-6 shrink-0 text-[#A2AD9B]">B</span>
                       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
-                        <div className="h-full rounded-full bg-[#8C9580] transition-[width] duration-300" style={{ width: `${pctB}%` }} />
+                        <div className="h-full rounded-full bg-[#8E9886] transition-[width] duration-300" style={{ width: `${pctB}%` }} />
                       </div>
-                      <span className="w-14 text-right tabular-nums text-[#9CA590]">{comparisonData.b.avg_waste.toFixed(2)}</span>
+                      <span className="w-14 text-right tabular-nums text-[#A2AD9B]">{comparisonData.b.avg_waste.toFixed(2)}</span>
                     </div>
                   </div>
-                  <p className="pt-0.5 text-[11.5px] leading-snug text-[#9CA590]">
+                  <p className="pt-0.5 text-[11.5px] leading-snug text-[#A2AD9B]">
                     Positive values mean {comparisonData.a.label} is higher than {comparisonData.b.label}.
                   </p>
                 </div>
@@ -765,9 +846,19 @@ const PERIOD_OPTIONS = [
 export function AnalysisPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const prefersReduced = useReducedMotion();
-  const { metadata, dashboardData, dashboardDataScope } = useDataState();
-  const { apiStatus } = useStatusState();
-  const { authStatus, businessScopeFilter } = useAuthState();
+  const { metadata, dashboardData, dashboardDataScope, changeDashboardDataScope } = useDataState();
+  const { apiStatus, loadingDashboard } = useStatusState();
+  const { authStatus, businesses, activeBusiness, businessScopeFilter } = useAuthState();
+
+  const isLiveOnly = authStatus === 'authenticated' && dashboardDataScope === 'live';
+  const isScopeSynced =
+    authStatus !== 'authenticated' ||
+    !dashboardData?.business_scope?.data_scope ||
+    dashboardData.business_scope.data_scope === dashboardDataScope;
+  const activeScopeLabel =
+    businessScopeFilter === 'all'
+      ? `all ${businesses.length} authorized businesses`
+      : activeBusiness?.name || 'your business';
 
   const filters = useMemo(
     () => ({
@@ -802,16 +893,18 @@ export function AnalysisPage() {
   };
 
   useEffect(() => {
+    if (hasActiveFilter) return;
+    setErrorMsg('');
+    setAnalytics(dashboardData);
+    setLoading(false);
+  }, [hasActiveFilter, dashboardData]);
+
+  useEffect(() => {
+    if (!hasActiveFilter) return;
     let cancelled = false;
 
     async function loadSlice() {
       setErrorMsg('');
-      if (!hasActiveFilter) {
-        setAnalytics(dashboardData);
-        setLoading(false);
-        return;
-      }
-
       setLoading(true);
       try {
         if (apiStatus === 'online') {
@@ -821,16 +914,22 @@ export function AnalysisPage() {
               ? { business_id: businessScopeFilter, scope: dashboardDataScope }
               : {}
           );
-          if (!res.category_reasons) {
+          if (!res.category_reasons && !isLiveOnly) {
             const offlineFill = await computeOfflineAnalytics(filters);
             res.category_reasons = offlineFill.category_reasons;
           }
           if (!cancelled) setAnalytics(res);
-        } else {
+        } else if (!isLiveOnly) {
           const res = await computeOfflineAnalytics(filters);
           if (!cancelled) setAnalytics(res);
+        } else if (!cancelled) {
+          setErrorMsg('Live business analytics require an online connection.');
         }
       } catch (err) {
+        if (isLiveOnly) {
+          if (!cancelled) setErrorMsg(err.message || 'Unable to compute live business analytics.');
+          return;
+        }
         // Fallback to local 8,000-row client aggregator if API fails mid-session
         try {
           const res = await computeOfflineAnalytics(filters);
@@ -847,7 +946,7 @@ export function AnalysisPage() {
     return () => {
       cancelled = true;
     };
-  }, [filters, hasActiveFilter, apiStatus, dashboardData]);
+  }, [filters, hasActiveFilter, apiStatus, authStatus, businessScopeFilter, dashboardDataScope, isLiveOnly]);
 
   // Keep selected drill-down category synchronized when available categories change
   useEffect(() => {
@@ -868,8 +967,10 @@ export function AnalysisPage() {
     }
   }, [analytics.by_category, filters.food_category, selectedCategory]);
 
+  const isSyncing = loading || (authStatus === 'authenticated' && (loadingDashboard || !isScopeSynced));
   const kpis = analytics.kpis || dashboardData.kpis;
-  const totalBaselineRecords = dashboardData.kpis?.total_records || 8000;
+  const totalBaselineRecords =
+    isLiveOnly && !isScopeSynced ? 0 : (dashboardData.kpis?.total_records ?? (isLiveOnly ? 0 : 8000));
   const coveragePct = totalBaselineRecords > 0 ? Number(((kpis.total_records / totalBaselineRecords) * 100).toFixed(1)) : 0;
 
   const topCatSlice = useMemo(
@@ -923,24 +1024,31 @@ export function AnalysisPage() {
         eyebrow="Exploratory Workspace"
         title="Waste"
         accent="Analysis"
-        description={`Slice the ${totalBaselineRecords.toLocaleString('en-US')}-record dataset, compare segments side-by-side, inspect category root causes, and send scenarios to the Predictor.`}
+        description={
+          isLiveOnly
+            ? isScopeSynced
+              ? `Slice ${totalBaselineRecords.toLocaleString('en-US')} live ${totalBaselineRecords === 1 ? 'log' : 'logs'} for ${activeScopeLabel}, compare segments side-by-side, inspect category root causes, and send scenarios to the Predictor.`
+              : `Loading live logs for ${activeScopeLabel}...`
+            : `Slice the ${totalBaselineRecords.toLocaleString('en-US')}-record dataset, compare segments side-by-side, inspect category root causes, and send scenarios to the Predictor.`
+        }
         rightSlot={
           <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
-            <span className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-white/12 bg-[#11150C] px-3 py-1.5 font-tech text-xs whitespace-nowrap text-[#E4E9DC]">
+            <span className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-white/12 bg-[#12160f] px-3 py-1.5 font-tech text-xs whitespace-nowrap text-[#E4E9DF]">
               <span
                 className={`h-2 w-2 rounded-full ${
-                  loading ? 'animate-pulse bg-[#E8B931]' : 'verdant-live-dot bg-[#C6FA32] text-[#C6FA32]'
+                  isSyncing ? 'animate-pulse bg-[#EAB308]' : 'verdant-live-dot bg-[#B4EE2B] text-[#B4EE2B]'
                 }`}
                 aria-hidden="true"
               />
               <span>
-                {kpis.total_records.toLocaleString('en-US')} /{' '}
-                {totalBaselineRecords.toLocaleString('en-US')} records ({coveragePct}%)
+                {isSyncing
+                  ? 'Updating slice...'
+                  : `${kpis.total_records.toLocaleString('en-US')} / ${totalBaselineRecords.toLocaleString('en-US')} records (${coveragePct}%)`}
               </span>
             </span>
             <Link
               to={`/predict${predictHandoffQuery}`}
-              className="verdant-cta-glow inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#C6FA32] px-4 py-1.5 text-xs font-semibold whitespace-nowrap text-[#080A07] hover:bg-[#D4FC65]"
+              className="verdant-cta-glow inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#B4EE2B] px-4 py-1.5 text-xs font-semibold whitespace-nowrap text-[#070907] hover:bg-[#C8F75E]"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Model in Predictor</span>
@@ -953,34 +1061,42 @@ export function AnalysisPage() {
       <SurfaceCard variant="elevated" className="mb-8 p-5">
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-tech text-xs uppercase tracking-[0.12em] text-[#E4E9DC]">Slice Filters</span>
+            <span className="font-tech text-xs uppercase tracking-[0.12em] text-[#E4E9DF]">Slice Filters</span>
             {activeEntries.length > 0 && (
               <StatusPill status="limeOutline">{activeEntries.length} active</StatusPill>
             )}
           </div>
 
-          <div className="flex items-center gap-2.5 font-tech text-xs text-[#9CA590]">
-            <span>Dataset coverage</span>
-            <div className="h-2 w-28 overflow-hidden rounded-full bg-white/[0.08]">
-              <div
-                className="h-full rounded-full bg-[#C6FA32] transition-[width] duration-300"
-                style={{ width: `${Math.max(2, coveragePct)}%` }}
+          <div className="flex flex-wrap items-center gap-3">
+            {authStatus === 'authenticated' && (
+              <DatasetScopeToggle
+                ariaLabel="Analysis dataset scope"
+                onError={setErrorMsg}
               />
+            )}
+            <div className="flex items-center gap-2.5 font-tech text-xs text-[#A2AD9B]">
+              <span>Dataset coverage</span>
+              <div className="h-2 w-28 overflow-hidden rounded-full bg-white/[0.08]">
+                <div
+                  className="h-full rounded-full bg-[#B4EE2B] transition-[width] duration-300"
+                  style={{ width: `${Math.max(2, coveragePct)}%` }}
+                />
+              </div>
+              <span className="tabular-nums text-[#E4E9DF]">{coveragePct}%</span>
             </div>
-            <span className="tabular-nums text-[#E4E9DC]">{coveragePct}%</span>
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 lg:items-end">
           <div>
-            <label htmlFor="filter-business" className="mb-1.5 block font-tech text-[11px] uppercase text-[#9CA590]">
+            <label htmlFor="filter-business" className="mb-1.5 block font-tech text-[11px] uppercase text-[#A2AD9B]">
               Business Type
             </label>
             <select
               id="filter-business"
               value={filters.business_type}
               onChange={(e) => updateFilter('business_type', e.target.value)}
-              className={`${SELECT_CLASS} ${filters.business_type !== 'All' ? 'border-[#C6FA32]/60' : ''}`}
+              className={`${SELECT_CLASS} ${filters.business_type !== 'All' ? 'border-[#B4EE2B]/60' : ''}`}
             >
               <option value="All">All Businesses</option>
               {metadata.business_types.map((bt) => (
@@ -992,14 +1108,14 @@ export function AnalysisPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-category" className="mb-1.5 block font-tech text-[11px] uppercase text-[#9CA590]">
+            <label htmlFor="filter-category" className="mb-1.5 block font-tech text-[11px] uppercase text-[#A2AD9B]">
               Food Category
             </label>
             <select
               id="filter-category"
               value={filters.food_category}
               onChange={(e) => updateFilter('food_category', e.target.value)}
-              className={`${SELECT_CLASS} ${filters.food_category !== 'All' ? 'border-[#C6FA32]/60' : ''}`}
+              className={`${SELECT_CLASS} ${filters.food_category !== 'All' ? 'border-[#B4EE2B]/60' : ''}`}
             >
               <option value="All">All Categories</option>
               {metadata.food_categories.map((fc) => (
@@ -1011,14 +1127,14 @@ export function AnalysisPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-weather" className="mb-1.5 block font-tech text-[11px] uppercase text-[#9CA590]">
+            <label htmlFor="filter-weather" className="mb-1.5 block font-tech text-[11px] uppercase text-[#A2AD9B]">
               Weather
             </label>
             <select
               id="filter-weather"
               value={filters.weather}
               onChange={(e) => updateFilter('weather', e.target.value)}
-              className={`${SELECT_CLASS} ${filters.weather !== 'All' ? 'border-[#C6FA32]/60' : ''}`}
+              className={`${SELECT_CLASS} ${filters.weather !== 'All' ? 'border-[#B4EE2B]/60' : ''}`}
             >
               <option value="All">All Weather</option>
               {metadata.weather_options.map((w) => (
@@ -1030,14 +1146,14 @@ export function AnalysisPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-promo" className="mb-1.5 block font-tech text-[11px] uppercase text-[#9CA590]">
+            <label htmlFor="filter-promo" className="mb-1.5 block font-tech text-[11px] uppercase text-[#A2AD9B]">
               Promotion
             </label>
             <select
               id="filter-promo"
               value={filters.promotion}
               onChange={(e) => updateFilter('promotion', e.target.value)}
-              className={`${SELECT_CLASS} ${filters.promotion !== 'All' ? 'border-[#C6FA32]/60' : ''}`}
+              className={`${SELECT_CLASS} ${filters.promotion !== 'All' ? 'border-[#B4EE2B]/60' : ''}`}
             >
               <option value="All">All</option>
               <option value="Yes">Promotion: Yes</option>
@@ -1046,14 +1162,14 @@ export function AnalysisPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-level" className="mb-1.5 block font-tech text-[11px] uppercase text-[#9CA590]">
+            <label htmlFor="filter-level" className="mb-1.5 block font-tech text-[11px] uppercase text-[#A2AD9B]">
               Waste Tier
             </label>
             <select
               id="filter-level"
               value={filters.waste_level}
               onChange={(e) => updateFilter('waste_level', e.target.value)}
-              className={`${SELECT_CLASS} ${filters.waste_level !== 'All' ? 'border-[#C6FA32]/60' : ''}`}
+              className={`${SELECT_CLASS} ${filters.waste_level !== 'All' ? 'border-[#B4EE2B]/60' : ''}`}
             >
               <option value="All">All Tiers</option>
               <option value="High">High</option>
@@ -1067,24 +1183,24 @@ export function AnalysisPage() {
               type="button"
               onClick={resetAllFilters}
               disabled={!hasActiveFilter}
-              className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 font-tech text-xs text-[#C6FA32] transition hover:border-[#C6FA32]/50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 font-tech text-xs whitespace-nowrap text-[#B4EE2B] transition hover:border-[#B4EE2B]/50 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Clear all filters</span>
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Clear filters</span>
             </button>
           </div>
         </div>
 
         {hasActiveFilter && (
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-3">
-            <span className="font-tech text-[11px] uppercase tracking-wider text-[#9CA590]">Active chips:</span>
+            <span className="font-tech text-[11px] uppercase tracking-wider text-[#A2AD9B]">Active chips:</span>
             {activeEntries.map(([key, val]) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => updateFilter(key, 'All')}
                 aria-label={`Remove ${FILTER_LABELS[key]} filter ${val}`}
-                className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/12 px-3 py-1 font-tech text-xs text-[#C6FA32] transition hover:bg-[#C6FA32]/20"
+                className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-[#B4EE2B]/40 bg-[#B4EE2B]/12 px-3 py-1 font-tech text-xs text-[#B4EE2B] transition hover:bg-[#B4EE2B]/20"
               >
                 <span>
                   {FILTER_LABELS[key]}: {val}
@@ -1100,44 +1216,93 @@ export function AnalysisPage() {
       <section aria-label="Filtered dataset summary" className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           label="Filtered Waste Volume"
-          value={<CountUpMetric value={kpis.total_waste_kg} decimals={0} duration={700} />}
-          unit="kg"
-          scope={`Across ${kpis.total_records.toLocaleString('en-US')} matching records`}
+          value={kpis.total_records > 0 ? <CountUpMetric value={kpis.total_waste_kg} decimals={0} duration={700} /> : '—'}
+          unit={kpis.total_records > 0 ? 'kg' : undefined}
+          scope={
+            kpis.total_records > 0
+              ? `Across ${kpis.total_records.toLocaleString('en-US')} matching records`
+              : 'No matching records yet'
+          }
         />
         <KpiCard
           label="Mean Waste / Entry"
-          value={<CountUpMetric value={kpis.avg_waste_kg} decimals={2} duration={650} />}
-          unit="kg"
-          scope={`Mean shelf life: ${kpis.avg_shelf_life_days} days`}
+          value={kpis.total_records > 0 ? <CountUpMetric value={kpis.avg_waste_kg} decimals={2} duration={650} /> : '—'}
+          unit={kpis.total_records > 0 ? 'kg' : undefined}
+          scope={
+            kpis.total_records > 0
+              ? `Mean shelf life: ${kpis.avg_shelf_life_days} days`
+              : 'Log batches to compute averages'
+          }
         />
         <KpiCard
           label="Waste-to-Order Rate"
-          value={<CountUpMetric value={kpis.waste_rate_pct} decimals={2} suffix="%" duration={650} />}
-          scope={`${kpis.total_waste_kg.toLocaleString('en-US')} kg of ${kpis.total_purchase_kg.toLocaleString('en-US')} kg`}
+          value={kpis.total_records > 0 ? <CountUpMetric value={kpis.waste_rate_pct} decimals={2} suffix="%" duration={650} /> : '—'}
+          scope={
+            kpis.total_records > 0
+              ? `${kpis.total_waste_kg.toLocaleString('en-US')} kg of ${kpis.total_purchase_kg.toLocaleString('en-US')} kg`
+              : 'Requires procurement quantities'
+          }
         />
         <KpiCard
           accent
           label="Donation Frequency"
-          value={<CountUpMetric value={kpis.donation_rate_pct} decimals={2} suffix="%" duration={650} />}
-          scope={`${kpis.donations_recorded.toLocaleString('en-US')} of ${kpis.total_records.toLocaleString('en-US')} records donated`}
+          value={kpis.total_records > 0 ? <CountUpMetric value={kpis.donation_rate_pct} decimals={2} suffix="%" duration={650} /> : '—'}
+          scope={
+            kpis.total_records > 0
+              ? `${kpis.donations_recorded.toLocaleString('en-US')} of ${kpis.total_records.toLocaleString('en-US')} records donated`
+              : 'No donation records in scope'
+          }
         />
       </section>
 
-      {isEmptySlice && !loading ? (
+      {errorMsg && isEmptySlice && (
+        <div
+          role="alert"
+          className="mb-6 rounded-xl border border-[#E86F51]/40 bg-[#E86F51]/10 px-4 py-3 text-xs text-[#F6BEB0]"
+        >
+          {errorMsg}
+        </div>
+      )}
+
+      {isEmptySlice && !isSyncing ? (
         <SurfaceCard className="mb-8 p-6">
-          <EmptyState
-            title="No records match the current filter combination"
-            description={`None of the ${totalBaselineRecords.toLocaleString('en-US')} active inventory entries satisfy all selected criteria simultaneously.`}
-            action={
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="rounded-full bg-[#C6FA32] px-4 py-2 text-xs font-semibold text-[#080A07] hover:bg-[#D4FC65]"
-              >
-                Clear all filters
-              </button>
-            }
-          />
+          {isLiveOnly && totalBaselineRecords === 0 ? (
+            <EmptyState
+              title="No live inventory logs yet"
+              description={`No live batches have been logged for ${activeScopeLabel} yet. Switch back to With 2025 Baseline to explore the historical dataset, or log your first batch from the Dashboard.`}
+              action={
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => changeDashboardDataScope('combined').catch(() => {})}
+                    className="rounded-full bg-[#B4EE2B] px-4 py-2 text-xs font-semibold text-[#070907] hover:bg-[#C8F75E]"
+                  >
+                    Switch to With 2025 Baseline
+                  </button>
+                  <Link
+                    to="/dashboard"
+                    className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 font-tech text-xs text-[#E4E9DF] transition-colors hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B]"
+                  >
+                    Open Dashboard
+                  </Link>
+                </div>
+              }
+            />
+          ) : (
+            <EmptyState
+              title="No records match the current filter combination"
+              description={`None of the ${totalBaselineRecords.toLocaleString('en-US')} active inventory entries satisfy all selected criteria simultaneously.`}
+              action={
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="rounded-full bg-[#B4EE2B] px-4 py-2 text-xs font-semibold text-[#070907] hover:bg-[#C8F75E]"
+                >
+                  Clear all filters
+                </button>
+              }
+            />
+          )}
         </SurfaceCard>
       ) : (
         <>
@@ -1145,10 +1310,10 @@ export function AnalysisPage() {
           {automatedInsights.length > 0 && (
             <SurfaceCard variant="elevated" className="mb-8 p-5">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold tracking-tight text-[#F4F6EF]">
+                <h2 className="text-sm font-semibold tracking-tight text-[#F5F7F2]">
                   Computed Slice Findings
                 </h2>
-                <span className="font-tech text-[11px] text-[#9CA590]">
+                <span className="font-tech text-[11px] text-[#A2AD9B]">
                   Derived from {kpis.total_records.toLocaleString('en-US')} active records
                 </span>
               </div>
@@ -1156,7 +1321,7 @@ export function AnalysisPage() {
                 {automatedInsights.map((line, i) => (
                   <li
                     key={i}
-                    className="verdant-sub-surface px-3.5 py-2.5 text-[13px] leading-relaxed text-[#D7DDD0]"
+                    className="verdant-sub-surface px-3.5 py-2.5 text-[13px] leading-relaxed text-[#D5DCCF]"
                   >
                     {line}
                   </li>
@@ -1166,7 +1331,7 @@ export function AnalysisPage() {
           )}
 
           {/* 2x2 Charts Grid */}
-          <div className={`mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2 ${loading ? 'opacity-70' : 'opacity-100'}`}>
+          <div className={`mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2 ${isSyncing ? 'opacity-70' : 'opacity-100'}`}>
             <CategoryAverageChartCard
               byCategory={analytics.by_category || []}
               totalRecords={kpis.total_records}
@@ -1210,7 +1375,7 @@ export function AnalysisPage() {
             <SurfaceCard variant="accent" className="verdant-deferred-section relative mb-8 overflow-hidden p-6" aria-live="polite">
               {!prefersReduced && (
                 <div
-                  className="verdant-hairline-glide pointer-events-none absolute top-0 left-0 h-px w-44 bg-gradient-to-r from-transparent via-[#C6FA32]/75 to-transparent"
+                  className="verdant-hairline-glide pointer-events-none absolute top-0 left-0 h-px w-44 bg-gradient-to-r from-transparent via-[#B4EE2B]/75 to-transparent"
                   aria-hidden="true"
                 />
               )}
@@ -1224,12 +1389,12 @@ export function AnalysisPage() {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
                     <div>
-                      <div className="inline-flex items-center gap-2 font-tech text-[11px] uppercase tracking-wider text-[#C6FA32]">
-                        <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
+                      <div className="inline-flex items-center gap-2 font-tech text-[11px] uppercase tracking-wider text-[#B4EE2B]">
+                        <span className="verdant-live-dot h-1.5 w-1.5 bg-[#B4EE2B] text-[#B4EE2B]" aria-hidden="true" />
                         <span>Category Drill-Down · Selected From Chart</span>
                       </div>
-                      <h2 className="mt-1 font-editorial text-3xl text-[#F4F6EF]">{drilldownCat.category}</h2>
-                      <p className="mt-1 text-[13px] text-[#A3AC97]">
+                      <h2 className="mt-1 font-editorial text-3xl text-[#F5F7F2]">{drilldownCat.category}</h2>
+                      <p className="mt-1 text-[13px] text-[#A9B3A1]">
                         Contextual breakdown across {drilldownCat.records.toLocaleString('en-US')} matching records in the
                         active slice.
                       </p>
@@ -1243,7 +1408,7 @@ export function AnalysisPage() {
                         weather: filters.weather !== 'All' ? filters.weather : undefined,
                         promotion: filters.promotion !== 'All' ? filters.promotion : undefined,
                       })}`}
-                      className="verdant-cta-glow inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#C6FA32] px-5 py-2 text-xs font-semibold text-[#080A07] hover:bg-[#D4FC65]"
+                      className="verdant-cta-glow inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#B4EE2B] px-5 py-2 text-xs font-semibold text-[#070907] hover:bg-[#C8F75E]"
                     >
                       <span>Model {drilldownCat.category} in Predictor</span>
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1252,35 +1417,35 @@ export function AnalysisPage() {
 
                   <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
                     <div className="verdant-sub-surface p-3.5">
-                      <div className="font-tech text-[11px] uppercase text-[#9CA590]">Total Waste</div>
-                      <div className="mt-1 font-sans text-2xl font-semibold tabular-nums text-[#F4F6EF]">
+                      <div className="font-tech text-[11px] uppercase text-[#A2AD9B]">Total Waste</div>
+                      <div className="mt-1 font-sans text-2xl font-semibold tabular-nums text-[#F5F7F2]">
                         <CountUpMetric value={drilldownCat.total_waste} decimals={0} duration={500} />{' '}
-                        <span className="font-tech text-xs text-[#C6FA32]">kg</span>
+                        <span className="font-tech text-xs text-[#B4EE2B]">kg</span>
                       </div>
                     </div>
                     <div className="verdant-sub-surface p-3.5">
-                      <div className="font-tech text-[11px] uppercase text-[#9CA590]">Average Waste</div>
-                      <div className="mt-1 font-sans text-2xl font-semibold tabular-nums text-[#F4F6EF]">
+                      <div className="font-tech text-[11px] uppercase text-[#A2AD9B]">Average Waste</div>
+                      <div className="mt-1 font-sans text-2xl font-semibold tabular-nums text-[#F5F7F2]">
                         <CountUpMetric value={drilldownCat.avg_waste} decimals={2} duration={500} />{' '}
-                        <span className="font-tech text-xs text-[#9CA590]">kg</span>
+                        <span className="font-tech text-xs text-[#A2AD9B]">kg</span>
                       </div>
                     </div>
                     <div className="verdant-sub-surface p-3.5">
-                      <div className="font-tech text-[11px] uppercase text-[#9CA590]">Record Count</div>
-                      <div className="mt-1 font-sans text-2xl font-semibold tabular-nums text-[#F4F6EF]">
+                      <div className="font-tech text-[11px] uppercase text-[#A2AD9B]">Record Count</div>
+                      <div className="mt-1 font-sans text-2xl font-semibold tabular-nums text-[#F5F7F2]">
                         <CountUpMetric value={drilldownCat.records} decimals={0} duration={500} />
                       </div>
                     </div>
                     <div className="verdant-sub-surface p-3.5">
-                      <div className="font-tech text-[11px] uppercase text-[#9CA590]">Donation Frequency</div>
-                      <div className="mt-1 font-sans text-2xl font-semibold tabular-nums text-[#C6FA32]">
+                      <div className="font-tech text-[11px] uppercase text-[#A2AD9B]">Donation Frequency</div>
+                      <div className="mt-1 font-sans text-2xl font-semibold tabular-nums text-[#B4EE2B]">
                         {drilldownCat.donation_rate_pct ??
                           (drilldownCat.records > 0
                             ? ((drilldownCat.donations / drilldownCat.records) * 100).toFixed(1)
                             : '0.0')}
                         %
                       </div>
-                      <div className="mt-0.5 font-tech text-[11px] text-[#9CA590]">
+                      <div className="mt-0.5 font-tech text-[11px] text-[#A2AD9B]">
                         {drilldownCat.donations} of {drilldownCat.records} donated
                       </div>
                     </div>
@@ -1288,17 +1453,17 @@ export function AnalysisPage() {
 
                   {drilldownReasons.length > 0 && (
                     <div className="mt-5 border-t border-white/[0.08] pt-4">
-                      <h3 className="font-tech text-xs uppercase tracking-wider text-[#E4E9DC]">
+                      <h3 className="font-tech text-xs uppercase tracking-wider text-[#E4E9DF]">
                         Waste Reason Distribution for {drilldownCat.category}
                       </h3>
                       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
                         {drilldownReasons.map((r) => (
                           <div key={r.reason} className="verdant-sub-surface p-3">
-                            <div className="font-tech text-xs font-medium text-[#F4F6EF]">{r.reason}</div>
-                            <div className="mt-1 font-tech text-xs tabular-nums text-[#C6FA32]">
+                            <div className="font-tech text-xs font-medium text-[#F5F7F2]">{r.reason}</div>
+                            <div className="mt-1 font-tech text-xs tabular-nums text-[#B4EE2B]">
                               {r.total_waste.toLocaleString('en-US')} kg ({r.share_of_waste_pct}%)
                             </div>
-                            <div className="mt-0.5 font-tech text-[11px] text-[#9CA590]">
+                            <div className="mt-0.5 font-tech text-[11px] text-[#A2AD9B]">
                               n = {r.count.toLocaleString('en-US')} logs
                             </div>
                           </div>

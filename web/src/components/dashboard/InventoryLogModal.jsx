@@ -287,7 +287,7 @@ export function InventoryLogModal({
   };
 
   const fieldClass =
-    'min-h-[38px] w-full rounded-lg border border-white/14 bg-[#0C0F08] px-3 py-1.5 text-xs text-[#F4F6EF] placeholder:text-[#848D78] transition-colors hover:border-white/28 focus:border-[#C6FA32] focus:outline-none focus:ring-2 focus:ring-[#C6FA32]/20';
+    'min-h-[38px] w-full rounded-lg border border-white/14 bg-[#0D100B] px-3 py-1.5 text-xs text-[#F5F7F2] placeholder:text-[#858F7D] transition-colors hover:border-white/28 focus:border-[#B4EE2B] focus:outline-none focus:ring-2 focus:ring-[#B4EE2B]/20';
 
   return createPortal(
     <AnimatePresence>
@@ -310,20 +310,20 @@ export function InventoryLogModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReduced ? undefined : { opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
-            className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-[#C6FA32]/28 bg-[#11150C] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
+            className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-[#B4EE2B]/28 bg-[#12160f] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
           >
         <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-tech text-[11px] uppercase tracking-wider text-[#C6FA32]">
+              <span className="font-tech text-[11px] uppercase tracking-wider text-[#B4EE2B]">
                 {isEdit ? `Edit Log · ${initialRecord.id}` : 'New Batch Entry'}
               </span>
               <StatusPill status={levelTone}>{previewLevel} Tier Preview</StatusPill>
             </div>
-            <h2 id="inv-modal-title" className="mt-1 text-lg font-semibold tracking-tight text-[#F4F6EF]">
+            <h2 id="inv-modal-title" className="mt-1 text-lg font-semibold tracking-tight text-[#F5F7F2]">
               {isEdit ? 'Update Operational Inventory Batch' : 'Log Inventory & Waste Batch'}
             </h2>
-            <p className="mt-0.5 text-[12.5px] text-[#9CA590]">
+            <p className="mt-0.5 text-[12.5px] text-[#A2AD9B]">
               Saves directly to your workspace and recalculates live Dashboard &amp; Analysis metrics alongside the 2025 baseline.
             </p>
           </div>
@@ -333,7 +333,7 @@ export function InventoryLogModal({
             onClick={onClose}
             disabled={submitting}
             aria-label="Close inventory modal"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-[#9CA590] transition hover:border-white/25 hover:text-[#F4F6EF]"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-[#A2AD9B] transition hover:border-white/25 hover:text-[#F5F7F2]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -342,7 +342,7 @@ export function InventoryLogModal({
         <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
           {!isEdit && businesses.length > 1 && (
             <div>
-              <label htmlFor="log-business-profile" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+              <label htmlFor="log-business-profile" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                 Business Profile
               </label>
               <select
@@ -368,7 +368,7 @@ export function InventoryLogModal({
           )}
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
             <div>
-              <label htmlFor="log-date" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+              <label htmlFor="log-date" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                 Batch Date
               </label>
               <input
@@ -378,11 +378,11 @@ export function InventoryLogModal({
                 onChange={(e) => handleChange('date', e.target.value)}
                 className={`${fieldClass} font-tech`}
               />
-              {errors.date && <p className="mt-1 text-[11px] text-[#F49A87]">{errors.date}</p>}
+              {errors.date && <p className="mt-1 text-[11px] text-[#F39F8B]">{errors.date}</p>}
             </div>
 
             <div>
-              <label htmlFor="log-biz" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+              <label htmlFor="log-biz" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                 Business Type
               </label>
               <select
@@ -400,7 +400,7 @@ export function InventoryLogModal({
             </div>
 
             <div>
-              <label htmlFor="log-cat" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+              <label htmlFor="log-cat" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                 Food Category
               </label>
               <select
@@ -420,7 +420,7 @@ export function InventoryLogModal({
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
             <div>
-              <label htmlFor="log-purchase" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+              <label htmlFor="log-purchase" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                 Purchase Qty (kg)
               </label>
               <input
@@ -434,12 +434,12 @@ export function InventoryLogModal({
                 className={`${fieldClass} font-tech tabular-nums`}
               />
               {errors.purchase_quantity && (
-                <p className="mt-1 text-[11px] text-[#F49A87]">{errors.purchase_quantity}</p>
+                <p className="mt-1 text-[11px] text-[#F39F8B]">{errors.purchase_quantity}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="log-demand" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+              <label htmlFor="log-demand" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                 Daily Demand (kg)
               </label>
               <input
@@ -453,12 +453,12 @@ export function InventoryLogModal({
                 placeholder="Optional"
                 className={`${fieldClass} font-tech tabular-nums`}
               />
-              {errors.daily_demand && <p className="mt-1 text-[11px] text-[#F49A87]">{errors.daily_demand}</p>}
+              {errors.daily_demand && <p className="mt-1 text-[11px] text-[#F39F8B]">{errors.daily_demand}</p>}
             </div>
 
             <div>
               <div className="mb-1 flex items-center justify-between gap-1">
-                <label htmlFor="log-waste" className="font-tech text-[11px] uppercase text-[#9CA590]">
+                <label htmlFor="log-waste" className="font-tech text-[11px] uppercase text-[#A2AD9B]">
                   Waste Qty (kg)
                 </label>
                 {!isEdit && (
@@ -466,7 +466,7 @@ export function InventoryLogModal({
                     type="button"
                     onClick={handleEstimateWaste}
                     disabled={estimating || apiStatus !== 'online'}
-                    className="inline-flex items-center gap-1 font-tech text-[10.5px] text-[#C6FA32] hover:underline disabled:opacity-45"
+                    className="inline-flex items-center gap-1 font-tech text-[10.5px] text-[#B4EE2B] hover:underline disabled:opacity-45"
                   >
                     {estimating ? (
                       <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
@@ -487,13 +487,13 @@ export function InventoryLogModal({
                 onChange={(e) => handleChange('waste_quantity', e.target.value)}
                 className={`${fieldClass} font-tech tabular-nums`}
               />
-              {errors.waste_quantity && <p className="mt-1 text-[11px] text-[#F49A87]">{errors.waste_quantity}</p>}
+              {errors.waste_quantity && <p className="mt-1 text-[11px] text-[#F39F8B]">{errors.waste_quantity}</p>}
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-4">
             <div>
-              <label htmlFor="log-shelf" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+              <label htmlFor="log-shelf" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                 Shelf Life (days)
               </label>
               <input
@@ -506,11 +506,11 @@ export function InventoryLogModal({
                 onChange={(e) => handleChange('shelf_life_days', e.target.value)}
                 className={`${fieldClass} font-tech tabular-nums`}
               />
-              {errors.shelf_life_days && <p className="mt-1 text-[11px] text-[#F49A87]">{errors.shelf_life_days}</p>}
+              {errors.shelf_life_days && <p className="mt-1 text-[11px] text-[#F39F8B]">{errors.shelf_life_days}</p>}
             </div>
 
             <div>
-              <label htmlFor="log-temp" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+              <label htmlFor="log-temp" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                 Storage Temp (°C)
               </label>
               <input
@@ -524,12 +524,12 @@ export function InventoryLogModal({
                 className={`${fieldClass} font-tech tabular-nums`}
               />
               {errors.storage_temperature && (
-                <p className="mt-1 text-[11px] text-[#F49A87]">{errors.storage_temperature}</p>
+                <p className="mt-1 text-[11px] text-[#F39F8B]">{errors.storage_temperature}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="log-weather" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+              <label htmlFor="log-weather" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                 Weather
               </label>
               <select
@@ -547,7 +547,7 @@ export function InventoryLogModal({
             </div>
 
             <div>
-              <label htmlFor="log-promo" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+              <label htmlFor="log-promo" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                 Promotion
               </label>
               <select
@@ -567,7 +567,7 @@ export function InventoryLogModal({
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
-              <label htmlFor="log-reason" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+              <label htmlFor="log-reason" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                 Waste Reason
               </label>
               <select
@@ -585,7 +585,7 @@ export function InventoryLogModal({
             </div>
 
             <div>
-              <label htmlFor="log-donation" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+              <label htmlFor="log-donation" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
                 Donation Status
               </label>
               <select
@@ -604,7 +604,7 @@ export function InventoryLogModal({
           </div>
 
           <div>
-            <label htmlFor="log-notes" className="mb-1 block font-tech text-[11px] uppercase text-[#9CA590]">
+            <label htmlFor="log-notes" className="mb-1 block font-tech text-[11px] uppercase text-[#A2AD9B]">
               Operational Notes (optional)
             </label>
             <input
@@ -621,14 +621,14 @@ export function InventoryLogModal({
           {apiError && (
             <div
               role="alert"
-              className="rounded-xl border border-[#E86A50]/40 bg-[#E86A50]/10 px-3.5 py-2.5 text-xs text-[#F4B4A6]"
+              className="rounded-xl border border-[#E86F51]/40 bg-[#E86F51]/10 px-3.5 py-2.5 text-xs text-[#F6BEB0]"
             >
               {apiError}
             </div>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
-            <span className="font-tech text-[11px] text-[#9CA590]">
+            <span className="font-tech text-[11px] text-[#A2AD9B]">
               {form.prediction_id ? `Linked forecast: ${form.prediction_id}` : `Ref band: ${categoryGuide?.idealTempRange || 'Standard'}`}
             </span>
             <div className="flex items-center gap-2.5">
@@ -636,14 +636,14 @@ export function InventoryLogModal({
                 type="button"
                 onClick={onClose}
                 disabled={submitting}
-                className="min-h-[38px] rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 font-tech text-xs text-[#D7DDD0] hover:border-white/30 hover:text-[#F4F6EF]"
+                className="min-h-[38px] rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 font-tech text-xs text-[#D5DCCF] hover:border-white/30 hover:text-[#F5F7F2]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting || apiStatus !== 'online'}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#C6FA32] px-5 py-1.5 text-xs font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#B4EE2B] px-5 py-1.5 text-xs font-semibold text-[#070907] transition-colors hover:bg-[#C8F75E] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                 <span>{isEdit ? 'Save Changes' : 'Save Batch'}</span>

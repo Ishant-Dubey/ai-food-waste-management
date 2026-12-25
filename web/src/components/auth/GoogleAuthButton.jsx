@@ -35,11 +35,11 @@ export function GoogleAuthButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="group inline-flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[12px] border border-white/15 bg-[#11150C] px-5 text-[14px] font-medium text-[#F4F6EF] transition-all duration-150 hover:border-[#C6FA32]/45 hover:bg-[#171D10] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FA32]/40 disabled:pointer-events-none disabled:opacity-55"
+      className="group inline-flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[12px] border border-white/15 bg-[#12160f] px-5 text-[14px] font-medium text-[#F5F7F2] transition-all duration-150 hover:border-[#B4EE2B]/45 hover:bg-[#192213] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B4EE2B]/40 disabled:pointer-events-none disabled:opacity-55"
     >
       {loading ? (
         <>
-          <Loader2 className="h-4 w-4 animate-spin text-[#C6FA32]" aria-hidden="true" />
+          <Loader2 className="h-4 w-4 animate-spin text-[#B4EE2B]" aria-hidden="true" />
           <span>{loadingLabel}</span>
         </>
       ) : (
@@ -56,7 +56,7 @@ export function AuthMethodDivider({ label = 'Or continue with email' }) {
   return (
     <div className="relative flex items-center py-1" aria-hidden="true">
       <div className="flex-grow border-t border-white/[0.08]" />
-      <span className="mx-3 shrink-0 font-tech text-[10px] uppercase tracking-[0.16em] text-[#848D78]">
+      <span className="mx-3 shrink-0 font-tech text-[10px] uppercase tracking-[0.16em] text-[#858F7D]">
         {label}
       </span>
       <div className="flex-grow border-t border-white/[0.08]" />

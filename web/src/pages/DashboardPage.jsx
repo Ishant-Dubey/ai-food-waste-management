@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { useAuthState, useDataState, useStatusState } from '../context/AppContext';
 import { OfflineBanner } from '../components/OfflineBanner';
+import { DatasetScopeToggle } from '../components/DatasetScopeToggle';
 import { PageHeader } from '../components/PageHeader';
 import { StatusPill } from '../components/StatusPill';
 import { ChartTooltip } from '../components/ChartTooltip';
@@ -53,7 +54,7 @@ const InventoryLogModal = lazy(() =>
 const PAGE_SIZE = 10;
 
 const SELECT_CLASS =
-  'verdant-select min-h-[38px] rounded-lg border border-white/14 bg-[#0C0F08] px-3 py-1.5 font-tech text-xs text-[#F4F6EF] transition-colors hover:border-white/28 focus:border-[#C6FA32] focus:outline-none focus:ring-2 focus:ring-[#C6FA32]/20';
+  'verdant-select min-h-[38px] rounded-lg border border-white/14 bg-[#0D100B] px-3 py-1.5 font-tech text-xs text-[#F5F7F2] transition-colors hover:border-white/28 focus:border-[#B4EE2B] focus:outline-none focus:ring-2 focus:ring-[#B4EE2B]/20';
 
 function wasteTone(level) {
   if (level === 'High') return 'coral';
@@ -110,6 +111,8 @@ const MonthlyTrendChartCard = memo(function MonthlyTrendChartCard({
       sampleCount={totalRecords}
       loading={loadingDashboard && monthlyTrend.length === 0}
       isEmpty={monthlyTrend.length === 0}
+      emptyTitle="No monthly waste trend yet"
+      emptyDescription="Log inventory batches to chart monthly waste totals and averages."
       tableCaption="Monthly food waste totals, averages, and record counts"
       tableColumns={[
         { key: 'label', label: 'Month' },
@@ -122,7 +125,7 @@ const MonthlyTrendChartCard = memo(function MonthlyTrendChartCard({
         <div
           role="group"
           aria-label="Monthly trend metric"
-          className="inline-flex rounded-full border border-white/12 bg-[#090D06]/55 p-0.5 font-tech text-[11px]"
+          className="inline-flex rounded-full border border-white/12 bg-[#0A0D08]/55 p-0.5 font-tech text-[11px]"
         >
           {[
             { key: 'total_waste', label: 'Total kg' },
@@ -135,8 +138,8 @@ const MonthlyTrendChartCard = memo(function MonthlyTrendChartCard({
               onClick={() => onTrendMetricChange(opt.key)}
               className={`rounded-full px-2.5 py-1 transition-colors ${
                 trendMetric === opt.key
-                  ? 'bg-[#C6FA32] font-semibold text-[#080A07]'
-                  : 'text-[#9CA590] hover:text-[#F4F6EF]'
+                  ? 'bg-[#B4EE2B] font-semibold text-[#070907]'
+                  : 'text-[#A2AD9B] hover:text-[#F5F7F2]'
               }`}
             >
               {opt.label}
@@ -148,11 +151,22 @@ const MonthlyTrendChartCard = memo(function MonthlyTrendChartCard({
         peakMonth && (
           <div className="flex flex-wrap items-center justify-between gap-2 font-tech text-xs">
             <span>
-              Peak month: <strong className="text-[#C6FA32]">{peakMonth.label}</strong> (
-              {peakMonth[trendMetric].toLocaleString('en-US')} kg · {peakMonth.records} logs)
+              {monthlyTrend.length === 1 ? (
+                <>
+                  Active month: <strong className="text-[#B4EE2B]">{peakMonth.label}</strong> (
+                  {peakMonth[trendMetric].toLocaleString('en-US')} kg · {peakMonth.records} logs)
+                </>
+              ) : (
+                <>
+                  Peak month: <strong className="text-[#B4EE2B]">{peakMonth.label}</strong> (
+                  {peakMonth[trendMetric].toLocaleString('en-US')} kg · {peakMonth.records} logs)
+                </>
+              )}
             </span>
-            <span className="text-[#9CA590]">
-              Period mean: {meanTrendValue.toLocaleString('en-US')} kg
+            <span className="text-[#A2AD9B]">
+              {monthlyTrend.length === 1
+                ? 'Log across more dates to reveal seasonality'
+                : `Period mean: ${meanTrendValue.toLocaleString('en-US')} kg`}
             </span>
           </div>
         )
@@ -163,20 +177,20 @@ const MonthlyTrendChartCard = memo(function MonthlyTrendChartCard({
           <AreaChart data={monthlyTrend} margin={{ top: 10, right: 14, left: 0, bottom: 4 }}>
             <defs>
               <linearGradient id="dashAreaFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#C6FA32" stopOpacity={0.28} />
-                <stop offset="95%" stopColor="#C6FA32" stopOpacity={0.02} />
+                <stop offset="5%" stopColor="#B4EE2B" stopOpacity={0.28} />
+                <stop offset="95%" stopColor="#B4EE2B" stopOpacity={0.02} />
               </linearGradient>
             </defs>
             <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
             <XAxis
               dataKey="label"
               minTickGap={12}
-              tick={{ fill: '#9CA590', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
+              tick={{ fill: '#A2AD9B', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
               axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
               tickLine={false}
             />
             <YAxis
-              tick={{ fill: '#9CA590', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
+              tick={{ fill: '#A2AD9B', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
               axisLine={false}
               tickLine={false}
               width={48}
@@ -184,25 +198,26 @@ const MonthlyTrendChartCard = memo(function MonthlyTrendChartCard({
             {meanTrendValue > 0 && (
               <ReferenceLine
                 y={meanTrendValue}
-                stroke="rgba(198, 250, 50, 0.45)"
+                stroke="rgba(180, 238, 43, 0.45)"
                 strokeDasharray="4 4"
               />
             )}
             <Tooltip
               content={<ChartTooltip />}
-              cursor={{ stroke: 'rgba(198, 250, 50, 0.35)', strokeWidth: 1, strokeDasharray: '3 3' }}
+              cursor={{ stroke: 'rgba(180, 238, 43, 0.35)', strokeWidth: 1, strokeDasharray: '3 3' }}
             />
             <Area
               type="monotone"
               dataKey={trendMetric}
               name={trendMetric === 'total_waste' ? 'Total Waste' : 'Mean Waste / Record'}
-              stroke="#C6FA32"
+              stroke="#B4EE2B"
               strokeWidth={2.2}
               fill="url(#dashAreaFill)"
               isAnimationActive={!prefersReduced}
               animationDuration={680}
               animationEasing="ease-out"
-              activeDot={{ r: 5, fill: '#C6FA32', stroke: '#080A07', strokeWidth: 2 }}
+              dot={monthlyTrend.length <= 2 ? { r: 5, fill: '#B4EE2B', stroke: '#070907', strokeWidth: 1.5 } : false}
+              activeDot={{ r: 5, fill: '#B4EE2B', stroke: '#070907', strokeWidth: 2 }}
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -226,6 +241,8 @@ const CategoryBreakdownChartCard = memo(function CategoryBreakdownChartCard({
       sampleCount={totalRecords}
       loading={loadingDashboard && byCategory.length === 0}
       isEmpty={byCategory.length === 0}
+      emptyTitle="No category waste recorded yet"
+      emptyDescription="Log inventory batches to compare food categories and identify hotspots."
       tableCaption="Food waste totals, mean per record, and sample sizes by food category"
       tableColumns={[
         { key: 'category', label: 'Category' },
@@ -236,12 +253,12 @@ const CategoryBreakdownChartCard = memo(function CategoryBreakdownChartCard({
       tableRows={byCategory}
       footer={
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-0.5 font-tech text-[11px] text-[#9CA590]">Open:</span>
+          <span className="mr-0.5 font-tech text-[11px] text-[#A2AD9B]">Open:</span>
           {byCategory.map((cat) => (
             <Link
               key={cat.category}
               to={`/analysis?food_category=${encodeURIComponent(cat.category)}`}
-              className="rounded-full border border-white/12 bg-white/[0.04] px-2 py-0.5 font-tech text-[10.5px] whitespace-nowrap text-[#D7DDD0] transition-colors hover:border-[#C6FA32]/50 hover:text-[#C6FA32]"
+              className="rounded-full border border-white/12 bg-white/[0.04] px-2 py-0.5 font-tech text-[10.5px] whitespace-nowrap text-[#D5DCCF] transition-colors hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B]"
             >
               {cat.category}
             </Link>
@@ -255,7 +272,7 @@ const CategoryBreakdownChartCard = memo(function CategoryBreakdownChartCard({
             <CartesianGrid stroke="rgba(255,255,255,0.06)" horizontal={false} />
             <XAxis
               type="number"
-              tick={{ fill: '#9CA590', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
+              tick={{ fill: '#A2AD9B', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
               axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
               tickLine={false}
             />
@@ -263,7 +280,7 @@ const CategoryBreakdownChartCard = memo(function CategoryBreakdownChartCard({
               type="category"
               dataKey="category"
               width={102}
-              tick={{ fill: '#E4E9DC', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
+              tick={{ fill: '#E4E9DF', fontSize: 11, fontFamily: 'IBM Plex Mono' }}
               axisLine={false}
               tickLine={false}
             />
@@ -284,7 +301,7 @@ const CategoryBreakdownChartCard = memo(function CategoryBreakdownChartCard({
               }}
             >
               {byCategory.map((entry, idx) => (
-                <Cell key={entry.category} fill={idx === 0 ? '#C6FA32' : '#5E6B50'} />
+                <Cell key={entry.category} fill={idx === 0 ? '#B4EE2B' : '#505E43'} />
               ))}
             </Bar>
           </BarChart>
@@ -325,18 +342,22 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
           <div>
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold tracking-tight text-[#F4F6EF]">Waste by Business Type</h2>
-                <p className="mt-0.5 text-[13px] text-[#9CA590]">
+                <h2 className="text-base font-semibold tracking-tight text-[#F5F7F2]">Waste by Business Type</h2>
+                <p className="mt-0.5 text-[13px] text-[#A2AD9B]">
                   Total volume (kg) vs mean waste per record; click to filter Analysis
                 </p>
               </div>
-              <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-tech text-[11px] text-[#9CA590]">
+              <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-tech text-[11px] text-[#A2AD9B]">
                 kg
               </span>
             </div>
 
             {byBusiness.length === 0 ? (
-              <EmptyState className="mt-4" title="No facility breakdown available" />
+              <EmptyState
+                className="mt-4 min-h-[130px]"
+                title="No facility breakdown yet"
+                description="Log batches for your business to compare volume and waste rate."
+              />
             ) : (
               <div className="mt-4 space-y-2.5">
                 {byBusiness.map((biz, idx) => {
@@ -345,22 +366,22 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
                     <Link
                       key={biz.business_type}
                       to={`/analysis?business_type=${encodeURIComponent(biz.business_type)}`}
-                      className="verdant-sub-surface group block p-3.5 transition-colors hover:border-[#C6FA32]/35"
+                      className="verdant-sub-surface group block p-3.5 transition-colors hover:border-[#B4EE2B]/35"
                     >
                       <div className="flex items-center justify-between gap-2 text-sm">
                         <div>
-                          <div className="font-medium text-[#F4F6EF] transition-colors group-hover:text-[#C6FA32]">
+                          <div className="font-medium text-[#F5F7F2] transition-colors group-hover:text-[#B4EE2B]">
                             {biz.business_type}
                           </div>
-                          <div className="font-tech text-[11.5px] text-[#9CA590]">
+                          <div className="font-tech text-[11.5px] text-[#A2AD9B]">
                             n = {biz.records.toLocaleString('en-US')} records · {biz.waste_rate_pct}% waste rate
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="font-tech text-xs font-medium tabular-nums text-[#F4F6EF]">
+                          <div className="font-tech text-xs font-medium tabular-nums text-[#F5F7F2]">
                             {biz.total_waste.toLocaleString('en-US')} kg total
                           </div>
-                          <div className="font-tech text-[11.5px] tabular-nums text-[#9CA590]">
+                          <div className="font-tech text-[11.5px] tabular-nums text-[#A2AD9B]">
                             {biz.avg_waste.toFixed(2)} kg avg
                           </div>
                         </div>
@@ -369,7 +390,7 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
                         <AnimatedProgressBar
                           percentage={pct}
                           delay={idx * 0.05}
-                          className={idx === 0 ? 'bg-[#C6FA32]' : 'bg-[#6A755C]'}
+                          className={idx === 0 ? 'bg-[#B4EE2B]' : 'bg-[#5F6E51]'}
                         />
                       </div>
                     </Link>
@@ -381,54 +402,70 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
 
           <div className="border-t border-white/[0.08] pt-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[#F4F6EF]">Recorded Waste Reasons</h3>
-              <span className="font-tech text-[11px] text-[#9CA590]">Share of wasted kg</span>
+              <h3 className="text-sm font-semibold text-[#F5F7F2]">Recorded Waste Reasons</h3>
+              <span className="font-tech text-[11px] text-[#A2AD9B]">Share of wasted kg</span>
             </div>
-            <div className="mt-3 space-y-3">
-              {byReason
-                .filter((r) => r.reason !== 'No Waste')
-                .map((r, idx) => (
-                  <div key={r.reason}>
-                    <div className="mb-1 flex flex-wrap justify-between gap-2 font-tech text-[12px]">
-                      <span className="text-[#E4E9DC]">
-                        {r.reason}{' '}
-                        <span className="text-[#8C9580]">(n = {r.count.toLocaleString('en-US')})</span>
-                      </span>
-                      <span className="tabular-nums text-[#D7DDD0]">
-                        {r.total_waste.toLocaleString('en-US')} kg ({r.share_of_waste_pct}%)
-                      </span>
+            {(() => {
+              const reasonDrivers = byReason.filter((r) => r.reason !== 'No Waste');
+              if (reasonDrivers.length === 0) {
+                return (
+                  <EmptyState
+                    className="mt-3 min-h-[116px] p-4"
+                    title={byReason.length > 0 ? 'No waste reasons flagged' : 'No waste reasons recorded yet'}
+                    description={
+                      byReason.length > 0
+                        ? 'All recorded batches in this scope reported No Waste.'
+                        : 'Log inventory batches with a waste reason to see your main loss drivers.'
+                    }
+                  />
+                );
+              }
+              return (
+                <div className="mt-3 space-y-3">
+                  {reasonDrivers.map((r, idx) => (
+                    <div key={r.reason}>
+                      <div className="mb-1 flex flex-wrap justify-between gap-2 font-tech text-[12px]">
+                        <span className="text-[#E4E9DF]">
+                          {r.reason}{' '}
+                          <span className="text-[#8E9886]">(n = {r.count.toLocaleString('en-US')})</span>
+                        </span>
+                        <span className="tabular-nums text-[#D5DCCF]">
+                          {r.total_waste.toLocaleString('en-US')} kg ({r.share_of_waste_pct}%)
+                        </span>
+                      </div>
+                      <AnimatedProgressBar
+                        percentage={Math.max(3, r.share_of_waste_pct)}
+                        delay={idx * 0.05}
+                        className={idx === 0 ? 'bg-[#B4EE2B]' : 'bg-[#5F6E51]'}
+                      />
                     </div>
-                    <AnimatedProgressBar
-                      percentage={Math.max(3, r.share_of_waste_pct)}
-                      delay={idx * 0.05}
-                      className={idx === 0 ? 'bg-[#C6FA32]' : 'bg-[#6A755C]'}
-                    />
-                  </div>
-                ))}
-            </div>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         </SurfaceCard>
       </div>
 
       <div className="space-y-6 lg:col-span-6">
-        <SurfaceCard className="p-5">
+        <SurfaceCard className={`p-5 ${recentPredictions.length === 0 ? 'flex h-full flex-col' : ''}`}>
           <div className="mb-3.5 flex flex-wrap items-start justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold tracking-tight text-[#F4F6EF]">
+                <h2 className="text-base font-semibold tracking-tight text-[#F5F7F2]">
                   Donation Handovers
                 </h2>
                 <StatusPill status={apiStatus === 'online' ? 'limeOutline' : 'neutral'}>
                   {recentHandovers.length} saved
                 </StatusPill>
               </div>
-              <p className="mt-0.5 text-[13px] text-[#9CA590]">
+              <p className="mt-0.5 text-[13px] text-[#A2AD9B]">
                 Verified cold-chain checklists and surplus dispatches
               </p>
             </div>
             <Link
               to="/donations"
-              className="inline-flex items-center gap-1 font-tech text-xs text-[#C6FA32] hover:underline"
+              className="inline-flex items-center gap-1 font-tech text-xs text-[#B4EE2B] hover:underline"
             >
               <span>Open Advisory</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -443,7 +480,7 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
               action={
                 <Link
                   to="/donations"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/10 px-4 py-1.5 font-tech text-xs text-[#C6FA32] hover:bg-[#C6FA32]/20"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#B4EE2B]/40 bg-[#B4EE2B]/10 px-4 py-1.5 font-tech text-xs text-[#B4EE2B] hover:bg-[#B4EE2B]/20"
                 >
                   <span>Start Donation Triage</span>
                   <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -460,17 +497,17 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-tech text-[11px] text-[#C6FA32]">{h.handover_id}</span>
-                        <span className="text-sm font-medium text-[#F4F6EF]">
+                        <span className="font-tech text-[11px] text-[#B4EE2B]">{h.handover_id}</span>
+                        <span className="text-sm font-medium text-[#F5F7F2]">
                           {h.business_type} · {h.food_category}
                         </span>
                       </div>
-                      <div className="mt-0.5 font-tech text-[11px] text-[#9CA590]">
+                      <div className="mt-0.5 font-tech text-[11px] text-[#A2AD9B]">
                         {h.estimated_recoverable_kg} kg recoverable ({h.estimated_meal_range} meals) · Checklist{' '}
                         {h.verified_count}/{h.total_steps}
                       </div>
                       {(h.responsible_person || h.recipient_org) && (
-                        <div className="mt-1 text-[11.5px] text-[#B4BCA9]">
+                        <div className="mt-1 text-[11.5px] text-[#B2BCAA]">
                           {h.responsible_person ? `Reviewer: ${h.responsible_person}` : ''}
                           {h.responsible_person && h.recipient_org ? ' · ' : ''}
                           {h.recipient_org ? `Recipient: ${h.recipient_org}` : ''}
@@ -483,7 +520,7 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
                   </div>
 
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-2.5">
-                    <span className="font-tech text-[10.5px] text-[#8C9580]">
+                    <span className="font-tech text-[10.5px] text-[#8E9886]">
                       Updated {String(h.updated_at || h.created_at || '').replace('T', ' ')}
                     </span>
                     <div className="flex items-center gap-2">
@@ -492,7 +529,7 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
                           type="button"
                           disabled={busyRowId === h.handover_id}
                           onClick={() => onMarkHandoverDispatched(h.handover_id)}
-                          className="inline-flex items-center gap-1 rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/12 px-2.5 py-0.5 font-tech text-[11px] text-[#C6FA32] hover:bg-[#C6FA32]/22 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-full border border-[#B4EE2B]/40 bg-[#B4EE2B]/12 px-2.5 py-0.5 font-tech text-[11px] text-[#B4EE2B] hover:bg-[#B4EE2B]/22 disabled:opacity-50"
                         >
                           <Check className="h-3 w-3" aria-hidden="true" />
                           <span>Mark Dispatched</span>
@@ -500,7 +537,7 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
                       )}
                       <Link
                         to={`/donations?handover_id=${encodeURIComponent(h.handover_id)}`}
-                        className="font-tech text-[11px] text-[#D7DDD0] underline-offset-2 hover:text-[#C6FA32] hover:underline"
+                        className="font-tech text-[11px] text-[#D5DCCF] underline-offset-2 hover:text-[#B4EE2B] hover:underline"
                       >
                         Inspect Checklist
                       </Link>
@@ -513,7 +550,7 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
                 <button
                   type="button"
                   onClick={() => setShowAllHandovers((v) => !v)}
-                  className="w-full rounded-lg border border-white/10 bg-white/[0.03] py-1.5 font-tech text-[11px] text-[#9CA590] hover:border-white/25 hover:text-[#F4F6EF]"
+                  className="w-full rounded-lg border border-white/10 bg-white/[0.03] py-1.5 font-tech text-[11px] text-[#A2AD9B] hover:border-white/25 hover:text-[#F5F7F2]"
                 >
                   {showAllHandovers ? 'Show fewer handovers' : `Show all ${recentHandovers.length} handovers`}
                 </button>
@@ -528,20 +565,20 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-base font-semibold tracking-tight text-[#F4F6EF]">
+                    <h2 className="text-base font-semibold tracking-tight text-[#F5F7F2]">
                       Saved SVR Predictions
                     </h2>
                     <StatusPill status={apiStatus === 'online' ? 'limeOutline' : 'neutral'}>
                       {apiStatus === 'online' ? 'Saved' : 'Session'} · {recentPredictions.length}
                     </StatusPill>
                   </div>
-                  <p className="text-[13px] text-[#9CA590]">
+                  <p className="text-[13px] text-[#A2AD9B]">
                     Recent saved forecasts — convert any forecast into an operational log
                   </p>
                 </div>
                 <Link
                   to="/donations"
-                  className="group inline-flex items-center gap-1 font-tech text-xs text-[#C6FA32] hover:underline"
+                  className="group inline-flex items-center gap-1 font-tech text-xs text-[#B4EE2B] hover:underline"
                 >
                   Open Advisory{' '}
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -552,21 +589,21 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
                 {visiblePredictions.map((p) => (
                   <div
                     key={p.prediction_id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C6FA32]/25 bg-[#C6FA32]/[0.07] px-3.5 py-2.5"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#B4EE2B]/25 bg-[#B4EE2B]/[0.07] px-3.5 py-2.5"
                   >
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-tech text-[11px] text-[#C6FA32]">{p.prediction_id}</span>
-                        <span className="text-sm font-medium text-[#F4F6EF]">
+                        <span className="font-tech text-[11px] text-[#B4EE2B]">{p.prediction_id}</span>
+                        <span className="text-sm font-medium text-[#F5F7F2]">
                           {p.business_type} · {p.food_category}
                         </span>
                       </div>
-                      <div className="font-tech text-[11.5px] text-[#9CA590]">
+                      <div className="font-tech text-[11.5px] text-[#A2AD9B]">
                         {p.prediction_date} · Order {p.purchase_quantity} kg · Demand {p.daily_demand} kg
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-tech text-sm font-semibold tabular-nums text-[#C6FA32]">
+                      <span className="font-tech text-sm font-semibold tabular-nums text-[#B4EE2B]">
                         {p.predicted_waste_kg} kg
                       </span>
                       <StatusPill status={wasteTone(p.waste_level)}>{p.waste_level}</StatusPill>
@@ -578,7 +615,7 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
                           onMouseEnter={() => { loadInventoryLogModal(); }}
                           onFocus={() => { loadInventoryLogModal(); }}
                           onClick={() => onOpenModalForPrediction(p)}
-                          className="rounded-full border border-[#C6FA32]/35 bg-[#C6FA32]/10 px-2.5 py-0.5 font-tech text-[11px] text-[#C6FA32] hover:bg-[#C6FA32]/20"
+                          className="rounded-full border border-[#B4EE2B]/35 bg-[#B4EE2B]/10 px-2.5 py-0.5 font-tech text-[11px] text-[#B4EE2B] hover:bg-[#B4EE2B]/20"
                         >
                           Log Batch
                         </button>
@@ -586,7 +623,7 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
                       <Link
                         to="/donations"
                         state={{ prediction: p }}
-                        className="font-tech text-[11px] text-[#D7DDD0] underline-offset-2 hover:text-[#C6FA32] hover:underline"
+                        className="font-tech text-[11px] text-[#D5DCCF] underline-offset-2 hover:text-[#B4EE2B] hover:underline"
                       >
                         Advisory
                       </Link>
@@ -596,7 +633,7 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
                             type="button"
                             disabled={busyRowId === p.prediction_id}
                             onClick={() => handleConfirmDeletePrediction(p.prediction_id)}
-                            className="rounded-full border border-[#E86A50]/50 bg-[#E86A50]/15 px-2 py-0.5 font-tech text-[10.5px] text-[#F49A87] hover:bg-[#E86A50]/25"
+                            className="rounded-full border border-[#E86F51]/50 bg-[#E86F51]/15 px-2 py-0.5 font-tech text-[10.5px] text-[#F39F8B] hover:bg-[#E86F51]/25"
                           >
                             Confirm
                           </button>
@@ -605,7 +642,7 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
                             type="button"
                             aria-label={`Delete prediction ${p.prediction_id}`}
                             onClick={() => setConfirmPredDeleteId(p.prediction_id)}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#8C9580] hover:bg-white/[0.06] hover:text-[#F49A87]"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#8E9886] hover:bg-white/[0.06] hover:text-[#F39F8B]"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -619,7 +656,7 @@ const SecondaryDashboardRow = memo(function SecondaryDashboardRow({
                 <button
                   type="button"
                   onClick={() => setShowAllPredictions((v) => !v)}
-                  className="mt-2.5 w-full rounded-lg border border-white/10 bg-white/[0.03] py-1.5 font-tech text-[11px] text-[#9CA590] hover:border-white/25 hover:text-[#F4F6EF]"
+                  className="mt-2.5 w-full rounded-lg border border-white/10 bg-white/[0.03] py-1.5 font-tech text-[11px] text-[#A2AD9B] hover:border-white/25 hover:text-[#F5F7F2]"
                 >
                   {showAllPredictions
                     ? 'Show fewer predictions'
@@ -638,6 +675,7 @@ const InventoryTableSection = memo(function InventoryTableSection({
   recentInventory,
   liveInventoryCount,
   baselineRecentCount,
+  dashboardDataScope,
   metadata,
   apiStatus,
   busyRowId,
@@ -646,6 +684,7 @@ const InventoryTableSection = memo(function InventoryTableSection({
   onToggleDonation,
   onDeleteInventoryRow,
 }) {
+  const isLiveOnly = dashboardDataScope === 'live';
   const [searchQuery, setSearchQuery] = useState('');
   const deferredSearch = useDeferredValue(searchQuery);
   const [sourceFilter, setSourceFilter] = useState('All');
@@ -745,9 +784,9 @@ const InventoryTableSection = memo(function InventoryTableSection({
   const sortIcon = (key) => {
     if (sortConfig.key !== key) return <ArrowUpDown className="h-3 w-3 opacity-50" aria-hidden="true" />;
     return sortConfig.dir === 'asc' ? (
-      <ArrowUp className="h-3 w-3 text-[#C6FA32]" aria-hidden="true" />
+      <ArrowUp className="h-3 w-3 text-[#B4EE2B]" aria-hidden="true" />
     ) : (
-      <ArrowDown className="h-3 w-3 text-[#C6FA32]" aria-hidden="true" />
+      <ArrowDown className="h-3 w-3 text-[#B4EE2B]" aria-hidden="true" />
     );
   };
 
@@ -760,11 +799,13 @@ const InventoryTableSection = memo(function InventoryTableSection({
     <SurfaceCard className="verdant-deferred-table mt-6 min-w-0 p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-[#F4F6EF]">Recent Inventory Activity</h2>
-          <p className="text-[13px] text-[#9CA590]">
-            {liveInventoryCount > 0
-              ? `${liveInventoryCount} saved log(s) + ${baselineRecentCount} latest 2025 baseline rows · Showing ${filteredInventory.length} matching`
-              : `Latest ${recentInventory.length} records from the 2025 baseline · Showing ${filteredInventory.length} matching`}
+          <h2 className="text-base font-semibold tracking-tight text-[#F5F7F2]">Recent Inventory Activity</h2>
+          <p className="text-[13px] text-[#A2AD9B]">
+            {isLiveOnly
+              ? `${liveInventoryCount} live ${liveInventoryCount === 1 ? 'log' : 'logs'} · Showing ${filteredInventory.length} matching`
+              : liveInventoryCount > 0
+                ? `${liveInventoryCount} saved log(s) + ${baselineRecentCount} latest 2025 baseline rows · Showing ${filteredInventory.length} matching`
+                : `Latest ${recentInventory.length} records from the 2025 baseline · Showing ${filteredInventory.length} matching`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -773,14 +814,14 @@ const InventoryTableSection = memo(function InventoryTableSection({
             onMouseEnter={() => { loadInventoryLogModal(); }}
             onFocus={() => { loadInventoryLogModal(); }}
             onClick={onOpenCreate}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#C6FA32] px-3.5 py-1.5 text-xs font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65]"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#B4EE2B] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-[#070907] transition-colors hover:bg-[#C8F75E]"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Log Batch</span>
           </button>
           <Link
             to="/predict"
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#C6FA32]/35 bg-[#C6FA32]/10 px-3.5 py-1.5 font-tech text-xs text-[#C6FA32] transition-colors hover:bg-[#C6FA32]/18"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#B4EE2B]/35 bg-[#B4EE2B]/10 px-3.5 py-1.5 font-tech text-xs whitespace-nowrap text-[#B4EE2B] transition-colors hover:bg-[#B4EE2B]/18"
           >
             <span>Estimate batch</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -789,7 +830,7 @@ const InventoryTableSection = memo(function InventoryTableSection({
             type="button"
             onClick={handleExportCsv}
             disabled={filteredInventory.length === 0}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs text-[#E4E9DC] transition-colors hover:border-[#C6FA32]/50 hover:text-[#C6FA32] disabled:pointer-events-none disabled:opacity-45"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs whitespace-nowrap text-[#E4E9DF] transition-colors hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B] disabled:pointer-events-none disabled:opacity-45"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Export CSV ({filteredInventory.length})</span>
@@ -803,7 +844,7 @@ const InventoryTableSection = memo(function InventoryTableSection({
             Search inventory records
           </label>
           <Search
-            className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#8C9580]"
+            className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#8E9886]"
             aria-hidden="true"
           />
           <input
@@ -815,7 +856,7 @@ const InventoryTableSection = memo(function InventoryTableSection({
               setCurrentPage(1);
             }}
             placeholder="Search ID, category, reason, notes..."
-            className="min-h-[38px] w-full rounded-lg border border-white/14 bg-[#0C0F08] pr-3 pl-8 text-xs text-[#F4F6EF] placeholder:text-[#8C9580] transition-colors hover:border-white/28 focus:border-[#C6FA32] focus:outline-none focus:ring-2 focus:ring-[#C6FA32]/20"
+            className="min-h-[38px] w-full rounded-lg border border-white/14 bg-[#0D100B] pr-3 pl-8 text-xs text-[#F5F7F2] placeholder:text-[#8E9886] transition-colors hover:border-white/28 focus:border-[#B4EE2B] focus:outline-none focus:ring-2 focus:ring-[#B4EE2B]/20"
           />
         </div>
 
@@ -834,7 +875,7 @@ const InventoryTableSection = memo(function InventoryTableSection({
           >
             <option value="All">All Sources</option>
             <option value="live">My Logs ({liveInventoryCount})</option>
-            <option value="baseline">2025 Baseline ({baselineRecentCount})</option>
+            {!isLiveOnly && <option value="baseline">2025 Baseline ({baselineRecentCount})</option>}
           </select>
         </div>
 
@@ -917,13 +958,13 @@ const InventoryTableSection = memo(function InventoryTableSection({
 
       {hasTableFilters && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-tech text-[11.5px] text-[#9CA590]">
+          <span className="font-tech text-[11.5px] text-[#A2AD9B]">
             Active filters applied ({filteredInventory.length} of {recentInventory.length} rows)
           </span>
           <button
             type="button"
             onClick={resetTableFilters}
-            className="inline-flex items-center gap-1 font-tech text-xs text-[#C6FA32] hover:underline"
+            className="inline-flex items-center gap-1 font-tech text-xs text-[#B4EE2B] hover:underline"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             <span>Reset filters</span>
@@ -932,19 +973,42 @@ const InventoryTableSection = memo(function InventoryTableSection({
       )}
 
       {filteredInventory.length === 0 ? (
-        <EmptyState
-          title="No inventory records match these filters"
-          description="Try clearing your search query or switching source, category, business type, or status filters."
-          action={
-            <button
-              type="button"
-              onClick={resetTableFilters}
-              className="rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/10 px-4 py-1.5 font-tech text-xs text-[#C6FA32] hover:bg-[#C6FA32]/20"
-            >
-              Clear filters
-            </button>
-          }
-        />
+        recentInventory.length === 0 && !hasTableFilters ? (
+          <EmptyState
+            title="No inventory logs recorded yet"
+            description={
+              isLiveOnly
+                ? 'Log your first batch to start tracking waste, reasons, and donations for your business.'
+                : 'No inventory records are currently loaded in this view.'
+            }
+            action={
+              <button
+                type="button"
+                onMouseEnter={() => { loadInventoryLogModal(); }}
+                onFocus={() => { loadInventoryLogModal(); }}
+                onClick={onOpenCreate}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#B4EE2B] px-4 py-1.5 text-xs font-semibold text-[#070907] hover:bg-[#C8F75E]"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Log First Batch</span>
+              </button>
+            }
+          />
+        ) : (
+          <EmptyState
+            title="No inventory records match these filters"
+            description="Try clearing your search query or switching source, category, business type, or status filters."
+            action={
+              <button
+                type="button"
+                onClick={resetTableFilters}
+                className="rounded-full border border-[#B4EE2B]/40 bg-[#B4EE2B]/10 px-4 py-1.5 font-tech text-xs text-[#B4EE2B] hover:bg-[#B4EE2B]/20"
+              >
+                Clear filters
+              </button>
+            }
+          />
+        )
       ) : (
         <>
           <div
@@ -955,12 +1019,12 @@ const InventoryTableSection = memo(function InventoryTableSection({
           >
             <table className="w-full min-w-[680px] text-left text-xs">
               <thead>
-                <tr className="border-b border-white/[0.08] font-tech text-[11px] uppercase tracking-wider text-[#9CA590]">
+                <tr className="border-b border-white/[0.08] font-tech text-[11px] uppercase tracking-wider text-[#A2AD9B]">
                   <th scope="col" className="py-2.5 pr-3 font-medium">
                     <button
                       type="button"
                       onClick={() => handleSort('date')}
-                      className="inline-flex items-center gap-1 hover:text-[#F4F6EF]"
+                      className="inline-flex items-center gap-1 hover:text-[#F5F7F2]"
                     >
                       <span>ID / Date</span>
                       {sortIcon('date')}
@@ -970,7 +1034,7 @@ const InventoryTableSection = memo(function InventoryTableSection({
                     <button
                       type="button"
                       onClick={() => handleSort('business_type')}
-                      className="inline-flex items-center gap-1 hover:text-[#F4F6EF]"
+                      className="inline-flex items-center gap-1 hover:text-[#F5F7F2]"
                     >
                       <span>Business</span>
                       {sortIcon('business_type')}
@@ -980,7 +1044,7 @@ const InventoryTableSection = memo(function InventoryTableSection({
                     <button
                       type="button"
                       onClick={() => handleSort('food_category')}
-                      className="inline-flex items-center gap-1 hover:text-[#F4F6EF]"
+                      className="inline-flex items-center gap-1 hover:text-[#F5F7F2]"
                     >
                       <span>Category</span>
                       {sortIcon('food_category')}
@@ -990,7 +1054,7 @@ const InventoryTableSection = memo(function InventoryTableSection({
                     <button
                       type="button"
                       onClick={() => handleSort('purchase_quantity')}
-                      className="inline-flex items-center justify-end gap-1 hover:text-[#F4F6EF]"
+                      className="inline-flex items-center justify-end gap-1 hover:text-[#F5F7F2]"
                     >
                       <span>Order (kg)</span>
                       {sortIcon('purchase_quantity')}
@@ -1000,7 +1064,7 @@ const InventoryTableSection = memo(function InventoryTableSection({
                     <button
                       type="button"
                       onClick={() => handleSort('waste_quantity')}
-                      className="inline-flex items-center justify-end gap-1 hover:text-[#F4F6EF]"
+                      className="inline-flex items-center justify-end gap-1 hover:text-[#F5F7F2]"
                     >
                       <span>Waste (kg)</span>
                       {sortIcon('waste_quantity')}
@@ -1031,37 +1095,37 @@ const InventoryTableSection = memo(function InventoryTableSection({
                     <tr
                       key={row.id}
                       className={`transition-colors duration-150 hover:bg-white/[0.03] ${
-                        isLive ? 'bg-[#C6FA32]/[0.025]' : ''
+                        isLive ? 'bg-[#B4EE2B]/[0.025]' : ''
                       }`}
                     >
                       <td className="py-2.5 pr-3 font-tech">
-                        <div className="flex items-center gap-1.5 text-[#E4E9DC]">
+                        <div className="flex items-center gap-1.5 text-[#E4E9DF]">
                           <span>{row.id}</span>
                           {isLive && (
-                            <span className="inline-flex items-center gap-1 rounded border border-[#C6FA32]/40 bg-[#C6FA32]/10 px-1.5 py-0.2 text-[9.5px] text-[#C6FA32]">
-                              <span className="verdant-live-dot h-1 w-1 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1 rounded border border-[#B4EE2B]/40 bg-[#B4EE2B]/10 px-1.5 py-0.5 text-[9.5px] leading-none text-[#B4EE2B]">
+                              <span className="verdant-live-dot h-1 w-1 bg-[#B4EE2B] text-[#B4EE2B]" aria-hidden="true" />
                               <span>Live</span>
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-[#8C9580]">{row.date}</div>
+                        <div className="text-[11px] text-[#8E9886]">{row.date}</div>
                       </td>
-                      <td className="py-2.5 pr-3 text-[#E4E9DC]">{row.business_type}</td>
-                      <td className="py-2.5 pr-3 text-[#D7DDD0]">
+                      <td className="py-2.5 pr-3 text-[#E4E9DF]">{row.business_type}</td>
+                      <td className="py-2.5 pr-3 text-[#D5DCCF]">
                         <Link
                           to={`/analysis?food_category=${encodeURIComponent(row.food_category)}`}
-                          className="hover:text-[#C6FA32] hover:underline"
+                          className="hover:text-[#B4EE2B] hover:underline"
                         >
                           {row.food_category}
                         </Link>
                       </td>
-                      <td className="py-2.5 pr-3 text-right font-tech tabular-nums text-[#D7DDD0]">
+                      <td className="py-2.5 pr-3 text-right font-tech tabular-nums text-[#D5DCCF]">
                         {row.purchase_quantity} kg
                       </td>
-                      <td className="py-2.5 pr-3 text-right font-tech font-medium tabular-nums text-[#F4F6EF]">
+                      <td className="py-2.5 pr-3 text-right font-tech font-medium tabular-nums text-[#F5F7F2]">
                         {row.waste_quantity} kg
                       </td>
-                      <td className="py-2.5 pr-3 text-[#9CA590]" title={row.notes || undefined}>
+                      <td className="py-2.5 pr-3 text-[#A2AD9B]" title={row.notes || undefined}>
                         {row.waste_reason}
                       </td>
                       <td className="py-2.5 pr-3 text-right">
@@ -1087,8 +1151,8 @@ const InventoryTableSection = memo(function InventoryTableSection({
                                 }
                                 className={`inline-flex h-7 w-7 items-center justify-center rounded-md border transition ${
                                   row.donation_made === 'Yes'
-                                    ? 'border-[#C6FA32]/45 bg-[#C6FA32]/15 text-[#C6FA32]'
-                                    : 'border-white/10 text-[#9CA590] hover:border-[#C6FA32]/40 hover:text-[#C6FA32]'
+                                    ? 'border-[#B4EE2B]/45 bg-[#B4EE2B]/15 text-[#B4EE2B]'
+                                    : 'border-white/10 text-[#A2AD9B] hover:border-[#B4EE2B]/40 hover:text-[#B4EE2B]'
                                 } disabled:opacity-40`}
                               >
                                 <HeartHandshake className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1101,7 +1165,7 @@ const InventoryTableSection = memo(function InventoryTableSection({
                                 onClick={() => onOpenEdit(row)}
                                 title="Edit batch"
                                 aria-label={`Edit ${row.id}`}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/10 text-[#9CA590] transition hover:border-white/25 hover:text-[#F4F6EF] disabled:opacity-40"
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/10 text-[#A2AD9B] transition hover:border-white/25 hover:text-[#F5F7F2] disabled:opacity-40"
                               >
                                 <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
@@ -1110,7 +1174,7 @@ const InventoryTableSection = memo(function InventoryTableSection({
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => handleConfirmDelete(row.id)}
-                                  className="rounded-md border border-[#E86A50]/50 bg-[#E86A50]/18 px-2 py-1 font-tech text-[10.5px] text-[#F49A87] hover:bg-[#E86A50]/28"
+                                  className="rounded-md border border-[#E86F51]/50 bg-[#E86F51]/18 px-2 py-1 font-tech text-[10.5px] text-[#F39F8B] hover:bg-[#E86F51]/28"
                                 >
                                   Delete?
                                 </button>
@@ -1121,7 +1185,7 @@ const InventoryTableSection = memo(function InventoryTableSection({
                                   onClick={() => setConfirmDeleteId(row.id)}
                                   title="Delete log"
                                   aria-label={`Delete ${row.id}`}
-                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/10 text-[#8C9580] transition hover:border-[#E86A50]/45 hover:text-[#F49A87] disabled:opacity-40"
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/10 text-[#8E9886] transition hover:border-[#E86F51]/45 hover:text-[#F39F8B] disabled:opacity-40"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
@@ -1130,12 +1194,12 @@ const InventoryTableSection = memo(function InventoryTableSection({
                           ) : row.waste_quantity >= 2.5 ? (
                             <Link
                               to={advisoryHref}
-                              className="font-tech text-[11px] text-[#9CA590] hover:text-[#C6FA32] hover:underline"
+                              className="font-tech text-[11px] text-[#A2AD9B] hover:text-[#B4EE2B] hover:underline"
                             >
                               Triage
                             </Link>
                           ) : (
-                            <span className="font-tech text-[10.5px] text-[#848D78]">2025</span>
+                            <span className="font-tech text-[10.5px] text-[#858F7D]">2025</span>
                           )}
                         </div>
                       </td>
@@ -1146,7 +1210,7 @@ const InventoryTableSection = memo(function InventoryTableSection({
             </table>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3 font-tech text-xs text-[#9CA590]">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3 font-tech text-xs text-[#A2AD9B]">
             <span className="tabular-nums">
               Showing {(safePage - 1) * PAGE_SIZE + 1}–
               {Math.min(safePage * PAGE_SIZE, filteredInventory.length)} of {filteredInventory.length} records
@@ -1157,12 +1221,12 @@ const InventoryTableSection = memo(function InventoryTableSection({
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={safePage <= 1}
                 aria-label="Previous table page"
-                className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-white/14 bg-white/[0.04] px-3 py-1 text-xs text-[#E4E9DC] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32] disabled:pointer-events-none disabled:opacity-40"
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-white/14 bg-white/[0.04] px-3 py-1 text-xs text-[#E4E9DF] transition hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B] disabled:pointer-events-none disabled:opacity-40"
               >
                 <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Prev</span>
               </button>
-              <span className="tabular-nums text-[#D7DDD0]">
+              <span className="tabular-nums text-[#D5DCCF]">
                 Page {safePage} / {totalPages}
               </span>
               <button
@@ -1170,7 +1234,7 @@ const InventoryTableSection = memo(function InventoryTableSection({
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={safePage >= totalPages}
                 aria-label="Next table page"
-                className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-white/14 bg-white/[0.04] px-3 py-1 text-xs text-[#E4E9DC] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32] disabled:pointer-events-none disabled:opacity-40"
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-white/14 bg-white/[0.04] px-3 py-1 text-xs text-[#E4E9DF] transition hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B] disabled:pointer-events-none disabled:opacity-40"
               >
                 <span>Next</span>
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1199,12 +1263,12 @@ const TotalWasteKpiCard = memo(function TotalWasteKpiCard({
   return (
     <KpiCard
       label="Total Recorded Waste"
-      value={<CountUpMetric value={kpis.total_waste_kg} decimals={0} duration={850} />}
-      unit="kg"
-      badge={`${kpis.waste_rate_pct}% waste`}
+      value={kpis.total_records > 0 ? <CountUpMetric value={kpis.total_waste_kg} decimals={0} duration={850} /> : '—'}
+      unit={kpis.total_records > 0 ? 'kg' : undefined}
+      badge={kpis.total_records > 0 ? `${kpis.waste_rate_pct}% waste` : 'n = 0'}
       scope={
         dashboardDataScope === 'live'
-          ? `My Business Live · ${kpis.total_records.toLocaleString('en-US')} logs`
+          ? `My Business Live · ${kpis.total_records.toLocaleString('en-US')} ${kpis.total_records === 1 ? 'log' : 'logs'}`
           : liveTotal > 0
             ? `${baselineTotal.toLocaleString('en-US')} baseline + ${liveTotal.toLocaleString('en-US')} live`
             : `2025 baseline · ${kpis.total_records.toLocaleString('en-US')} records (${dateWindow})`
@@ -1212,38 +1276,48 @@ const TotalWasteKpiCard = memo(function TotalWasteKpiCard({
       detail={
         hoveredMonth
           ? `${hoveredMonth.label} (${hoveredMonth.month}): ${hoveredMonth.total_waste.toLocaleString('en-US')} kg (${hoveredMonth.records} logs)`
-          : `Out of ${kpis.total_purchase_kg.toLocaleString('en-US')} kg total procured`
+          : kpis.total_records > 0
+            ? `Out of ${kpis.total_purchase_kg.toLocaleString('en-US')} kg total procured`
+            : 'No procurement batches logged yet'
       }
       footer={
-        <div
-          onMouseLeave={() => setHoveredMonth(null)}
-          className="flex h-6 items-end gap-1"
-          role="group"
-          aria-label="Recent monthly total waste breakdown"
-        >
-          {sparklineMonths.map((m) => {
-            const isPeak = peakMonth?.month === m.month && trendMetric === 'total_waste';
-            const isHovered = hoveredMonth?.month === m.month;
-            return (
-              <button
-                key={m.month}
-                type="button"
-                onMouseEnter={() => setHoveredMonth(m)}
-                onFocus={() => setHoveredMonth(m)}
-                onBlur={() => setHoveredMonth(null)}
-                aria-label={`${m.label}: ${m.total_waste.toLocaleString('en-US')} kg waste`}
-                style={{ height: `${Math.max(24, Math.round((m.total_waste / maxMonthWaste) * 100))}%` }}
-                className={`flex-1 rounded-[2px] transition-colors ${
-                  isHovered
-                    ? 'bg-[#D4FC65]'
-                    : isPeak
-                      ? 'bg-[#C6FA32]'
-                      : 'bg-white/[0.18] hover:bg-[#C6FA32]/60'
-                }`}
-              />
-            );
-          })}
-        </div>
+        sparklineMonths.length === 0 ? (
+          <div className="flex h-6 items-center font-tech text-[11px] text-[#8E9886]">
+            Log batches to plot monthly waste
+          </div>
+        ) : (
+          <div
+            onMouseLeave={() => setHoveredMonth(null)}
+            className="flex h-6 items-end gap-1"
+            role="group"
+            aria-label="Recent monthly total waste breakdown"
+          >
+            {sparklineMonths.map((m) => {
+              const isPeak = peakMonth?.month === m.month && trendMetric === 'total_waste';
+              const isHovered = hoveredMonth?.month === m.month;
+              return (
+                <button
+                  key={m.month}
+                  type="button"
+                  onMouseEnter={() => setHoveredMonth(m)}
+                  onFocus={() => setHoveredMonth(m)}
+                  onBlur={() => setHoveredMonth(null)}
+                  aria-label={`${m.label}: ${m.total_waste.toLocaleString('en-US')} kg waste`}
+                  style={{ height: `${Math.max(24, Math.round((m.total_waste / maxMonthWaste) * 100))}%` }}
+                  className={`flex-1 rounded-[2px] transition-colors ${
+                    sparklineMonths.length === 1 ? 'max-w-[44px]' : ''
+                  } ${
+                    isHovered
+                      ? 'bg-[#C8F75E]'
+                      : isPeak
+                        ? 'bg-[#B4EE2B]'
+                        : 'bg-white/[0.18] hover:bg-[#B4EE2B]/60'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        )
       }
     />
   );
@@ -1262,7 +1336,6 @@ export function DashboardPage() {
     liveMetrics,
     dbStatus,
     metadata,
-    changeDashboardDataScope,
     createInventoryLog,
     updateInventoryLog,
     deleteInventoryLog,
@@ -1461,12 +1534,15 @@ export function DashboardPage() {
         }
         rightSlot={
           <>
-            <StatusPill status={apiStatus === 'online' && dbStatus?.connected ? 'limeOutline' : 'amber'}>
+            <StatusPill
+              status={apiStatus === 'online' && dbStatus?.connected ? 'limeOutline' : 'amber'}
+              className="min-h-[38px] whitespace-nowrap"
+            >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   apiStatus === 'online' && dbStatus?.connected
-                    ? 'verdant-live-dot bg-[#C6FA32] text-[#C6FA32]'
-                    : 'bg-[#E8B931]'
+                    ? 'verdant-live-dot bg-[#B4EE2B] text-[#B4EE2B]'
+                    : 'bg-[#EAB308]'
                 }`}
                 aria-hidden="true"
               />
@@ -1479,14 +1555,14 @@ export function DashboardPage() {
             </StatusPill>
             <Link
               to="/business"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs whitespace-nowrap text-[#E4E9DC] transition-colors hover:border-[#C6FA32]/50 hover:text-[#C6FA32]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-tech text-xs whitespace-nowrap text-[#E4E9DF] transition-colors hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B]"
             >
-              <Building2 className="h-3.5 w-3.5 text-[#C6FA32]" aria-hidden="true" />
+              <Building2 className="h-3.5 w-3.5 text-[#B4EE2B]" aria-hidden="true" />
               <span>Business &amp; Team</span>
             </Link>
             <Link
               to="/predict"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#C6FA32]/35 bg-[#C6FA32]/10 px-3.5 py-1.5 font-tech text-xs font-medium whitespace-nowrap text-[#C6FA32] transition-colors hover:bg-[#C6FA32]/18"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#B4EE2B]/35 bg-[#B4EE2B]/10 px-3.5 py-1.5 font-tech text-xs font-medium whitespace-nowrap text-[#B4EE2B] transition-colors hover:bg-[#B4EE2B]/18"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>New Prediction</span>
@@ -1496,7 +1572,7 @@ export function DashboardPage() {
               onMouseEnter={() => { loadInventoryLogModal(); }}
               onFocus={() => { loadInventoryLogModal(); }}
               onClick={handleOpenCreateModal}
-              className="verdant-cta-glow inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#C6FA32] px-4 py-1.5 text-xs font-semibold whitespace-nowrap text-[#080A07] hover:bg-[#D4FC65]"
+              className="verdant-cta-glow inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#B4EE2B] px-4 py-1.5 text-xs font-semibold whitespace-nowrap text-[#070907] hover:bg-[#C8F75E]"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Log Batch</span>
@@ -1509,12 +1585,12 @@ export function DashboardPage() {
       <SurfaceCard variant="elevated" className="mb-8 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="font-tech text-xs uppercase tracking-[0.12em] text-[#C6FA32]">
+            <span className="font-tech text-xs uppercase tracking-[0.12em] text-[#B4EE2B]">
               Authorized Workspace
             </span>
             {user && (
-              <span className="font-tech text-xs text-[#9CA590]">
-                Signed in as <strong className="text-[#F4F6EF]">{user.full_name}</strong>
+              <span className="font-tech text-xs text-[#A2AD9B]">
+                Signed in as <strong className="text-[#F5F7F2]">{user.full_name}</strong>
               </span>
             )}
           </div>
@@ -1522,7 +1598,7 @@ export function DashboardPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             {businesses.length > 0 && (
               <div className="flex items-center gap-2">
-                <label htmlFor="dash-biz-scope" className="font-tech text-[11px] uppercase text-[#9CA590]">
+                <label htmlFor="dash-biz-scope" className="font-tech text-[11px] uppercase text-[#A2AD9B]">
                   Business
                 </label>
                 <select
@@ -1541,70 +1617,50 @@ export function DashboardPage() {
               </div>
             )}
 
-            <div
-              role="group"
-              aria-label="Dashboard dataset scope"
-              className="inline-flex rounded-full border border-white/12 bg-[#090D06]/55 p-0.5 font-tech text-[11px]"
-            >
-              {[
-                { key: 'combined', label: 'With 2025 Baseline' },
-                { key: 'live', label: 'My Business Only' },
-              ].map((opt) => (
-                <button
-                  key={opt.key}
-                  type="button"
-                  aria-pressed={dashboardDataScope === opt.key}
-                  onClick={() => changeDashboardDataScope(opt.key)}
-                  className={`rounded-full px-3 py-1 transition-colors ${
-                    dashboardDataScope === opt.key
-                      ? 'bg-[#C6FA32] font-semibold text-[#080A07]'
-                      : 'text-[#9CA590] hover:text-[#F4F6EF]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+            <DatasetScopeToggle
+              ariaLabel="Dashboard dataset scope"
+              onError={setActionError}
+            />
           </div>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="verdant-sub-surface p-3.5">
-            <div className="font-tech text-[10.5px] uppercase text-[#9CA590]">Live Business Logs</div>
-            <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#F4F6EF]">
+            <div className="font-tech text-[10.5px] uppercase text-[#A2AD9B]">Live Business Logs</div>
+            <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#F5F7F2]">
               <CountUpMetric value={liveMetrics?.live_inventory_count ?? liveTotal} duration={700} />
             </div>
-            <div className="font-tech text-[11px] text-[#9CA590]">
+            <div className="font-tech text-[11px] text-[#A2AD9B]">
               {(liveMetrics?.live_waste_kg ?? 0).toLocaleString('en-US')} kg waste ·{' '}
               {(liveMetrics?.live_donations_count ?? 0).toLocaleString('en-US')} donated
             </div>
           </div>
           <div className="verdant-sub-surface p-3.5">
-            <div className="font-tech text-[10.5px] uppercase text-[#9CA590]">Saved SVR Forecasts</div>
-            <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#F4F6EF]">
+            <div className="font-tech text-[10.5px] uppercase text-[#A2AD9B]">Saved SVR Forecasts</div>
+            <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#F5F7F2]">
               <CountUpMetric value={liveMetrics?.saved_predictions_count ?? recentPredictions.length} duration={700} />
             </div>
-            <div className="font-tech text-[11px] text-[#9CA590]">
+            <div className="font-tech text-[11px] text-[#A2AD9B]">
               {(liveMetrics?.high_risk_predictions_count ?? 0).toLocaleString('en-US')} high-tier ·{' '}
               {(liveMetrics?.avg_predicted_waste_kg ?? 0).toFixed(2)} kg mean
             </div>
           </div>
           <div className="verdant-sub-surface p-3.5">
-            <div className="font-tech text-[10.5px] uppercase text-[#9CA590]">Donation Handovers</div>
-            <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#C6FA32]">
+            <div className="font-tech text-[10.5px] uppercase text-[#A2AD9B]">Donation Handovers</div>
+            <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#B4EE2B]">
               <CountUpMetric value={liveMetrics?.verified_handovers_count ?? 0} duration={700} /> verified
             </div>
-            <div className="font-tech text-[11px] text-[#9CA590]">
+            <div className="font-tech text-[11px] text-[#A2AD9B]">
               {(liveMetrics?.handovers_count ?? recentHandovers.length).toLocaleString('en-US')} total ·{' '}
               {(liveMetrics?.dispatched_handovers_count ?? 0).toLocaleString('en-US')} dispatched
             </div>
           </div>
           <div className="verdant-sub-surface p-3.5">
-            <div className="font-tech text-[10.5px] uppercase text-[#9CA590]">Verified Recoverable</div>
-            <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#F4F6EF]">
+            <div className="font-tech text-[10.5px] uppercase text-[#A2AD9B]">Verified Recoverable</div>
+            <div className="mt-1 font-sans text-xl font-semibold tabular-nums text-[#F5F7F2]">
               <CountUpMetric value={liveMetrics?.verified_recoverable_kg ?? 0} decimals={1} duration={700} /> kg
             </div>
-            <div className="font-tech text-[11px] text-[#9CA590]">
+            <div className="font-tech text-[11px] text-[#A2AD9B]">
               From verified &amp; dispatched handovers
             </div>
           </div>
@@ -1614,13 +1670,13 @@ export function DashboardPage() {
       {actionError && (
         <div
           role="alert"
-          className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-[#E86A50]/40 bg-[#E86A50]/10 px-4 py-2.5 text-xs text-[#F4B4A6]"
+          className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-[#E86F51]/40 bg-[#E86F51]/10 px-4 py-2.5 text-xs text-[#F6BEB0]"
         >
           <span>{actionError}</span>
           <button
             type="button"
             onClick={() => setActionError('')}
-            className="font-tech text-[11px] text-[#F4F6EF] hover:underline"
+            className="font-tech text-[11px] text-[#F5F7F2] hover:underline"
           >
             Dismiss
           </button>
@@ -1643,20 +1699,30 @@ export function DashboardPage() {
 
         <KpiCard
           label="Mean Waste / Record"
-          value={<CountUpMetric value={kpis.avg_waste_kg} decimals={2} duration={800} />}
-          unit="kg"
+          value={kpis.total_records > 0 ? <CountUpMetric value={kpis.avg_waste_kg} decimals={2} duration={800} /> : '—'}
+          unit={kpis.total_records > 0 ? 'kg' : undefined}
           badge={`n = ${kpis.total_records.toLocaleString('en-US')}`}
-          scope="Mean across all logged inventory events"
-          detail={`Mean shelf life across records: ${kpis.avg_shelf_life_days} days`}
+          scope={
+            kpis.total_records > 0
+              ? 'Mean across all logged inventory events'
+              : 'No inventory logs recorded yet'
+          }
+          detail={
+            kpis.total_records > 0
+              ? `Mean shelf life across records: ${kpis.avg_shelf_life_days} days`
+              : 'Add your first batch to compute averages'
+          }
           footer={
             <div>
-              <div className="mb-1.5 flex justify-between font-tech text-[11px] text-[#9CA590]">
+              <div className="mb-1.5 flex justify-between font-tech text-[11px] text-[#A2AD9B]">
                 <span>Mean shelf-life window</span>
-                <span className="tabular-nums text-[#E4E9DC]">{kpis.avg_shelf_life_days} / 14d max</span>
+                <span className="tabular-nums text-[#E4E9DF]">
+                  {kpis.total_records > 0 ? `${kpis.avg_shelf_life_days} / 14d max` : '—'}
+                </span>
               </div>
               <AnimatedProgressBar
-                percentage={(kpis.avg_shelf_life_days / 14) * 100}
-                className="bg-[#8C9580]"
+                percentage={kpis.total_records > 0 ? (kpis.avg_shelf_life_days / 14) * 100 : 0}
+                className="bg-[#8E9886]"
               />
             </div>
           }
@@ -1665,51 +1731,71 @@ export function DashboardPage() {
         <KpiCard
           accent
           label="Primary Waste Hotspot"
-          value={topCategory?.category ?? 'Prepared Food'}
-          badge={`${topCategorySharePct}% of total`}
+          value={topCategory?.category ?? 'No data yet'}
+          badge={topCategory ? `${topCategorySharePct}% of total` : 'n = 0'}
           scope={
             topCategory
               ? `${topCategory.total_waste.toLocaleString('en-US')} kg across ${topCategory.records.toLocaleString('en-US')} logs`
-              : 'Category benchmark'
+              : 'No categories logged yet'
           }
           detail={
             topCategory
               ? `${topCategory.avg_waste} kg/record avg · ${topCategory.avg_shelf_life}d avg shelf life`
-              : ''
+              : 'Log batches to identify your top category hotspot'
           }
           action={
-            topCategory && (
+            topCategory ? (
               <Link
                 to={`/analysis?food_category=${encodeURIComponent(topCategory.category)}`}
-                className="group inline-flex items-center gap-1.5 font-tech text-xs font-medium text-[#C6FA32] hover:underline"
+                className="group inline-flex items-center gap-1.5 font-tech text-xs font-medium text-[#B4EE2B] hover:underline"
               >
                 <span>Inspect {topCategory.category} in Analysis</span>
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={handleOpenCreateModal}
+                className="group inline-flex items-center gap-1.5 font-tech text-xs font-medium text-[#B4EE2B] hover:underline"
+              >
+                <span>Log your first batch</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </button>
             )
           }
         />
 
         <KpiCard
           label="Donations Logged"
-          value={<CountUpMetric value={kpis.donations_recorded} decimals={0} duration={850} />}
-          unit="batches"
-          badge={`${kpis.donation_rate_pct}% of all rows`}
-          scope={`${kpis.donations_recorded.toLocaleString('en-US')} / ${kpis.total_records.toLocaleString('en-US')} total records`}
+          value={kpis.total_records > 0 ? <CountUpMetric value={kpis.donations_recorded} decimals={0} duration={850} /> : '—'}
+          unit={kpis.total_records > 0 ? 'batches' : undefined}
+          badge={kpis.total_records > 0 ? `${kpis.donation_rate_pct}% of all rows` : 'n = 0'}
+          scope={
+            kpis.total_records > 0
+              ? `${kpis.donations_recorded.toLocaleString('en-US')} / ${kpis.total_records.toLocaleString('en-US')} total records`
+              : 'No batches logged yet'
+          }
           detail={
-            dbStatus?.verified_handovers_count > 0
-              ? `${knownDonationPct ?? kpis.donation_rate_pct}% of logged · ${dbStatus.verified_handovers_count} verified handovers`
-              : knownDonationPct
-                ? `${knownDonationPct}% of ${knownDonationTotal.toLocaleString('en-US')} records with logged donation status`
-                : 'Donation_Made = Yes count'
+            kpis.total_records === 0
+              ? 'Donation rate will calculate once batches are logged'
+              : dbStatus?.verified_handovers_count > 0
+                ? `${knownDonationPct ?? kpis.donation_rate_pct}% of logged · ${dbStatus.verified_handovers_count} verified handovers`
+                : knownDonationPct
+                  ? `${knownDonationPct}% of ${knownDonationTotal.toLocaleString('en-US')} records with logged donation status`
+                  : 'Donation_Made = Yes count'
           }
           footer={
             <div>
-              <div className="mb-1.5 flex justify-between font-tech text-[11px] text-[#9CA590]">
+              <div className="mb-1.5 flex justify-between font-tech text-[11px] text-[#A2AD9B]">
                 <span>Recovery share (all records)</span>
-                <span className="tabular-nums text-[#E4E9DC]">{kpis.donation_rate_pct}%</span>
+                <span className="tabular-nums text-[#E4E9DF]">
+                  {kpis.total_records > 0 ? `${kpis.donation_rate_pct}%` : '—'}
+                </span>
               </div>
-              <AnimatedProgressBar percentage={Number(kpis.donation_rate_pct) || 0} delay={0.1} />
+              <AnimatedProgressBar
+                percentage={kpis.total_records > 0 ? Number(kpis.donation_rate_pct) || 0 : 0}
+                delay={0.1}
+              />
             </div>
           }
         />
@@ -1719,22 +1805,46 @@ export function DashboardPage() {
       <section aria-labelledby="operational-priorities-heading" className="mb-8">
         <div className="mb-3.5 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 id="operational-priorities-heading" className="text-lg font-semibold tracking-tight text-[#F4F6EF]">
+            <h2 id="operational-priorities-heading" className="text-lg font-semibold tracking-tight text-[#F5F7F2]">
               Operational Priorities
             </h2>
-            <p className="text-[13px] text-[#9CA590]">
+            <p className="text-[13px] text-[#A2AD9B]">
               Actionable opportunities computed directly from the active {kpis.total_records.toLocaleString('en-US')}-record dataset.
             </p>
           </div>
-          <Link to="/analysis" className="font-tech text-xs text-[#C6FA32] hover:underline">
+          <Link to="/analysis" className="font-tech text-xs text-[#B4EE2B] hover:underline">
             Explore all slices →
           </Link>
         </div>
 
         {operationalPriorities.length === 0 ? (
           <EmptyState
-            title="Operational priorities unavailable"
-            description="Dataset breakdown arrays are currently empty. Retry loading data to compute priorities."
+            title={
+              kpis.total_records === 0
+                ? dashboardDataScope === 'live'
+                  ? 'No live logs yet'
+                  : 'Operational priorities unavailable'
+                : 'Not enough waste variance yet'
+            }
+            description={
+              kpis.total_records === 0
+                ? dashboardDataScope === 'live'
+                  ? 'Log your first inventory batch (or switch back to With 2025 Baseline) to surface category hotspots and recovery gaps.'
+                  : 'Dataset breakdown arrays are currently empty. Retry loading data to compute priorities.'
+                : 'Log additional batches with waste quantities and reasons to unlock category hotspot and driver insights.'
+            }
+            action={
+              dashboardDataScope === 'live' && (
+                <button
+                  type="button"
+                  onClick={handleOpenCreateModal}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#B4EE2B] px-4 py-1.5 text-xs font-semibold text-[#070907] hover:bg-[#C8F75E]"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Log Batch</span>
+                </button>
+              )
+            }
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -1743,11 +1853,11 @@ export function DashboardPage() {
                 key={item.id}
                 variant={item.severity === 'high' ? 'elevated' : 'primary'}
                 interactive
-                className={`flex flex-col justify-between border-l-2 p-5 ${
+                className={`flex h-full flex-col justify-between border-l-2 p-5 ${
                   item.severity === 'high'
-                    ? 'border-l-[#E8B931]/70'
+                    ? 'border-l-[#EAB308]/70'
                     : item.severity === 'medium'
-                      ? 'border-l-[#C6FA32]/65'
+                      ? 'border-l-[#B4EE2B]/65'
                       : 'border-l-white/25'
                 }`}
               >
@@ -1761,14 +1871,14 @@ export function DashboardPage() {
                       {item.tag}
                     </StatusPill>
                   </div>
-                  <h3 className="mt-3 text-[15px] font-semibold leading-snug text-[#F4F6EF]">{item.title}</h3>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#A3AC97]">{item.evidence}</p>
+                  <h3 className="mt-3 text-[15px] font-semibold leading-snug text-[#F5F7F2]">{item.title}</h3>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#A9B3A1]">{item.evidence}</p>
                 </div>
 
                 <div className="mt-4 border-t border-white/[0.07] pt-3">
                   <Link
                     to={item.to}
-                    className="group inline-flex items-center gap-1.5 font-tech text-xs font-medium text-[#C6FA32] hover:underline"
+                    className="group inline-flex items-center gap-1.5 font-tech text-xs font-medium text-[#B4EE2B] hover:underline"
                   >
                     <span>{item.actionLabel}</span>
                     <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -1823,6 +1933,7 @@ export function DashboardPage() {
         recentInventory={recent_inventory}
         liveInventoryCount={liveInventoryCount}
         baselineRecentCount={baselineRecentCount}
+        dashboardDataScope={dashboardDataScope}
         metadata={metadata}
         apiStatus={apiStatus}
         busyRowId={busyRowId}

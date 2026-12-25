@@ -7,8 +7,8 @@ export function LoadingState({ message = 'Loading dataset metrics...', className
       aria-live="polite"
       className={`verdant-sub-surface flex min-h-[180px] flex-col items-center justify-center gap-2.5 p-6 text-center ${className}`}
     >
-      <Loader2 className="h-5 w-5 animate-spin text-[#C6FA32]" aria-hidden="true" />
-      <p className="font-tech text-xs text-[#A3AC97]">{message}</p>
+      <Loader2 className="h-5 w-5 animate-spin text-[#B4EE2B]" aria-hidden="true" />
+      <p className="font-tech text-xs text-[#A9B3A1]">{message}</p>
     </div>
   );
 }
@@ -23,11 +23,11 @@ export function EmptyState({
     <div
       className={`verdant-sub-surface flex min-h-[180px] flex-col items-center justify-center gap-2 p-6 text-center ${className}`}
     >
-      <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-[#9CA590]">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-[#A2AD9B]">
         <Inbox className="h-4 w-4" aria-hidden="true" />
       </span>
-      <p className="text-sm font-medium text-[#F4F6EF]">{title}</p>
-      <p className="max-w-md text-[13px] leading-relaxed text-[#9CA590]">{description}</p>
+      <p className="text-sm font-medium text-[#F5F7F2]">{title}</p>
+      <p className="max-w-md text-[13px] leading-relaxed text-[#A2AD9B]">{description}</p>
       {action && <div className="mt-2">{action}</div>}
     </div>
   );
@@ -43,16 +43,16 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className={`flex min-h-[160px] flex-col items-center justify-center gap-2.5 rounded-xl border border-[#E86A50]/35 bg-[#E86A50]/[0.08] p-6 text-center ${className}`}
+      className={`flex min-h-[160px] flex-col items-center justify-center gap-2.5 rounded-xl border border-[#E86F51]/35 bg-[#E86F51]/[0.08] p-6 text-center ${className}`}
     >
-      <AlertCircle className="h-5 w-5 text-[#F08A75]" aria-hidden="true" />
-      <p className="text-sm font-medium text-[#F4F6EF]">{title}</p>
-      <p className="max-w-md text-[13px] leading-relaxed text-[#E6B8AE]">{message}</p>
+      <AlertCircle className="h-5 w-5 text-[#E86F51]" aria-hidden="true" />
+      <p className="text-sm font-medium text-[#F5F7F2]">{title}</p>
+      <p className="max-w-md text-[13px] leading-relaxed text-[#F6BEB0]">{message}</p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 font-tech text-xs text-[#F4F6EF] transition hover:border-[#C6FA32]/50 hover:text-[#C6FA32]"
+          className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 font-tech text-xs text-[#F5F7F2] transition hover:border-[#B4EE2B]/50 hover:text-[#B4EE2B]"
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           {retryLabel}

@@ -161,24 +161,27 @@ const RENDER_VERTEX_SHADER = /* glsl */ `
 
     float canopySignal = smoothstep(0.015, 0.14, luma);
 
+    // Ramp ambient motion in smoothly from zero so frame 0 matches the still canopy image
+    float motionRamp = smoothstep(0.0, 1.1, uTime);
+
     // Multi-layered organic wind wave & canopy respiration
     float breezeA = sin(uTime * 0.85 + homePos.x * 1.9 + homePos.y * 1.4 + aHash.x * 3.14);
     float breezeB = cos(uTime * 0.62 - homePos.x * 1.3 + homePos.y * 2.2 + aHash.y * 4.2);
     float gustEnvelope = 0.72 + 0.28 * sin(uTime * 0.34 + homePos.x * 0.7);
-    float ambientX = (breezeA * 0.012 + breezeB * 0.006) * gustEnvelope * canopySignal;
-    float ambientY = (breezeB * 0.009 + sin(uTime * 1.15 + aHash.y * 6.2831) * 0.0045) * canopySignal;
+    float ambientX = (breezeA * 0.012 + breezeB * 0.006) * gustEnvelope * canopySignal * motionRamp;
+    float ambientY = (breezeB * 0.009 + sin(uTime * 1.15 + aHash.y * 6.2831) * 0.0045) * canopySignal * motionRamp;
 
     // Bioluminescent spore highlights (~4% of canopy particles pulse slowly like living spores)
     float isSpore = step(0.958, aHash.x) * canopySignal;
-    float sporePulse = isSpore * (0.5 + 0.5 * sin(uTime * 1.7 + aHash.y * 18.84));
+    float sporePulse = isSpore * (0.5 + 0.5 * sin(uTime * 1.7 + aHash.y * 18.84)) * motionRamp;
 
     // Traveling sunlight ripple across the canopy leaves
     float lightWave = 0.5 + 0.5 * sin(uTime * 0.55 - homePos.x * 1.25 + homePos.y * 0.85);
-    float leafGlow = canopySignal * lightWave * 0.26;
+    float leafGlow = canopySignal * lightWave * 0.26 * motionRamp;
 
     float zLift =
       dispLen * 0.38 +
-      sin(uTime * 1.9 + aHash.x * 6.2831) * (kinetic * 0.02 + canopySignal * 0.01) +
+      sin(uTime * 1.9 + aHash.x * 6.2831) * (kinetic * 0.02 + canopySignal * 0.01 * motionRamp) +
       sporePulse * 0.024;
     vec3 worldPos = vec3(homePos + disp + vec2(ambientX, ambientY), zLift);
 
@@ -186,7 +189,7 @@ const RENDER_VERTEX_SHADER = /* glsl */ `
     gl_Position = projectionMatrix * mvPosition;
 
     float scatterGlowAlpha = kinetic * 0.62 * edgeMask;
-    float idleShimmer = mix(1.0, 0.82 + 0.18 * sin(uTime * 1.35 + aHash.x * 12.566), canopySignal);
+    float idleShimmer = mix(1.0, 0.82 + 0.18 * sin(uTime * 1.35 + aHash.x * 12.566), canopySignal * motionRamp);
     vAlpha = clamp(
       max(baseVisibility * 0.96, scatterGlowAlpha) * edgeMask * idleShimmer + sporePulse * 0.35 * edgeMask,
       0.0,
@@ -199,10 +202,10 @@ const RENDER_VERTEX_SHADER = /* glsl */ `
       return;
     }
 
-    vec3 limeAccent = vec3(0.776, 0.980, 0.196);
+    vec3 limeAccent = vec3(0.706, 0.933, 0.169);
     vec3 brightCanopy = mix(imgSample.rgb, limeAccent, leafGlow * 0.45 + sporePulse * 0.65);
     vec3 brightSpore = mix(brightCanopy, limeAccent, kinetic * 0.58);
-    vec3 darkDustWake = mix(vec3(0.11, 0.17, 0.06), limeAccent, clamp(kinetic * 0.84, 0.0, 1.0));
+    vec3 darkDustWake = mix(vec3(0.10, 0.16, 0.05), limeAccent, clamp(kinetic * 0.84, 0.0, 1.0));
     vColor = mix(darkDustWake, brightSpore, smoothstep(0.01, 0.07, luma));
 
     float depthScale = 1.0 / max(0.35, -mvPosition.z);
@@ -348,7 +351,9 @@ export function ParticleScatterHero({ stageRef, onModeChange, showBackdrop = tru
     let disposed = false;
     let rafId = 0;
     let setupRafId = 0;
+    let fadeRafId = 0;
     let resizeRafId = 0;
+    let bloomTimer = null;
     let cleanupFns = [];
     let idleHandle = null;
     let idleTimer = null;
@@ -366,11 +371,15 @@ export function ParticleScatterHero({ stageRef, onModeChange, showBackdrop = tru
         window.cancelIdleCallback(idleHandle);
       }
       if (idleTimer !== null) window.clearTimeout(idleTimer);
+      if (bloomTimer !== null) window.clearTimeout(bloomTimer);
       if (setupRafId) cancelAnimationFrame(setupRafId);
+      if (fadeRafId) cancelAnimationFrame(fadeRafId);
       if (resizeRafId) cancelAnimationFrame(resizeRafId);
       idleHandle = null;
       idleTimer = null;
+      bloomTimer = null;
       setupRafId = 0;
+      fadeRafId = 0;
       resizeRafId = 0;
     });
 
@@ -414,9 +423,9 @@ export function ParticleScatterHero({ stageRef, onModeChange, showBackdrop = tru
 
       renderer.setPixelRatio(dpr);
       renderer.setSize(width, height, false);
-      renderer.setClearColor(0x080a07, 0);
+      renderer.setClearColor(0x070907, 0);
       renderer.domElement.className =
-        'pointer-events-none absolute inset-0 z-[1] block h-full w-full opacity-0 transition-opacity duration-500';
+        'pointer-events-none absolute inset-0 z-[1] block h-full w-full opacity-0 transition-opacity duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)]';
       renderer.domElement.style.willChange = 'transform, opacity';
       renderer.domElement.setAttribute('aria-hidden', 'true');
 
@@ -602,9 +611,10 @@ export function ParticleScatterHero({ stageRef, onModeChange, showBackdrop = tru
       let smoothMouseY = 0;
       let targetMouseActive = 0;
       let smoothMouseActive = 0;
-      let pulseStrength = 0.42;
+      let pulseStrength = 0;
       let pulseX = 0;
       let pulseY = 0.05;
+      let userInteracted = false;
       let lastMoveTs = performance.now();
       let lastAmbientGustTs = lastMoveTs;
       let simActiveUntil = lastMoveTs + 2600;
@@ -747,8 +757,25 @@ export function ParticleScatterHero({ stageRef, onModeChange, showBackdrop = tru
 
         if (!hasMarkedReady) {
           hasMarkedReady = true;
-          renderer.domElement.style.opacity = '1';
-          setCanvasReady(true);
+          // Wait one compositor frame after painting frame 0 at opacity: 0 so the
+          // CSS cross-dissolve always animates cleanly on reload instead of snapping.
+          fadeRafId = requestAnimationFrame(() => {
+            fadeRafId = 0;
+            if (disposed || contextLost) return;
+            renderer.domElement.style.opacity = '1';
+            setCanvasReady(true);
+            // Trigger the gentle opening ripple only after the cross-dissolve settles
+            bloomTimer = window.setTimeout(() => {
+              bloomTimer = null;
+              if (disposed || contextLost || userInteracted) return;
+              const ts = performance.now();
+              pulseX = 0;
+              pulseY = 0.05;
+              pulseStrength = 0.28;
+              simActiveUntil = Math.max(simActiveUntil, ts + 2200);
+              wakeLoop();
+            }, 920);
+          });
         }
 
         rafId = requestAnimationFrame(renderFrame);
@@ -819,6 +846,7 @@ export function ParticleScatterHero({ stageRef, onModeChange, showBackdrop = tru
           smoothMouseY = world.y;
         }
         targetMouseActive = 1;
+        userInteracted = true;
         lastMoveTs = ts;
         simActiveUntil = ts + 2600;
         wakeLoop(resumed);
@@ -833,6 +861,7 @@ export function ParticleScatterHero({ stageRef, onModeChange, showBackdrop = tru
         smoothMouseX = world.x;
         smoothMouseY = world.y;
         targetMouseActive = 1;
+        userInteracted = true;
         pulseX = world.x;
         pulseY = world.y;
         pulseStrength = 1.0;
@@ -918,6 +947,14 @@ export function ParticleScatterHero({ stageRef, onModeChange, showBackdrop = tru
         e.preventDefault();
         contextLost = true;
         isLoopRunning = false;
+        if (fadeRafId) {
+          cancelAnimationFrame(fadeRafId);
+          fadeRafId = 0;
+        }
+        if (bloomTimer !== null) {
+          window.clearTimeout(bloomTimer);
+          bloomTimer = null;
+        }
         cancelAnimationFrame(rafId);
         renderer.domElement.style.opacity = '0';
         setCanvasReady(false);
@@ -976,7 +1013,7 @@ export function ParticleScatterHero({ stageRef, onModeChange, showBackdrop = tru
   return (
     <div
       ref={containerRef}
-      className={`pointer-events-none absolute inset-0 overflow-hidden ${showBackdrop ? 'bg-[#080A07]' : 'z-[1]'}`}
+      className={`pointer-events-none absolute inset-0 overflow-hidden ${showBackdrop ? 'bg-[#070907]' : 'z-[1]'}`}
       aria-hidden="true"
     >
       {showBackdrop && <HeroStillBackdrop hideImage={showLiveParticles} />}

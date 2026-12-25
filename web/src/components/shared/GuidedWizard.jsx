@@ -23,7 +23,7 @@ export const WizardStepHeader = memo(function WizardStepHeader({
       {/* Progress bar */}
       <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
         <motion.div
-          className="h-full origin-left rounded-full bg-gradient-to-r from-[#6E941C] via-[#C6FA32] to-[#D4FC65]"
+          className="h-full origin-left rounded-full bg-gradient-to-r from-[#5f8716] via-[#B4EE2B] to-[#C8F75E]"
           initial={false}
           animate={{ scaleX: progressRatio }}
           transition={prefersReduced ? { duration: 0 } : { duration: 0.42, ease: EASE_EDITORIAL }}
@@ -46,26 +46,26 @@ export const WizardStepHeader = memo(function WizardStepHeader({
               aria-current={isCurrent ? 'step' : undefined}
               className={`relative flex min-h-[48px] items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${
                 isCurrent
-                  ? 'border-[#C6FA32]/60 bg-[#18200E] text-[#F4F6EF] shadow-[0_8px_24px_rgba(0,0,0,0.35)]'
+                  ? 'border-[#B4EE2B]/60 bg-[#1A2314] text-[#F5F7F2] shadow-[0_8px_24px_rgba(0,0,0,0.35)]'
                   : isUnlocked
-                    ? 'border-white/12 bg-[#0D1009] text-[#B4BCA9] hover:border-white/25 hover:text-[#F4F6EF]'
-                    : 'cursor-not-allowed border-white/[0.06] bg-[#0A0D07]/60 text-[#848D78]'
+                    ? 'border-white/12 bg-[#0E120C] text-[#B2BCAA] hover:border-white/25 hover:text-[#F5F7F2]'
+                    : 'cursor-not-allowed border-white/[0.06] bg-[#090C08]/60 text-[#858F7D]'
               }`}
             >
               {isCurrent && (
                 <motion.span
                   layoutId={layoutId}
                   transition={prefersReduced ? { duration: 0 } : SPRING_PILL}
-                  className="pointer-events-none absolute inset-0 rounded-xl border border-[#C6FA32]/45 bg-[#C6FA32]/[0.07]"
+                  className="pointer-events-none absolute inset-0 rounded-xl border border-[#B4EE2B]/45 bg-[#B4EE2B]/[0.07]"
                   aria-hidden="true"
                 />
               )}
               <span
                 className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-tech text-[11px] transition-colors ${
                   isCurrent
-                    ? 'bg-[#C6FA32] font-semibold text-[#080A07]'
+                    ? 'bg-[#B4EE2B] font-semibold text-[#070907]'
                     : isCompleted
-                      ? 'border border-[#C6FA32]/50 bg-[#C6FA32]/15 text-[#C6FA32]'
+                      ? 'border border-[#B4EE2B]/50 bg-[#B4EE2B]/15 text-[#B4EE2B]'
                       : 'border border-white/15 text-current'
                 }`}
               >
@@ -85,7 +85,7 @@ export const WizardStepHeader = memo(function WizardStepHeader({
       {/* Clickable live context summary chips from previous/other steps */}
       {summaryChips.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          <span className="mr-1 font-tech text-[11px] uppercase tracking-wider text-[#8C9580]">Current input:</span>
+          <span className="mr-1 font-tech text-[11px] uppercase tracking-wider text-[#8E9886]">Current input:</span>
           {summaryChips.map((chip) => (
             <button
               key={chip.label}
@@ -94,11 +94,11 @@ export const WizardStepHeader = memo(function WizardStepHeader({
               title={`Jump to ${steps[chip.stepIndex]?.title || 'step'}`}
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-tech text-[11.5px] transition-colors ${
                 chip.stepIndex === currentStep
-                  ? 'border-[#C6FA32]/40 bg-[#C6FA32]/12 text-[#C6FA32]'
-                  : 'border-white/10 bg-white/[0.03] text-[#C8D0BE] hover:border-[#C6FA32]/35 hover:text-[#F4F6EF]'
+                  ? 'border-[#B4EE2B]/40 bg-[#B4EE2B]/12 text-[#B4EE2B]'
+                  : 'border-white/10 bg-white/[0.03] text-[#C7D0C0] hover:border-[#B4EE2B]/35 hover:text-[#F5F7F2]'
               }`}
             >
-              <span className="text-[#8C9580]">{chip.label}:</span>
+              <span className="text-[#8E9886]">{chip.label}:</span>
               <span className="font-medium text-current">{chip.value}</span>
             </button>
           ))}
@@ -154,7 +154,7 @@ export const WizardStepFooter = memo(function WizardStepFooter({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-4 py-2 font-tech text-xs text-[#D7DDD0] transition-colors hover:border-white/30 hover:text-[#F4F6EF]"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-4 py-2 font-tech text-xs text-[#D5DCCF] transition-colors hover:border-white/30 hover:text-[#F5F7F2]"
           >
             <span>← {backLabel}</span>
           </button>
@@ -174,7 +174,7 @@ export const WizardStepFooter = memo(function WizardStepFooter({
             : undefined
         }
         disabled={nextDisabled}
-        className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#C6FA32] px-6 py-2.5 text-sm font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65] disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#B4EE2B] px-6 py-2.5 text-sm font-semibold text-[#070907] transition-colors hover:bg-[#C8F75E] disabled:cursor-not-allowed disabled:opacity-50"
       >
         <span>{nextLabel}</span>
         {nextIcon || <ChevronRight className="h-4 w-4" aria-hidden="true" />}
@@ -188,7 +188,7 @@ export const WizardStepFooter = memo(function WizardStepFooter({
  */
 export const AnimatedRadialGauge = memo(function AnimatedRadialGauge({
   percentage,
-  color = '#C6FA32',
+  color = '#B4EE2B',
   size = 164,
   strokeWidth = 11,
   animationKey,
@@ -263,8 +263,8 @@ export const AnimatedColdChainSpectrum = memo(function AnimatedColdChainSpectrum
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 font-tech text-xs">
-        <span className="text-[#D7DDD0]">Cold-Chain Window ({foodCategory})</span>
-        <span className={isSafe ? 'text-[#C6FA32]' : 'text-[#F2CB57]'}>{guide?.idealTempRange || 'Standard'}</span>
+        <span className="text-[#D5DCCF]">Cold-Chain Window ({foodCategory})</span>
+        <span className={isSafe ? 'text-[#B4EE2B]' : 'text-[#F5C842]'}>{guide?.idealTempRange || 'Standard'}</span>
       </div>
       <div
         role="img"
@@ -276,21 +276,21 @@ export const AnimatedColdChainSpectrum = memo(function AnimatedColdChainSpectrum
           initial={false}
           animate={{ left: `${safeLeftPct}%`, width: `${safeWidthPct}%` }}
           transition={prefersReduced ? { duration: 0 } : { duration: 0.35, ease: EASE_EDITORIAL }}
-          className="absolute top-0 bottom-0 rounded-full bg-[#C6FA32]/40"
+          className="absolute top-0 bottom-0 rounded-full bg-[#B4EE2B]/40"
           title={`Reference band: ${guide?.idealTempRange}`}
         />
         <motion.span
           initial={false}
           animate={{ left: `${needlePct}%` }}
           transition={prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 28 }}
-          className={`absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#080A07] shadow-md ${
-            isSafe ? 'bg-[#C6FA32]' : 'bg-[#E8B931]'
+          className={`absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#070907] shadow-md ${
+            isSafe ? 'bg-[#B4EE2B]' : 'bg-[#EAB308]'
           }`}
         />
       </div>
-      <div className="mt-1.5 flex justify-between font-tech text-[11px] text-[#9CA590]">
+      <div className="mt-1.5 flex justify-between font-tech text-[11px] text-[#A2AD9B]">
         <span>{scaleMin}°C</span>
-        <span className={isSafe ? 'text-[#C6FA32]' : 'text-[#F2CB57]'}>
+        <span className={isSafe ? 'text-[#B4EE2B]' : 'text-[#F5C842]'}>
           {Number.isNaN(numericTemp) ? '--' : `${numericTemp}°C`} ·{' '}
           {isSafe ? 'Within reference band' : 'Outside reference band'}
         </span>
@@ -315,18 +315,18 @@ export function EvaluatingScannerCard({ title, subtitle, stages = [] }) {
       {!prefersReduced && (
         <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[#C6FA32]/[0.08] to-transparent"
+          className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[#B4EE2B]/[0.08] to-transparent"
           initial={{ x: '-100%' }}
           animate={{ x: '400%' }}
           transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
         />
       )}
       <div className="relative z-10 mx-auto flex max-w-md flex-col items-center">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#C6FA32]/40 bg-[#C6FA32]/12 text-[#C6FA32]">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#B4EE2B]/40 bg-[#B4EE2B]/12 text-[#B4EE2B]">
           <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
         </div>
-        <h3 className="mt-4 font-editorial text-2xl text-[#F4F6EF]">{title}</h3>
-        <p className="mt-1.5 text-sm text-[#A3AC97]">{subtitle}</p>
+        <h3 className="mt-4 font-editorial text-2xl text-[#F5F7F2]">{title}</h3>
+        <p className="mt-1.5 text-sm text-[#A9B3A1]">{subtitle}</p>
         {stages.length > 0 && (
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             {stages.map((stage, i) => (
@@ -339,7 +339,7 @@ export function EvaluatingScannerCard({ title, subtitle, stages = [] }) {
                     ? { duration: 0 }
                     : { duration: 0.4, delay: i * 0.18, repeat: Infinity, repeatType: 'reverse' }
                 }
-                className="rounded-full border border-[#C6FA32]/25 bg-[#C6FA32]/[0.08] px-3 py-1 font-tech text-[11px] text-[#C6FA32]"
+                className="rounded-full border border-[#B4EE2B]/25 bg-[#B4EE2B]/[0.08] px-3 py-1 font-tech text-[11px] text-[#B4EE2B]"
               >
                 {stage}
               </motion.span>

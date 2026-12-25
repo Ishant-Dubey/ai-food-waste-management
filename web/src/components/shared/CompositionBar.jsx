@@ -2,10 +2,10 @@ import { motion, useReducedMotion } from 'motion/react';
 import { EASE_EDITORIAL, VIEWPORT_ONCE } from '../../lib/motion';
 
 const SEGMENT_TONES = [
-  'bg-[#C6FA32]',
-  'bg-[#6E941C]',
-  'bg-[#8C9580]',
-  'bg-[#4E5842]',
+  'bg-[#B4EE2B]',
+  'bg-[#EAB308]',
+  'bg-[#5f8716]',
+  'bg-[#5F6E51]',
 ];
 
 /**
@@ -37,7 +37,7 @@ export function CompositionBar({ segments = [], ariaLabel = 'Waste composition b
               whileInView={{ scaleX: 1 }}
               viewport={VIEWPORT_ONCE}
               transition={{ duration: 0.5, delay: idx * 0.05, ease: EASE_EDITORIAL }}
-              className={`h-full origin-left ${toneClass} ${idx > 0 ? 'border-l border-[#080A07]/75' : ''}`}
+              className={`h-full origin-left ${toneClass} ${idx > 0 ? 'border-l border-[#070907]/75' : ''}`}
             />
           );
         })}
@@ -49,8 +49,8 @@ export function CompositionBar({ segments = [], ariaLabel = 'Waste composition b
           return (
             <div key={seg.id || seg.label} className="inline-flex items-center gap-1.5 font-tech text-[12px]">
               <span className={`h-2 w-2 shrink-0 rounded-full ${toneClass}`} aria-hidden="true" />
-              <span className={idx === 0 ? 'text-[#F4F6EF]' : 'text-[#A3AC97]'}>{seg.label}</span>
-              <span className={`tabular-nums ${idx === 0 ? 'font-medium text-[#C6FA32]' : 'text-[#B4BCA9]'}`}>
+              <span className={idx === 0 ? 'text-[#F5F7F2]' : 'text-[#A9B3A1]'}>{seg.label}</span>
+              <span className={`tabular-nums ${idx === 0 ? 'font-medium text-[#B4EE2B]' : 'text-[#B2BCAA]'}`}>
                 {seg.pct}%
               </span>
             </div>
