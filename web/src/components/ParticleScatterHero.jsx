@@ -298,18 +298,41 @@ export function ParticleScatterHero({ stageRef, onModeChange, showBackdrop = tru
   }, [profile, canvasReady, onModeChange]);
 
   useEffect(() => {
-    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    if (!mq) return;
-    const onChange = () => {
-      if (mq.matches) {
-        setProfile({ enabled: false, cols: 0, rows: 0, maxDpr: 1 });
-        setCanvasReady(false);
-      } else {
-        setProfile(getParticleHeroProfile());
-      }
+    const syncProfile = () => {
+      const next = getParticleHeroProfile();
+      setProfile((prev) =>
+        prev.enabled === next.enabled &&
+        prev.cols === next.cols &&
+        prev.rows === next.rows &&
+        prev.maxDpr === next.maxDpr
+          ? prev
+          : next
+      );
+      if (!next.enabled) setCanvasReady(false);
     };
-    mq.addEventListener?.('change', onChange);
-    return () => mq.removeEventListener?.('change', onChange);
+
+    const getWidthBucket = () => (window.innerWidth < 768 ? 0 : window.innerWidth < 1024 ? 1 : 2);
+    let widthBucket = getWidthBucket();
+
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let resizeTimer = null;
+    const onResize = () => {
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        const nextBucket = getWidthBucket();
+        if (nextBucket === widthBucket) return;
+        widthBucket = nextBucket;
+        syncProfile();
+      }, 180);
+    };
+
+    mq?.addEventListener?.('change', syncProfile);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => {
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      mq?.removeEventListener?.('change', syncProfile);
+      window.removeEventListener('resize', onResize);
+    };
   }, []);
 
   useEffect(() => {

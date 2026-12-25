@@ -89,7 +89,7 @@ const CenterForecastChart = memo(function CenterForecastChart({ weekdayData }) {
   const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
   const source =
     weekdayData && weekdayData.length >= 6
-      ? weekdayData.slice(0, 6).map((d, i) => ({ day: days[i], val: d.avg_waste }))
+      ? weekdayData.slice(0, 6).map((d, i) => ({ day: days[i], val: Number(d.avg_waste) || 0 }))
       : [
           { day: 'MON', val: 5.7 },
           { day: 'TUE', val: 5.4 },
@@ -100,38 +100,40 @@ const CenterForecastChart = memo(function CenterForecastChart({ weekdayData }) {
         ];
 
   const width = 320;
-  const height = 96;
-  const chartPoints = [
-    [8, 72],
-    [35, 64],
-    [60, 68],
-    [90, 54],
-    [116, 59],
-    [146, 46],
-    [172, 51],
-    [206, 38],
-    [232, 43],
-    [264, 30],
-    [288, 34],
-    [312, 22],
-  ];
+  const height = 92;
+  const padX = 14;
+  const padTop = 12;
+  const padBottom = 20;
+  const plotH = height - padTop - padBottom;
+  const stepX = (width - padX * 2) / Math.max(1, source.length - 1);
 
-  const maxVal = Math.max(...source.map((s) => s.val), 1);
-  const minVal = Math.min(...source.map((s) => s.val), 0);
-  const span = maxVal - minVal || 1;
-  const modulated = chartPoints.map(([x, baseY], idx) => {
-    const dayIdx = Math.min(source.length - 1, Math.floor(idx / 2));
-    const norm = (source[dayIdx].val - minVal) / span;
-    const adjustedY = baseY - (norm - 0.5) * 6;
-    return [x, Math.max(14, Math.min(82, adjustedY))];
+  const vals = source.map((s) => Number(s.val) || 0);
+  const rawMax = Math.max(...vals, 1);
+  const rawMin = vals.length > 0 ? Math.min(...vals) : 0;
+  const rawSpan = rawMax - rawMin || 1;
+  const domainMin = Math.max(0, rawMin - rawSpan * 0.25);
+  const domainMax = rawMax + rawSpan * 0.15;
+  const domainSpan = domainMax - domainMin || 1;
+
+  const points = source.map((s, idx) => {
+    const x = padX + idx * stepX;
+    const norm = (s.val - domainMin) / domainSpan;
+    const y = padTop + (1 - norm) * plotH;
+    return [x, Math.max(padTop, Math.min(height - padBottom, y))];
   });
 
-  const linePath = modulated.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y.toFixed(1)}`).join(' ');
-  const areaPath = `${linePath} L${modulated[modulated.length - 1][0]},${height} L${modulated[0][0]},${height} Z`;
+  const linePath = points
+    .map(([x, y], i) => {
+      if (i === 0) return `M${x.toFixed(1)},${y.toFixed(1)}`;
+      const [px, py] = points[i - 1];
+      const cx = (px + x) / 2;
+      return `C${cx.toFixed(1)},${py.toFixed(1)} ${cx.toFixed(1)},${y.toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+  const areaPath = `${linePath} L${points[points.length - 1][0].toFixed(1)},${height} L${points[0][0].toFixed(1)},${height} Z`;
 
   const activeDayIdx = hoveredDayIdx ?? source.length - 1;
-  const activePointIdx = Math.min(modulated.length - 1, activeDayIdx * 2 + 1);
-  const [activeX, activeY] = modulated[activePointIdx];
+  const [activeX, activeY] = points[activeDayIdx];
   const activeSource = source[activeDayIdx];
 
   return (
@@ -141,57 +143,68 @@ const CenterForecastChart = memo(function CenterForecastChart({ weekdayData }) {
       className="mt-3"
       onMouseLeave={() => setHoveredDayIdx(null)}
     >
+      <div className="mb-1.5 flex items-center justify-between font-tech text-[10.5px]">
+        <span className="text-[#8C9580]">Weekday avg waste</span>
+        <span className="font-medium text-[#C6FA32] tabular-nums">
+          {activeSource.day} · {activeSource.val.toFixed(2)} kg
+        </span>
+      </div>
       <div className="relative">
-        <div
-          style={{
-            top: `${Math.max(4, Math.min(48, ((activeY - 18) / height) * 100))}%`,
-            left: activeDayIdx >= 4 ? undefined : `${Math.min(72, (activeX / width) * 100)}%`,
-            right: activeDayIdx >= 4 ? `${Math.max(0, 100 - (activeX / width) * 100)}%` : undefined,
-          }}
-          className="pointer-events-none absolute z-10 -translate-y-1/2 rounded-full border border-[#C6FA32]/55 bg-[#0B0E08]/95 px-2 py-0.5 font-tech text-[10px] font-medium text-[#C6FA32] tabular-nums shadow-[0_4px_14px_rgba(0,0,0,0.6)] transition-[top,left,right] duration-200"
-        >
-          {activeSource.day} · {activeSource.val} kg
-        </div>
-        <svg viewBox={`0 0 ${width} ${height}`} className="h-[88px] w-full overflow-visible md:h-[100px]" aria-hidden="true">
+        <svg viewBox={`0 0 ${width} ${height}`} className="h-[88px] w-full overflow-visible md:h-[96px]" aria-hidden="true">
           <defs>
             <linearGradient id="refCenterFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#C6FA32" stopOpacity="0.42" />
-              <stop offset="100%" stopColor="#C6FA32" stopOpacity="0.02" />
+              <stop offset="0%" stopColor="#C6FA32" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#C6FA32" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
-          <g className="opacity-40">
-            {modulated
-              .filter((_, i) => i % 2 === 1)
-              .map(([x, y], idx) => {
-                const isBarActive = idx === activeDayIdx;
-                return (
-                  <rect
-                    key={idx}
-                    x={x - 3}
-                    y={y + 8}
-                    width="6"
-                    height={Math.max(8, height - y - 8)}
-                    rx="2"
-                    fill="#C6FA32"
-                    style={
-                      prefersReduced
-                        ? { opacity: isBarActive ? 0.72 : 0.26 }
-                        : {
-                            '--bar-min': isBarActive ? 0.55 : 0.18,
-                            '--bar-max': isBarActive ? 0.85 : 0.34,
-                            animationDelay: `${idx * 0.25}s`,
-                          }
-                    }
-                    className={`chart-bar-pulse ${prefersReduced ? '' : 'verdant-chart-bar-anim'}`}
-                  />
-                );
-              })}
+          <line
+            x1={padX}
+            y1={padTop + plotH * 0.5}
+            x2={width - padX}
+            y2={padTop + plotH * 0.5}
+            stroke="rgba(255,255,255,0.07)"
+            strokeWidth="1"
+            strokeDasharray="2 4"
+          />
+          <line
+            x1={padX}
+            y1={height - 1}
+            x2={width - padX}
+            y2={height - 1}
+            stroke="rgba(255,255,255,0.08)"
+            strokeWidth="1"
+          />
+
+          <g className="opacity-45">
+            {points.map(([x, y], idx) => {
+              const isBarActive = idx === activeDayIdx;
+              return (
+                <rect
+                  key={idx}
+                  x={x - 3}
+                  y={Math.min(height - 6, y + 6)}
+                  width="6"
+                  height={Math.max(4, height - Math.min(height - 6, y + 6))}
+                  rx="2"
+                  fill={isBarActive ? '#C6FA32' : 'rgba(198,250,50,0.45)'}
+                  style={
+                    prefersReduced
+                      ? { opacity: isBarActive ? 0.65 : 0.22 }
+                      : {
+                          '--bar-min': isBarActive ? 0.5 : 0.16,
+                          '--bar-max': isBarActive ? 0.78 : 0.3,
+                          animationDelay: `${idx * 0.25}s`,
+                        }
+                  }
+                  className={`chart-bar-pulse ${prefersReduced ? '' : 'verdant-chart-bar-anim'}`}
+                />
+              );
+            })}
           </g>
 
           <g className="chart-rise-group">
             <path d={areaPath} fill="url(#refCenterFill)" />
-            <path d={linePath} fill="none" stroke="rgba(198, 250, 50, 0.18)" strokeWidth="6" strokeLinecap="round" />
             <motion.path
               d={linePath}
               fill="none"
@@ -207,8 +220,8 @@ const CenterForecastChart = memo(function CenterForecastChart({ weekdayData }) {
               x1={activeX}
               y1={activeY + 4}
               x2={activeX}
-              y2={height - 2}
-              stroke="rgba(198, 250, 50, 0.5)"
+              y2={height - 1}
+              stroke="rgba(198, 250, 50, 0.45)"
               strokeWidth="1"
               strokeDasharray="2 2"
             />
@@ -217,15 +230,15 @@ const CenterForecastChart = memo(function CenterForecastChart({ weekdayData }) {
                 cx={activeX}
                 cy={activeY}
                 r="6"
-                fill="rgba(198, 250, 50, 0.35)"
-                className="verdant-chart-beacon"
+                fill="rgba(198, 250, 50, 0.3)"
+                className="verdant-chart-beacon hidden md:block"
               />
             )}
-            <circle cx={activeX} cy={activeY} r="4" fill="#C6FA32" stroke="#080A07" strokeWidth="1.5" />
+            <circle cx={activeX} cy={activeY} r="3.75" fill="#C6FA32" stroke="#080A07" strokeWidth="1.5" />
           </g>
         </svg>
       </div>
-      <div className="mt-2 flex justify-between gap-1 px-0.5 font-tech text-[10px] tracking-[0.06em] text-[#9CA590]">
+      <div className="mt-1.5 grid grid-cols-6 gap-1 font-tech text-[10.5px] tracking-[0.04em] text-[#9CA590]">
         {source.map((item, idx) => (
           <button
             key={item.day}
@@ -239,8 +252,10 @@ const CenterForecastChart = memo(function CenterForecastChart({ weekdayData }) {
               e.stopPropagation();
               setHoveredDayIdx(idx);
             }}
-            className={`cursor-pointer rounded px-1.5 py-0.5 transition-colors ${
-              idx === activeDayIdx ? 'bg-[#C6FA32]/16 font-semibold text-[#C6FA32]' : 'hover:text-[#F4F6EF]'
+            className={`inline-flex min-h-[36px] cursor-pointer items-center justify-center rounded-md px-1 transition-colors md:min-h-[26px] ${
+              idx === activeDayIdx
+                ? 'bg-[#C6FA32]/14 font-medium text-[#C6FA32]'
+                : 'hover:bg-white/[0.04] hover:text-[#F4F6EF]'
             }`}
           >
             {item.day}
@@ -273,14 +288,21 @@ const WasteLogsPreviewCard = memo(function WasteLogsPreviewCard({ activityItems,
   }, [prefersReduced, inView]);
 
   return (
-    <div ref={cardRef} data-anim-paused={!inView ? 'true' : undefined} className="hero-float-left w-full lg:w-[31.5%]">
+    <div
+      ref={cardRef}
+      data-anim-paused={!inView ? 'true' : undefined}
+      className="hero-float-left order-3 w-full md:col-span-1 lg:order-1 lg:w-[31.5%]"
+    >
       <Link
         to={isUnauthenticated ? '/login?redirect=%2Fdashboard' : '/dashboard'}
-        className="flashcard-left reference-glass-panel group block w-full rounded-2xl border border-white/[0.12] p-5 hover:z-30 hover:border-[#C6FA32]/45 lg:min-h-[340px]"
+        className="flashcard-left reference-glass-panel group block w-full rounded-2xl border border-white/[0.1] p-4 hover:z-30 hover:border-[#C6FA32]/45 md:border-white/[0.12] md:p-5 lg:min-h-[340px]"
       >
-        <div className="mb-3.5 flex items-center justify-between font-tech text-xs text-[#E4E9DC]">
+        <div className="mb-3 flex items-center justify-between font-tech text-xs text-[#E4E9DC] md:mb-3.5">
           <span className="inline-flex items-center gap-2">
-            <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#C6FA32] md:hidden" aria-hidden="true" />
+            <span className="hidden md:inline-flex" aria-hidden="true">
+              <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" />
+            </span>
             <span>Waste logs</span>
           </span>
           <span className="inline-flex items-center gap-1 text-[11px] text-[#9CA590] transition-colors group-hover:text-[#C6FA32]">
@@ -295,16 +317,18 @@ const WasteLogsPreviewCard = memo(function WasteLogsPreviewCard({ activityItems,
             return (
               <div
                 key={item.id}
-                className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 transition-[border-color,background-color] duration-500 group-hover:border-[#C6FA32]/25 ${
+                className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 transition-[border-color,background-color] duration-500 group-hover:border-[#C6FA32]/25 md:py-2 ${
                   isHeartbeatActive
-                    ? 'border-[#C6FA32]/38 bg-[#C6FA32]/[0.08]'
-                    : 'border-white/[0.08] bg-[#090D06]/45'
+                    ? 'border-white/[0.08] bg-[#090D06]/55 md:border-[#C6FA32]/38 md:bg-[#C6FA32]/[0.08]'
+                    : 'border-white/[0.08] bg-[#090D06]/55 md:bg-[#090D06]/45'
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-tech text-[10px] font-medium transition-colors duration-500 ${
-                      isHeartbeatActive ? 'bg-[#C6FA32]/25 text-[#C6FA32]' : 'bg-white/[0.14] text-[#F4F6EF]'
+                      isHeartbeatActive
+                        ? 'bg-white/[0.12] text-[#F4F6EF] md:bg-[#C6FA32]/25 md:text-[#C6FA32]'
+                        : 'bg-white/[0.12] text-[#F4F6EF] md:bg-white/[0.14]'
                     }`}
                   >
                     {item.code}
@@ -385,7 +409,11 @@ const SurplusTimelinePreviewCard = memo(function SurplusTimelinePreviewCard() {
   let inactiveRefCursor = 0;
 
   return (
-    <div ref={cardRef} data-anim-paused={!inView ? 'true' : undefined} className="hero-float-right w-full lg:w-[31.5%]">
+    <div
+      ref={cardRef}
+      data-anim-paused={!inView ? 'true' : undefined}
+      className="hero-float-right order-3 hidden w-full md:col-span-1 md:block lg:w-[31.5%]"
+    >
       <Link
         to="/analysis"
         onMouseEnter={handleMouseEnter}
@@ -1210,7 +1238,7 @@ export function LandingPage() {
       >
         <motion.div
           style={prefersReduced ? undefined : { y: heroBackdropY, opacity: heroBackdropOpacity }}
-          className="pointer-events-none absolute inset-0 overflow-hidden"
+          className="pointer-events-none absolute inset-x-0 top-[96px] h-[380px] overflow-hidden md:inset-0 md:top-0 md:h-auto"
           aria-hidden="true"
         >
           <HeroStillBackdrop hideImage={heroParticlesReady} />
@@ -1221,13 +1249,20 @@ export function LandingPage() {
               showBackdrop={false}
             />
           </Suspense>
+          <div
+            className="pointer-events-none absolute inset-0 z-[2] md:hidden"
+            style={{
+              background:
+                'linear-gradient(to bottom, rgba(8, 10, 7, 0.96) 0%, rgba(8, 10, 7, 0.56) 24%, rgba(8, 10, 7, 0.22) 52%, rgba(8, 10, 7, 0.28) 76%, rgba(8, 10, 7, 1) 100%)',
+            }}
+          />
         </motion.div>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-[1380px] flex-1 flex-col justify-between px-4 pt-6 sm:px-8 lg:px-10 lg:pt-8">
+        <div className="relative z-10 mx-auto flex w-full max-w-[1380px] flex-1 flex-col justify-between px-4 pt-5 sm:px-8 md:pt-6 lg:px-10 lg:pt-8">
           {/* Upper Hero + Flanking Metrics */}
           <motion.div
             style={prefersReduced ? undefined : { y: heroCopyY }}
-            className="relative mx-auto w-full max-w-[1260px] pt-2 sm:pt-4"
+            className="relative mx-auto w-full max-w-[1260px] pt-1 sm:pt-4"
           >
             {/* Desktop Flanking Stats (shown at xl+ where side margins comfortably clear center headline) */}
             <div className="pointer-events-none hidden xl:block">
@@ -1289,17 +1324,26 @@ export function LandingPage() {
               </motion.div>
             </div>
 
-            {/* Dominant Center Headline + Supporting Copy + Dual CTAs */}
-            <div className="relative mx-auto max-w-[740px] rounded-3xl px-2 py-2 text-center">
+            {/* Dominant Headline + Supporting Copy + Compact CTAs */}
+            <div className="relative mx-auto max-w-[740px] px-0 py-1 text-left md:px-2 md:py-2 md:text-center">
               <div
-                className="verdant-aura-breathe pointer-events-none absolute top-1/2 left-1/2 -z-10 h-52 w-[480px] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(198,250,50,0.11)_0%,rgba(198,250,50,0.04)_40%,transparent_74%)]"
+                className="verdant-aura-breathe pointer-events-none absolute top-1/2 left-1/2 -z-10 h-52 w-[480px] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(198,250,50,0.12)_0%,rgba(198,250,50,0.04)_42%,transparent_74%)]"
                 aria-hidden="true"
               />
+              <motion.p
+                initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, ease: EASE_EDITORIAL }}
+                className="mb-3 font-tech text-[0.6875rem] uppercase tracking-[0.12em] text-[#8C9580] md:hidden"
+              >
+                UN SDG 12.3 · SVR Forecasting
+              </motion.p>
+
               <motion.h1
                 initial={prefersReduced ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, ease: EASE_EDITORIAL }}
-                className="font-editorial text-[38px] leading-[1.06] font-normal text-[#F5F7F1] sm:text-[58px] lg:text-[78px]"
+                className="font-editorial text-[clamp(2.05rem,10.2vw,3.3rem)] leading-[1.03] font-normal tracking-[-0.03em] text-balance text-[#F5F7F1] md:text-[58px] md:leading-[1.06] md:tracking-[-0.025em] lg:text-[78px]"
               >
                 Reduce <em className="hero-lime-accent italic text-[#C6FA32]">food waste,</em>
                 <br />
@@ -1310,98 +1354,141 @@ export function LandingPage() {
                 initial={prefersReduced ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.08, ease: EASE_EDITORIAL }}
-                className="mx-auto mt-4 max-w-[490px] text-[14px] leading-relaxed text-[#D7DDD0] sm:text-[15px]"
+                className="mt-3.5 max-w-[34ch] text-[0.9375rem] leading-[1.55] text-pretty text-[#B4BCA9] md:mx-auto md:mt-4 md:max-w-[490px] md:text-[0.9375rem] md:text-[#D7DDD0]"
               >
-                Anticipate daily food waste with machine learning before surplus turns into preventable loss — aligned
-                with UN SDG 12.3.
+                Forecast daily food waste with machine learning before surplus turns into preventable loss.
               </motion.p>
 
               <motion.div
                 initial={prefersReduced ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.14, ease: EASE_EDITORIAL }}
-                className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center"
+                className="mt-5 flex flex-wrap items-center justify-start gap-2.5 md:mt-6 md:justify-center md:gap-3"
               >
                 <Link
                   to={isUnauthenticated ? '/login?redirect=%2Fpredict' : '/predict'}
-                  className="verdant-cta-glow inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#C6FA32] px-6 py-2.5 text-[13px] font-semibold text-[#080A07] hover:bg-[#D4FC65]"
+                  className="verdant-cta-glow inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#C6FA32] px-5 py-2.5 text-[0.8125rem] font-semibold text-[#080A07] transition-colors hover:bg-[#D4FC65] md:px-6"
                 >
-                  {isUnauthenticated && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
-                  <span>{isUnauthenticated ? 'Sign in to predict waste' : 'Predict Waste'}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  {isUnauthenticated && <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                  <span>{isUnauthenticated ? 'Sign in to predict' : 'Predict Waste'}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </Link>
                 <Link
                   to={isUnauthenticated ? '/login?redirect=%2Fdashboard' : '/dashboard'}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/22 bg-[#0B0E08]/80 px-6 py-2.5 text-[13px] font-medium text-[#F4F6EF] transition-[transform,border-color,color] duration-200 hover:-translate-y-0.5 hover:border-[#C6FA32]/55 hover:text-[#C6FA32]"
+                  aria-label={isUnauthenticated ? 'Sign in to explore dashboard' : 'Explore dashboard'}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/22 bg-[#080A07]/75 px-4 py-2.5 text-[0.8125rem] font-medium text-[#E4E9DC] backdrop-blur-[4px] transition-[transform,border-color,color] duration-200 hover:border-[#C6FA32]/55 hover:text-[#C6FA32] md:bg-[#0B0E08]/80 md:px-6 md:text-[#F4F6EF] md:hover:-translate-y-0.5"
                 >
-                  {isUnauthenticated && <Lock className="h-3.5 w-3.5 text-[#9CA590]" aria-hidden="true" />}
-                  <span>{isUnauthenticated ? 'Sign in to explore dashboard' : 'Explore Dashboard'}</span>
+                  {isUnauthenticated && <Lock className="h-3.5 w-3.5 shrink-0 text-[#8C9580]" aria-hidden="true" />}
+                  <span className="md:hidden">Dashboard</span>
+                  <span className="hidden md:inline">
+                    {isUnauthenticated ? 'Sign in to explore dashboard' : 'Explore Dashboard'}
+                  </span>
                 </Link>
               </motion.div>
             </div>
 
-            {/* Compact Metrics Strip for Mobile, Tablet, and Compact Laptops */}
-            <div className="mx-auto mt-7 grid max-w-2xl grid-cols-2 gap-y-4 bg-transparent px-2 py-2 text-center [text-shadow:0_1px_10px_rgba(8,10,7,0.85)] sm:grid-cols-4 xl:hidden">
-              <div className="px-2">
-                <div className="font-sans text-xl font-semibold text-[#F4F6EF] tabular-nums">
+            {/* Mobile 2x2 Telemetry Ledger (positioned before flashcards) */}
+            <div className="mt-5 grid grid-cols-2 border-y border-white/[0.09] bg-[#080A07]/55 backdrop-blur-[2px] md:hidden">
+              <div className="border-r border-b border-white/[0.08] py-3 pr-3 pl-0 text-left">
+                <div className="font-sans text-[1.375rem] leading-tight font-medium tracking-tight text-[#F4F6EF] tabular-nums">
                   {health.test_r2?.toFixed(4) ?? '0.9531'}
                 </div>
-                <div className="mt-0.5 inline-flex items-center justify-center gap-1.5 font-tech text-[10.5px] uppercase tracking-wider text-[#B4BCA9]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#C6FA32]" aria-hidden="true" />
-                  <span>SVR Test R²</span>
+                <div className="mt-0.5 font-tech text-[0.625rem] uppercase tracking-[0.1em] text-[#8C9580]">
+                  SVR Test R²
                 </div>
               </div>
-              <div className="px-2">
-                <div className="font-sans text-xl font-semibold text-[#F4F6EF] tabular-nums">
-                  {health.test_mae_kg ?? 1.61} <span className="text-sm font-normal text-[#C6FA32]">kg</span>
+              <div className="border-b border-white/[0.08] py-3 pr-0 pl-4 text-left">
+                <div className="font-sans text-[1.375rem] leading-tight font-medium tracking-tight text-[#F4F6EF] tabular-nums">
+                  {health.test_mae_kg ?? 1.61}{' '}
+                  <span className="text-sm font-normal text-[#C6FA32]">kg</span>
                 </div>
-                <div className="mt-0.5 font-tech text-[10.5px] uppercase tracking-wider text-[#B4BCA9]">
+                <div className="mt-0.5 font-tech text-[0.625rem] uppercase tracking-[0.1em] text-[#8C9580]">
                   Test MAE
                 </div>
               </div>
-              <div className="px-2">
-                <div className="font-sans text-xl font-semibold text-[#F4F6EF] tabular-nums">
+              <div className="border-r border-white/[0.08] py-3 pr-3 pl-0 text-left">
+                <div className="font-sans text-[1.375rem] leading-tight font-medium tracking-tight text-[#F4F6EF] tabular-nums">
                   {kpis.total_records.toLocaleString('en-US')}
                 </div>
-                <div className="mt-0.5 font-tech text-[10.5px] uppercase tracking-wider text-[#B4BCA9]">
+                <div className="mt-0.5 font-tech text-[0.625rem] uppercase tracking-[0.1em] text-[#8C9580]">
                   Records
                 </div>
               </div>
-              <div className="px-2">
-                <div className="font-sans text-xl font-semibold text-[#F4F6EF] tabular-nums">
+              <div className="py-3 pr-0 pl-4 text-left">
+                <div className="font-sans text-[1.375rem] leading-tight font-medium tracking-tight text-[#F4F6EF] tabular-nums">
                   {kpis.donations_recorded.toLocaleString('en-US')}
                 </div>
-                <div className="mt-0.5 font-tech text-[10.5px] uppercase tracking-wider text-[#B4BCA9]">
+                <div className="mt-0.5 font-tech text-[0.625rem] uppercase tracking-[0.1em] text-[#8C9580]">
+                  Donations
+                </div>
+              </div>
+            </div>
+
+            {/* Tablet 4-up Telemetry Bar (before flashcards) */}
+            <div className="mx-auto mt-7 hidden max-w-2xl grid-cols-4 border-y border-white/[0.08] bg-[#080A07]/60 backdrop-blur-sm md:grid xl:hidden">
+              <div className="border-r border-white/[0.08] px-2 py-3.5 text-center">
+                <div className="font-sans text-xl leading-tight font-semibold tracking-tight text-[#F4F6EF] tabular-nums">
+                  {health.test_r2?.toFixed(4) ?? '0.9531'}
+                </div>
+                <div className="mt-1 font-tech text-[0.65625rem] uppercase tracking-[0.1em] text-[#B4BCA9]">
+                  SVR Test R²
+                </div>
+              </div>
+              <div className="border-r border-white/[0.08] px-2 py-3.5 text-center">
+                <div className="font-sans text-xl leading-tight font-semibold tracking-tight text-[#F4F6EF] tabular-nums">
+                  {health.test_mae_kg ?? 1.61}{' '}
+                  <span className="text-sm font-normal text-[#C6FA32]">kg</span>
+                </div>
+                <div className="mt-1 font-tech text-[0.65625rem] uppercase tracking-[0.1em] text-[#B4BCA9]">
+                  Test MAE
+                </div>
+              </div>
+              <div className="border-r border-white/[0.08] px-2 py-3.5 text-center">
+                <div className="font-sans text-xl leading-tight font-semibold tracking-tight text-[#F4F6EF] tabular-nums">
+                  {kpis.total_records.toLocaleString('en-US')}
+                </div>
+                <div className="mt-1 font-tech text-[0.65625rem] uppercase tracking-[0.1em] text-[#B4BCA9]">
+                  Records
+                </div>
+              </div>
+              <div className="px-2 py-3.5 text-center">
+                <div className="font-sans text-xl leading-tight font-semibold tracking-tight text-[#F4F6EF] tabular-nums">
+                  {kpis.donations_recorded.toLocaleString('en-US')}
+                </div>
+                <div className="mt-1 font-tech text-[0.65625rem] uppercase tracking-[0.1em] text-[#B4BCA9]">
                   Donations
                 </div>
               </div>
             </div>
           </motion.div>
 
-          {/* Product Preview Cards: flat clean grid on mobile/tablet, subtle non-levitating fanned layout on desktop */}
+          {/* Product Preview Cards: focal forecast first on mobile, fanned 3-card layout on desktop */}
           <motion.div
             style={prefersReduced ? undefined : { y: heroCardsY }}
             initial={prefersReduced ? false : { opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, delay: 0.14, ease: EASE_EDITORIAL }}
-            className="mx-auto mt-8 grid w-full max-w-[1260px] grid-cols-1 gap-4 pb-10 md:grid-cols-3 lg:mt-16 lg:flex lg:items-end lg:justify-center lg:gap-5 lg:pb-0"
+            className="mx-auto mt-6 grid w-full max-w-[1260px] grid-cols-1 gap-4 pb-12 md:mt-8 md:grid-cols-2 md:pb-10 lg:mt-16 lg:flex lg:items-end lg:justify-center lg:gap-5 lg:pb-0"
           >
-            {/* 1. Waste Logs Preview */}
+            {/* 1. Waste Logs Preview (third on mobile, left on desktop) */}
             <WasteLogsPreviewCard activityItems={activityItems} isUnauthenticated={isUnauthenticated} />
 
-            {/* 2. Waste Forecast Center Preview */}
-            <div className="hero-float-center w-full lg:w-[35%]">
+            {/* 2. Waste Forecast Center Preview (first on mobile/tablet, center on desktop) */}
+            <div className="hero-float-center order-1 w-full md:col-span-2 lg:order-2 lg:w-[35%]">
               <Link
                 to={isUnauthenticated ? '/login?redirect=%2Fpredict' : '/predict'}
-                className="flashcard-center reference-center-panel group relative block w-full overflow-hidden rounded-2xl border border-[#C6FA32]/25 p-5 hover:z-30 hover:border-[#C6FA32]/60 lg:min-h-[364px] lg:p-6"
+                className="flashcard-center reference-center-panel group relative block w-full overflow-hidden rounded-2xl border border-[#C6FA32]/28 p-4 hover:z-30 hover:border-[#C6FA32]/60 md:border-[#C6FA32]/25 md:p-5 lg:min-h-[364px] lg:p-6"
               >
                 <div
-                  className="verdant-hairline-glide pointer-events-none absolute top-0 left-0 h-px w-1/2 bg-gradient-to-r from-transparent via-[#C6FA32]/65 to-transparent"
+                  className="verdant-hairline-glide pointer-events-none absolute top-0 left-0 hidden h-px w-1/2 bg-gradient-to-r from-transparent via-[#C6FA32]/65 to-transparent md:block"
                   aria-hidden="true"
                 />
                 <div className="flex items-center justify-between font-tech text-xs text-[#E4EAE0]">
                   <span className="inline-flex items-center gap-2">
-                    <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" aria-hidden="true" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#C6FA32] md:hidden" aria-hidden="true" />
+                    <span className="hidden md:inline-flex" aria-hidden="true">
+                      <span className="verdant-live-dot h-1.5 w-1.5 bg-[#C6FA32] text-[#C6FA32]" />
+                    </span>
                     <span>{activeForecast ? 'Latest prediction' : 'Dataset baseline'}</span>
                   </span>
                   <span className="inline-flex items-center gap-1 text-[11px] text-[#9CA590] transition-colors group-hover:text-[#C6FA32]">
@@ -1412,7 +1499,7 @@ export function LandingPage() {
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-baseline gap-1.5">
-                    <span className="font-sans text-[46px] leading-none font-light tracking-[-0.03em] text-[#F6F8F2] tabular-nums lg:text-[54px]">
+                    <span className="font-sans text-[42px] leading-none font-light tracking-[-0.03em] text-[#F6F8F2] tabular-nums md:text-[46px] lg:text-[54px]">
                       {activeForecast ? activeForecast.predicted_waste_kg.toFixed(1) : kpis.avg_waste_kg.toFixed(1)}
                     </span>
                     <span className="font-tech text-xs text-[#C8D0BE]">
@@ -1420,18 +1507,18 @@ export function LandingPage() {
                     </span>
                   </div>
 
-                  <span className="rounded-full border border-[#C6FA32]/50 bg-[#C6FA32]/12 px-2.5 py-1 font-tech text-[11px] text-[#C6FA32]">
+                  <span className="rounded-full border border-[#C6FA32]/40 bg-[#C6FA32]/[0.08] px-2.5 py-1 font-tech text-[10.5px] text-[#C6FA32] md:border-[#C6FA32]/50 md:bg-[#C6FA32]/12 md:text-[11px]">
                     SVR RBF
                   </span>
                 </div>
 
-                <div className="mt-4">
+                <div className="mt-3 md:mt-4">
                   <CenterForecastChart weekdayData={dashboardData.by_weekday} />
                 </div>
               </Link>
             </div>
 
-            {/* 3. Surplus Timeline Preview */}
+            {/* 3. Surplus Timeline Preview (tablet/desktop only) */}
             <SurplusTimelinePreviewCard />
           </motion.div>
         </div>

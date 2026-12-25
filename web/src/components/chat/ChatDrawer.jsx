@@ -29,7 +29,7 @@ export function ChatDrawer() {
   if (isChatPage || isAuthRoute) return null;
 
   return (
-    <div className="fixed right-4 bottom-4 z-50 sm:right-6 sm:bottom-6">
+    <div className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom,0px))] z-50 sm:right-6 sm:bottom-6">
       <AnimatePresence initial={false}>
         {chatDrawerOpen && (
           <motion.section
@@ -138,14 +138,13 @@ export function ChatDrawer() {
           onTouchStart={() => { loadChatInterface(); }}
           aria-expanded={chatDrawerOpen}
           aria-label={chatDrawerOpen ? 'Minimize knowledge assistant' : 'Open knowledge assistant'}
-          className="verdant-cta-glow group inline-flex min-h-[46px] transform-gpu items-center gap-2.5 rounded-full border border-[#C6FA32]/45 bg-[#11150C]/95 px-4 py-2.5 text-[12.5px] font-semibold text-[#F4F6EF] shadow-[0_14px_34px_rgba(0,0,0,0.65)] backdrop-blur-md transition-[transform,border-color,background-color,color] duration-200 hover:border-[#C6FA32] hover:bg-[#161C0F] hover:text-[#C6FA32] active:scale-[0.97]"
+          className="verdant-cta-glow group inline-flex h-12 w-12 transform-gpu items-center justify-center gap-2.5 rounded-full border border-[#C6FA32]/45 bg-[#11150C]/95 p-0 text-[12.5px] font-semibold text-[#F4F6EF] shadow-[0_14px_34px_rgba(0,0,0,0.65)] backdrop-blur-md transition-[transform,border-color,background-color,color] duration-200 hover:border-[#C6FA32] hover:bg-[#161C0F] hover:text-[#C6FA32] active:scale-[0.97] sm:h-auto sm:min-h-[46px] sm:w-auto sm:px-4 sm:py-2.5"
         >
-          <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-[#C6FA32] text-[#080A07] transition-transform duration-200 group-hover:scale-105">
+          <span className="relative flex h-7 w-7 items-center justify-center rounded-full bg-[#C6FA32] text-[#080A07] transition-transform duration-200 group-hover:scale-105 sm:h-6 sm:w-6">
             {!chatDrawerOpen && !prefersReduced && (
-              <span
-                aria-hidden="true"
-                className="verdant-live-dot pointer-events-none absolute inset-0 text-[#C6FA32]"
-              />
+              <span aria-hidden="true" className="pointer-events-none hidden sm:contents">
+                <span className="verdant-live-dot absolute inset-0 text-[#C6FA32]" />
+              </span>
             )}
             {chatDrawerOpen ? (
               <X className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
@@ -153,9 +152,9 @@ export function ChatDrawer() {
               <MessageSquareText className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
             )}
           </span>
-          <span>{chatDrawerOpen ? 'Close Assistant' : 'Ask Verdant AI'}</span>
+          <span className="hidden sm:inline">{chatDrawerOpen ? 'Close Assistant' : 'Ask Verdant AI'}</span>
           {chatMessages.length > 0 && !chatDrawerOpen && (
-            <span className="rounded-full bg-[#C6FA32]/15 px-2 py-0.5 font-tech text-[10.5px] text-[#C6FA32] tabular-nums">
+            <span className="hidden rounded-full bg-[#C6FA32]/15 px-2 py-0.5 font-tech text-[10.5px] text-[#C6FA32] tabular-nums sm:inline">
               {chatMessages.filter((m) => m.role === 'user').length}
             </span>
           )}

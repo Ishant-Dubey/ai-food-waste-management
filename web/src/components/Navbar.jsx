@@ -76,9 +76,9 @@ export function Navbar() {
 
   const stickyHeaderClass = isLanding
     ? scrolled
-      ? 'sticky top-0 z-40 -mb-16 transform-gpu border-b border-white/[0.08] bg-[#080A07]/90 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-300'
-      : 'sticky top-0 z-40 -mb-16 transform-gpu border-b border-transparent bg-transparent transition-[background-color,border-color,box-shadow] duration-300'
-    : 'sticky top-0 z-40 transform-gpu border-b border-white/[0.08] bg-[#080A07]/95 shadow-[0_8px_28px_rgba(0,0,0,0.35)] backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-300';
+      ? 'sticky top-0 z-40 -mb-16 transform-gpu bg-[#080A07]/92 shadow-[0_8px_32px_rgba(0,0,0,0.45),inset_0_-1px_0_rgba(255,255,255,0.08)] backdrop-blur-md transition-[background-color,box-shadow] duration-300'
+      : 'sticky top-0 z-40 -mb-16 transform-gpu bg-transparent transition-[background-color,box-shadow] duration-300'
+    : 'sticky top-0 z-40 transform-gpu bg-[#080A07]/95 shadow-[0_8px_28px_rgba(0,0,0,0.35),inset_0_-1px_0_rgba(255,255,255,0.08)] backdrop-blur-md transition-[background-color,box-shadow] duration-300';
 
   return (
     <header className={stickyHeaderClass}>
